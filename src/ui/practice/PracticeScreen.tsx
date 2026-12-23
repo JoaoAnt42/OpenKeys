@@ -137,9 +137,9 @@ function Practice({ score }: { score: Score }) {
         setResult(res);
         setRampTempo(null);
         if (res) setLine('');
-        // Many unclear notes in mic mode: offer the 10-second quick check.
+        // Many unclear notes in mic mode: offer the sound check.
         if (res && res.source === 'mic' && res.notes.length >= 8 && res.uncertainCount / res.notes.length > 0.2) {
-          useApp.getState().toast('Many notes were unclear to the microphone.', 'warn', { label: 'Quick check', run: () => setQuickCheck(true) });
+          useApp.getState().toast('Many notes were unclear to the microphone.', 'warn', { label: 'Sound check', run: () => setQuickCheck(true) });
         }
       }),
       practice.feedback.on((fb) => {

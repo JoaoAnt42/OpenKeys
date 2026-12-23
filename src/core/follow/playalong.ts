@@ -1,4 +1,4 @@
-import type { ExpectedNoteEvidence, InputSource, NoteEvent, ScoreEvent, ScoreNote } from '../types';
+import type { InputSource, NoteEvent, ScoreEvent, ScoreNote } from '../types';
 import type { ExtraNote, NoteResult } from '../judge/types';
 import { classifyOffset, matchWindow, windowsFor, type TimingWindows } from '../judge/windows';
 import { matchNotes } from '../judge/match';
@@ -40,8 +40,6 @@ interface Played {
   velocity?: number;
   confidence: number;
   releaseTime?: number;
-  /** Came from score-informed evidence (mic chords). */
-  evidenceFor?: string;
 }
 
 /**
@@ -57,7 +55,6 @@ export class PlayAlongFollower implements Follower {
   private played: Played[] = [];
   private pedalDown = false;
   private pendingRelease = new Map<number, number>(); // midi -> played index held under pedal
-  private uncertain = new Set<string>();
   private readonly events: ScoreEvent[];
   done = false;
 
@@ -110,22 +107,6 @@ export class PlayAlongFollower implements Follower {
     return this.addPlayed({ midi: e.midi, time: e.time, velocity: e.velocity, confidence: e.confidence });
   }
 
-  onEvidence(ev: ExpectedNoteEvidence, now: number): FollowerFeedback[] {
-    const exp = this.byId.get(ev.scoreNoteId);
-    if (!exp || exp.matched !== null) return [];
-    if (ev.onsetTime !== undefined && ev.presence >= this.opts.confidenceThreshold) {
-      this.uncertain.delete(ev.scoreNoteId);
-      return this.addPlayed({ midi: ev.midi, time: ev.onsetTime, velocity: ev.velocity, confidence: ev.presence, evidenceFor: ev.scoreNoteId });
-    }
-    if (ev.presence >= this.opts.confidenceThreshold * 0.5 && now <= exp.time + matchWindow(exp.windows)) {
-      if (!this.uncertain.has(ev.scoreNoteId)) {
-        this.uncertain.add(ev.scoreNoteId);
-        return [{ type: 'uncertain', noteId: ev.scoreNoteId, midi: ev.midi }];
-      }
-    }
-    return [];
-  }
-
   private addPlayed(p: Played): FollowerFeedback[] {
     const idx = this.played.push(p) - 1;
     // Live greedy: nearest unmatched expected note of the same pitch within its match window.
@@ -133,7 +114,7 @@ export class PlayAlongFollower implements Follower {
     let bestD = Infinity;
     for (const ex of this.expected) {
       if (ex.matched !== null) continue;
-      if (p.evidenceFor ? ex.note.id !== p.evidenceFor : ex.note.midi !== p.midi) continue;
+      if (ex.note.midi !== p.midi) continue;
       const d = Math.abs(p.time - ex.time);
       if (d <= matchWindow(ex.windows) && d < bestD) {
         best = ex;
@@ -175,7 +156,6 @@ export class PlayAlongFollower implements Follower {
       if (ex.time > now) break;
       if (ex.matched === null && !ex.missedReported && now > ex.time + matchWindow(ex.windows)) {
         ex.missedReported = true;
-        if (this.uncertain.has(ex.note.id)) continue;
         out.push({ type: 'miss', noteId: ex.note.id, midi: ex.note.midi });
       }
     }
@@ -209,7 +189,6 @@ export class PlayAlongFollower implements Follower {
   finish(now: number): { results: NoteResult[]; extras: ExtraNote[] } {
     const reached = this.expected.filter((ex) => ex.time <= now + 0.05);
     const played = this.played.map((p, index) => ({ index, midi: p.midi, time: p.time }));
-    // Evidence-based plays are bound to their note: give them that note's pitch for matching.
     const m = matchNotes(
       reached.map((ex) => ({ id: ex.note.id, midi: ex.note.midi, time: ex.time, windows: ex.windows })),
       played,
@@ -243,17 +222,15 @@ export class PlayAlongFollower implements Follower {
       const wi = m.wrong.get(n.id);
       if (wi !== undefined) {
         const p = this.played[wi];
-        // Honesty: in mic mode, if there was some evidence for the expected note itself, don't
-        // claim the learner played a wrong note: say "unsure" instead.
-        const uncertain = p.confidence < this.opts.confidenceThreshold || (this.opts.source === 'mic' && this.uncertain.has(n.id));
+        const uncertain = p.confidence < this.opts.confidenceThreshold;
         results.push({ ...base, verdict: uncertain ? 'uncertain' : 'wrong', playedMidi: p.midi, playedTime: p.time, confidence: p.confidence });
         continue;
       }
-      results.push({ ...base, verdict: this.uncertain.has(n.id) ? 'uncertain' : 'missed', confidence: 1 });
+      results.push({ ...base, verdict: 'missed', confidence: 1 });
     }
     const extras: ExtraNote[] = m.extra
       .map((i) => this.played[i])
-      .filter((p) => p.confidence >= this.opts.confidenceThreshold && !p.evidenceFor)
+      .filter((p) => p.confidence >= this.opts.confidenceThreshold)
       .map((p) => {
         const beat = this.opts.beatAt(p.time);
         return { midi: p.midi, time: p.time, nearBeat: beat, measure: measureAtBeat({ measures: this.opts.measures as { index: number; startBeat: number; lengthBeats: number }[] }, beat), confidence: p.confidence };

@@ -1,5 +1,5 @@
 import { MicAnalyzer, defaultAnalyzerConfig, type AnalyzerConfig } from '../../src/core/input/mic/analyzer';
-import { MonoTracker, type MonoTrackerOptions } from '../../src/core/input/mic/mono';
+import { PianoDetector, type PianoDetectorOptions } from '../../src/core/input/mic/piano';
 import type { AnalysisFrame } from '../../src/core/input/mic/frames';
 import type { NoteEvent } from '../../src/core/types';
 import { SR, quanta, rng, type RenderNote } from './synth';
@@ -11,11 +11,12 @@ export function analyze(audio: Float32Array, cfg: Partial<AnalyzerConfig> = {}):
   return frames;
 }
 
-export function transcribeMono(audio: Float32Array, cfg: Partial<AnalyzerConfig> = {}, tracker: Partial<MonoTrackerOptions> = {}): { events: NoteEvent[]; frames: AnalysisFrame[] } {
-  const frames = analyze(audio, cfg);
-  const t = new MonoTracker({ range: { low: 21, high: 108 }, ...tracker });
+/** Notes heard without a score (free play). */
+export function transcribe(audio: Float32Array, cfg: Partial<AnalyzerConfig> = {}, detector: Partial<PianoDetectorOptions> = {}): { events: NoteEvent[]; frames: AnalysisFrame[] } {
+  const frames = analyze(audio, { spectrumEvery: 2, ...cfg });
+  const d = new PianoDetector(detector, cfg.sampleRate ?? SR);
   const events: NoteEvent[] = [];
-  for (const f of frames) events.push(...t.push(f));
+  for (const f of frames) events.push(...d.push(f));
   return { events, frames };
 }
 

@@ -8,14 +8,17 @@ import { midiToName } from '../core/music';
 import { liveKeys, meter } from './live';
 import { useApp, getSettings } from './store';
 import { MicInput } from '../core/input/mic/mic';
+import type { PianoDetectorOptions } from '../core/input/mic/piano';
 import type { AnalysisFrame } from '../core/input/mic/frames';
 import type { CalibrationData } from '../core/calibration/types';
 import { profileKey } from '../core/calibration/types';
 import { loadCalibration } from '../core/calibration/store';
-import { midiToName as nameOf } from '../core/music';
 import { Emitter } from '../core/emitter';
 import { MidiInput, MidiOutSink, webMidiSupported } from '../core/input/midi/midi';
 import { velocityCurve } from '../core/calibration/compute';
+
+/** Soft playing and faint registers reach this far (dB) below a middle C at normal strength. */
+const QUIETEST_BELOW_DB = 32;
 
 export const SAMPLE_BASE = `${import.meta.env.BASE_URL}samples/piano/`;
 
@@ -46,6 +49,7 @@ class Runtime {
   readonly micStatus = new Emitter<string>();
   readonly calibrationChanged = new Emitter<CalibrationData>();
   private meterThrottle = 0;
+  private micExpected: PianoDetectorOptions['expected'] = null;
 
   constructor() {
     this.register(this.virtual);
@@ -105,7 +109,7 @@ class Runtime {
     this.calibrationChanged.emit(this.calibration);
   }
 
-  /** Pushes calibration + settings into the mic tracker/analyzer. */
+  /** Pushes calibration + settings into the mic detector/analyzer. */
   applyCalibration(): void {
     const s = getSettings();
     const c = this.calibration;
@@ -118,14 +122,18 @@ class Runtime {
     this.applyMidiOut();
     if (this.mic) {
       const defaultLatency = eng ? eng.outputLatency + 0.012 : 0.03;
-      this.mic.setTracker({
-        a4: 440 * Math.pow(2, (c.tuningCents ?? 0) / 1200),
-        octaveOffset: s.octaveOffset + (c.octaveOffset ?? 0),
+      this.mic.setDetector({
+        a4: 440 * Math.pow(2, (c.sound?.tuningCents ?? 0) / 1200),
+        shift: 12 * s.octaveOffset + (c.sound?.shiftSemitones ?? 0),
         latency: c.latencySec ?? defaultLatency,
-        medianFrames: s.detector.medianFrames,
-        hysteresisCents: s.detector.hysteresisCents,
-        pitchWaitMax: s.detector.pitchWaitMax,
-        range: s.range,
+        partials: s.detector.partials,
+        inharmonicity: s.detector.inharmonicity,
+        partialToleranceCents: s.detector.partialToleranceCents,
+        presenceThreshold: s.detector.presenceThreshold,
+        wrongNoteThreshold: s.detector.wrongNoteThreshold,
+        minNoteDb: c.sound ? c.sound.levelDb - QUIETEST_BELOW_DB : null,
+        // At least the 61 keys every keyboard has, whatever the range step heard.
+        range: { low: Math.min(s.range.low, 36), high: Math.max(s.range.high, 96) },
         dynamics: c.dynamics ? { softSnrDb: c.dynamics.soft, loudSnrDb: c.dynamics.loud } : { softSnrDb: 18, loudSnrDb: 45 },
         clickNear: (t) => getEngine()?.log.clickNear(t) ?? false,
         appSounding: (t) => getEngine()?.log.soundingAt(t) ?? [],
@@ -146,6 +154,12 @@ class Runtime {
     }
   }
 
+  /** Tells the microphone detector which notes a take expects (null = free play). */
+  setMicExpected(fn: PianoDetectorOptions['expected']): void {
+    this.micExpected = fn;
+    this.mic?.setDetector({ expected: fn });
+  }
+
   /** Starts the microphone (after the permission explanation, from a user gesture). */
   async startMic(): Promise<MicInput | null> {
     const eng = await this.ensureAudio();
@@ -154,19 +168,19 @@ class Runtime {
     const mic = new MicInput(eng.ctx, {
       deviceId: s.micDeviceId,
       analyzer: { spectrumEvery: 2, pitchFrame: s.range.low < 31 ? 4096 : 2048 },
-      tracker: {},
+      detector: { expected: this.micExpected },
     });
     this.mic = mic;
     this.register(mic);
     mic.onStatus((st) => this.micStatus.emit(st));
     mic.frames.on((f) => this.onMicFrame(f));
-    // Room got much noisier than at calibration: suggest the 10-second quick check (once).
+    // Room got much noisier than at calibration: suggest the sound check (once).
     let warned = false;
     mic.stats.on((st) => {
       const cal = this.calibration.noiseFloorDb;
       if (!warned && cal !== undefined && st.floorDb > cal + 12) {
         warned = true;
-        useApp.getState().toast('It sounds a lot noisier than when you calibrated.', 'warn', { label: 'Quick check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
+        useApp.getState().toast('It sounds a lot noisier than when you calibrated.', 'warn', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
       }
     });
     await mic.start();
@@ -174,7 +188,7 @@ class Runtime {
     if (mic.status === 'running') {
       await this.reloadCalibration();
       // A microphone OpenKeys has never calibrated: offer the setup.
-      if (!this.calibration.updatedAt) useApp.getState().toast(`New microphone (${mic.warnings?.label || 'default'}): a 2-minute setup makes feedback more accurate.`, 'info', { label: 'Set up', run: () => useApp.getState().set({ calibrationOpen: true }) });
+      if (!this.calibration.updatedAt) useApp.getState().toast(`New microphone (${mic.warnings?.label || 'default'}): a 15-second sound check sets OpenKeys to your room and keyboard.`, 'info', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
     }
     return mic;
   }
@@ -243,17 +257,16 @@ class Runtime {
     const now = performance.now();
     if (now - this.meterThrottle < 33) return;
     this.meterThrottle = now;
-    const live = this.mic?.tracker.live;
-    const has = !!live && live.midi > 0;
-    const octave = (getSettings().octaveOffset + (this.calibration.octaveOffset ?? 0)) * 12;
+    // Only keys the detector accepted are named: noise moves the level bar and nothing else.
+    const note = this.mic?.detector.sounding ?? null;
     meter.set({
       ...meter.value,
       source: 'mic',
       levelDb: f.levelDb,
       floorDb: f.floorDb,
-      noteName: has ? nameOf(Math.round(live.midi) - octave) : null,
-      cents: has ? live.cents : null,
-      confidence: has ? live.clarity : 0,
+      noteName: note ? midiToName(note.midi) : null,
+      cents: note ? note.cents : null,
+      confidence: note ? note.confidence : 0,
       active: true,
     });
   }
@@ -267,7 +280,8 @@ class Runtime {
         eng.piano.noteOn(e.midi, e.velocity ?? 0.7, Math.max(eng.now(), e.time));
       }
       // Keys light up with MIDI and computer-key/on-screen input (the judge then turns them green
-      // or red). Raw mic detections do not: the microphone picks up too much noise as notes.
+      // or red). Mic notes arrive a moment after the key: in practice only the verdict lights them, and
+      // free play lights them itself.
       if (e.source !== 'mic') liveKeys.press(e.midi, 'down');
       meter.set({
         ...meter.value,

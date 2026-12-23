@@ -45,38 +45,3 @@ it.runIf(!!process.env.DIAG)('chords diagnostic', () => {
     }
   }
 });
-
-it.runIf(!!process.env.DIAG)('with instrument profile', async () => {
-  const { profileKeys, measureKeyTemplate, buildProfile } = await import('../../src/core/calibration/profile');
-  const { MicAnalyzer, defaultAnalyzerConfig } = await import('../../src/core/input/mic/analyzer');
-  const { quanta, SR } = await import('../audio/synth');
-  const { DEFAULT_DETECTOR_PARAMS: P } = await import('../../src/core/input/mic/params');
-  const chain = (a: Float32Array) => gain(addNoise(addReverb(laptopSpeaker(a), 0.5, 0.25), 35), -12);
-  // Simulated calibration: one key every minor third at medium force through the laptop chain.
-  const keys = profileKeys(36, 96);
-  const notes = keys.map((m, i) => ({ midi: m, start: 0.5 + i * 1.2, dur: 0.8, velocity: 0.6 }));
-  const audio = chain(renderSalamander(notes, 0.5 + keys.length * 1.2 + 1)!);
-  const a = new MicAnalyzer({ ...defaultAnalyzerConfig(SR), spectrumEvery: 2 });
-  const spectra: { t: number; s: Float32Array }[] = [];
-  for (const q of quanta(audio)) for (const f of a.push(q.block, q.endTime)) if (f.spectrum) spectra.push({ t: f.time, s: new Float32Array(f.spectrum) });
-  const profile = buildProfile(
-    notes.map((n) => ({ midi: n.midi, partialsDb: measureKeyTemplate(spectra.filter((x) => x.t > n.start + 0.08 && x.t < n.start + 0.4).map((x) => x.s), n.midi, P.partials, P.inharmonicity) })),
-    P.partials,
-  );
-  (globalThis as unknown as { __profile: unknown }).__profile = profile;
-  const pieces = [
-    ['chord-drill', parseAbc(CHORDS)],
-    ['twinkle-full', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'twinkle')!.full!)],
-    ['minuet-easy', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'minuetG')!.easy)],
-  ] as const;
-  for (const [name, score] of pieces) {
-    for (const variant of ['clean', 'mistakes']) {
-      const wrong = new Map<string, number>();
-      if (variant === 'mistakes') score.notes.forEach((n, i) => i % 7 === 3 && wrong.set(n.id, n.midi + (i % 2 ? 1 : -2)));
-      const perf = perform(score, 0.5, { wrong });
-      const end = Math.max(...perf.map((p) => p.start + p.dur)) + 1;
-      const r = judgeMicTake(score, chain(renderSalamander(perf, end)!), perf, 0.5, 0, profile);
-      out(`PROFILE ${name} laptop ${variant}: hits ${r.hits}/${r.correctPlayed} (${((r.hits / r.correctPlayed) * 100).toFixed(1)}%) falseWrong ${r.falseWrong} (${((r.falseWrong / r.correctPlayed) * 100).toFixed(1)}%) uncertain ${r.uncertain} caught ${r.mistakesCaught}/${r.mistakes} acc=${r.take.accuracy.toFixed(3)} extras=${r.take.extraCount}`);
-    }
-  }
-});

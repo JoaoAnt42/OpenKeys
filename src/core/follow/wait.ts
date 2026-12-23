@@ -1,4 +1,4 @@
-import type { ExpectedNoteEvidence, NoteEvent, ScoreEvent, ScoreNote } from '../types';
+import type { NoteEvent, ScoreEvent, ScoreNote } from '../types';
 import type { ExtraNote, NoteResult } from '../judge/types';
 import { buildMoments, buildScoreEvents } from '../score/events';
 import type { Follower, FollowerFeedback } from './types';
@@ -46,13 +46,6 @@ export class WaitFollower implements Follower {
     if (e.kind !== 'noteOn' || this.done) return [];
     if (e.confidence < this.opts.minConfidence) return [];
     return this.strike(e.midi, e.time, e.confidence);
-  }
-
-  onEvidence(ev: ExpectedNoteEvidence, now: number): FollowerFeedback[] {
-    const cur = this.current;
-    if (!cur || ev.onsetTime === undefined || ev.presence < 0.5) return [];
-    if (!cur.notes.some((n) => n.id === ev.scoreNoteId)) return [];
-    return this.strike(ev.midi, ev.onsetTime ?? now, ev.presence);
   }
 
   private strike(midi: number, time: number, confidence: number): FollowerFeedback[] {

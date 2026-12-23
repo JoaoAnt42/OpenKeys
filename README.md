@@ -67,12 +67,12 @@ keyboard or acoustic piano.
 ### Microphone (no cable)
 
 1. Put the laptop or tablet on the music stand, or a USB microphone 30–60 cm from the keyboard's speakers.
-2. Choose **Settings → Input → Microphone** and run the **setup wizard** (about 2–3 minutes): room noise,
-   timing (play along with 8 clicks), tuning (hold A4), range (lowest and highest key), soft/medium/loud, and
-   optionally an **instrument profile** (one key every minor third) that makes chord detection more reliable.
-3. Turn off your keyboard's **transpose** and **octave shift**, or tell OpenKeys about them (the wizard detects both).
+2. Choose **Settings → Input → Microphone** and allow the microphone. The **sound check** (15 seconds: stay quiet,
+   then play middle C five times) sets OpenKeys to your room and keyboard. The **setup wizard** adds timing (play
+   along with 8 clicks), range (lowest and highest key) and soft/medium/loud.
+3. Turn off your keyboard's **transpose** and **octave shift**, or let the sound check measure them.
 4. Keep app playback in **headphones** in mic mode. By default OpenKeys mutes its own accompaniment so the
-   microphone only hears you; the metronome click is filtered out of detection automatically.
+   microphone only hears you; the metronome click is not mistaken for a note.
 
 **Most accurate without MIDI:** a cable from the keyboard's **headphone/line out** into an audio interface or
 line input, then choose the *Line-in* preset. No room noise, no speaker colouring.

@@ -1,9 +1,9 @@
 import type { NoteEvent } from '../../types';
 import type { InputPlugin, InputStatus } from '../types';
 import { Emitter } from '../../emitter';
-import { MonoTracker, type MonoTrackerOptions } from './mono';
-import { unpackFrame, FRAME_FIELDS, type AnalysisFrame } from './frames';
-import { LOG_BIN_COUNT } from './spectrum';
+import { freqToMidi } from '../../music';
+import { PianoDetector, type PianoDetectorOptions } from './piano';
+import { unpackFrames, type AnalysisFrame, type FrameBatch } from './frames';
 import type { AnalyzerConfig } from './analyzer';
 import workletUrl from '../../../worklets/analysis.worklet.ts?worker&url';
 
@@ -26,8 +26,8 @@ export interface MicWarnings {
 
 /**
  * Microphone input: getUserMedia with all voice processing off, the analysis AudioWorklet,
- * and the monophonic tracker turning frames into NoteEvents. Frames are also exposed for the
- * score-informed detector, the dev panel and calibration.
+ * and the piano detector turning frames into NoteEvents. Frames are also exposed for the dev
+ * panel and calibration.
  */
 export class MicInput implements InputPlugin {
   readonly source = 'mic' as const;
@@ -36,10 +36,10 @@ export class MicInput implements InputPlugin {
   readonly frames = new Emitter<AnalysisFrame>();
   readonly stats = new Emitter<MicStats>();
   readonly recorded = new Emitter<{ samples: Float32Array; sampleRate: number }>();
-  readonly tracker: MonoTracker;
+  readonly detector: PianoDetector;
+  /** Pitch heard right now, note or not (fractional MIDI at A4 = 440; 0 = none), for the dev panel. */
+  live = { midi: 0, clarity: 0 };
   warnings: MicWarnings | null = null;
-  /** Emit NoteEvents from the mono tracker (off while score-informed detection judges). */
-  emitNotes = true;
   private readonly ev = new Emitter<NoteEvent>();
   private readonly st = new Emitter<InputStatus>();
   private stream: MediaStream | null = null;
@@ -53,10 +53,10 @@ export class MicInput implements InputPlugin {
     private readonly opts: {
       deviceId: string | null;
       analyzer: Partial<AnalyzerConfig>;
-      tracker: Partial<MonoTrackerOptions>;
+      detector?: Partial<PianoDetectorOptions>;
     },
   ) {
-    this.tracker = new MonoTracker(opts.tracker);
+    this.detector = new PianoDetector(opts.detector, ctx.sampleRate);
   }
 
   onEvent(cb: (e: NoteEvent) => void) {
@@ -131,23 +131,17 @@ export class MicInput implements InputPlugin {
     this.src.connect(this.node);
     this.node.connect(this.sink);
     this.sink.connect(this.ctx.destination);
-    this.tracker.reset();
+    this.detector.reset();
     this.setStatus('running');
   }
 
   private onMessage(m: { type: string } & Record<string, unknown>) {
     if (m.type === 'frames') {
-      const data = m.data as Float32Array;
-      const n = m.n as number;
-      const spec = m.spec as Float32Array | null;
-      const idx = (m.spectrumIdx as number[]) ?? [];
-      for (let i = 0; i < n; i++) {
-        const f = unpackFrame(data, i * FRAME_FIELDS);
-        const si = idx.indexOf(i);
-        if (spec && si >= 0) f.spectrum = spec.subarray(si * LOG_BIN_COUNT, (si + 1) * LOG_BIN_COUNT);
+      for (const f of unpackFrames(m.batch as FrameBatch)) {
+        this.trackPitch(f);
+        const events = this.detector.push(f);
         this.frames.emit(f);
-        const events = this.tracker.push(f);
-        if (this.emitNotes) for (const e of events) this.ev.emit(e);
+        for (const e of events) this.ev.emit(e);
       }
     } else if (m.type === 'stats') {
       this.stats.emit(m as unknown as MicStats);
@@ -160,8 +154,13 @@ export class MicInput implements InputPlugin {
     this.node?.port.postMessage({ type: 'tune', params: p });
   }
 
-  setTracker(p: Partial<MonoTrackerOptions>): void {
-    Object.assign(this.tracker.opts, p);
+  setDetector(p: Partial<PianoDetectorOptions>): void {
+    Object.assign(this.detector.opts, p);
+  }
+
+  private trackPitch(f: AnalysisFrame): void {
+    if (f.f0 > 0 && f.clarity >= 0.5) this.live = { midi: freqToMidi(f.f0), clarity: f.clarity };
+    else if (f.levelDb - f.floorDb < 6) this.live = { midi: 0, clarity: 0 };
   }
 
   record(on: boolean): void {

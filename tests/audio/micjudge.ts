@@ -1,14 +1,12 @@
-import type { Score, ScoreNote, NoteEvent } from '../../src/core/types';
+import type { Score, ScoreNote } from '../../src/core/types';
 import { MicAnalyzer, defaultAnalyzerConfig } from '../../src/core/input/mic/analyzer';
-import { MonoTracker } from '../../src/core/input/mic/mono';
-import { ScoreInformedDetector } from '../../src/core/input/mic/scoreinformed';
+import { PianoDetector } from '../../src/core/input/mic/piano';
 import { DEFAULT_DETECTOR_PARAMS } from '../../src/core/input/mic/params';
 import { PlayAlongFollower } from '../../src/core/follow/playalong';
 import { TempoMap } from '../../src/core/score/tempo';
 import { summarizeTake } from '../../src/core/judge/scoring';
 import type { TakeResult } from '../../src/core/judge/types';
 import { SR, quanta, type RenderNote } from './synth';
-import type { InstrumentProfile } from '../../src/core/calibration/types';
 
 export interface PerformedNote extends RenderNote {
   /** The score note this is meant to play (undefined = extra). */
@@ -47,8 +45,8 @@ export interface MicJudgeResult {
   uncertain: number;
 }
 
-/** Runs the full mic judging pipeline (worklet analysis + mono + score-informed + play-along). */
-export function judgeMicTake(score: Score, audio: Float32Array, performed: PerformedNote[], t0: number, latency = 0, profile: InstrumentProfile | null = null): MicJudgeResult {
+/** Runs the full mic judging pipeline (worklet analysis, detector, play-along). */
+export function judgeMicTake(score: Score, audio: Float32Array, performed: PerformedNote[], t0: number, latency = 0): MicJudgeResult {
   const tm = new TempoMap(score.tempoMap);
   const timeAt = (b: number) => t0 + tm.beatToSec(b);
   const f = new PlayAlongFollower(score.notes, {
@@ -62,31 +60,13 @@ export function judgeMicTake(score: Score, audio: Float32Array, performed: Perfo
     judgeRelease: false,
     measures: score.measures,
   });
-  const p = DEFAULT_DETECTOR_PARAMS;
   const analyzer = new MicAnalyzer({ ...defaultAnalyzerConfig(SR), spectrumEvery: 2 });
-  const mono = new MonoTracker({ latency });
-  const det = new ScoreInformedDetector({
-    a4: 440,
-    octaveOffset: 0,
-    latency,
-    partials: p.partials,
-    inharmonicity: p.inharmonicity,
-    partialToleranceCents: p.partialToleranceCents,
-    presenceThreshold: p.presenceThreshold,
-    wrongNoteThreshold: p.wrongNoteThreshold,
-    expected: (now) => f.expectedNear(now),
-    profile,
-    velocityFor: (snr) => mono.velocityFor(snr, 0),
-  });
+  const det = new PianoDetector({ latency, expected: (t) => f.expectedNear(t) }, SR);
   let now = 0;
   for (const q of quanta(audio)) {
     for (const fr of analyzer.push(q.block, q.endTime)) {
       now = fr.time - latency;
-      const evs: NoteEvent[] = mono.push(fr);
-      for (const e of evs) det.onMonoEvent(e);
-      const { evidence, wrong } = det.push(fr);
-      for (const ev of evidence) f.onEvidence(ev, now);
-      for (const w of wrong) f.onNote(w);
+      for (const e of det.push(fr)) f.onNote(e);
       f.tick(now);
     }
   }
@@ -124,8 +104,7 @@ export function judgeMicTake(score: Score, audio: Float32Array, performed: Perfo
       if (!pn.scoreId || pn.kind !== 'correct') continue;
       const r = byId.get(pn.scoreId);
       if (!r || ['perfect', 'good', 'ok', 'early', 'late'].includes(r.verdict)) continue;
-      const d = det.debug.get(pn.scoreId);
-      process.stdout.write(`  ${r.verdict} ${pn.midi} @${pn.start.toFixed(2)} played=${r.playedMidi ?? '-'} pres=${d ? d.presence.toFixed(2) : 'none'} fresh=${d?.fresh} trap=${d?.octaveTrap.toFixed(2)}\n`);
+      process.stdout.write(`  ${r.verdict} ${pn.midi} @${pn.start.toFixed(2)} played=${r.playedMidi ?? '-'}\n`);
     }
   }
   return { take, falseWrong, correctPlayed: correct, hits, mistakesCaught: caught, mistakes, uncertain };

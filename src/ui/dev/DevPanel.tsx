@@ -135,8 +135,8 @@ function SignalTab() {
         p.fillRect(x(i), 105 - ((m - lo) / (hi - lo)) * 100, 2, 2);
       }
       p.fillStyle = '#fff';
-      const live = runtime.mic?.tracker.live;
-      p.fillText(`pitch track (blue = clarity, red = octave unsure) ${live && live.midi ? `${midiToName(Math.round(live.midi))} ${live.cents > 0 ? '+' : ''}${Math.round(live.cents)}¢` : ''}`, 6, 12);
+      const live = runtime.mic?.live;
+      p.fillText(`pitch track (blue = clarity, red = octave unsure) ${live && live.midi ? `${midiToName(Math.round(live.midi))} ${Math.round((live.midi - Math.round(live.midi)) * 100)}¢` : ''}`, 6, 12);
       const ev = practice.evidenceDebug();
       setEvidence((prev) => (prev === ev ? prev : ev));
     };
@@ -183,7 +183,6 @@ function EventsTab() {
             <div key={i}>
               {e.time.toFixed(3)} {e.source.padEnd(7)} {e.kind.padEnd(7)} {e.kind === 'pedal' ? `CC${e.midi}` : midiToName(e.midi).padEnd(4)} v={e.velocity?.toFixed(2) ?? '-'} c={e.confidence.toFixed(2)}
               {e.cents !== undefined ? ` ${e.cents}¢` : ''}
-              {e.octaveUncertain ? ' oct?' : ''}
             </div>
           ))}
       </div>
@@ -200,9 +199,6 @@ const SLIDERS: { key: keyof DetectorParams; label: string; min: number; max: num
   { key: 'onsetMinSnrDb', label: 'Noise gate (dB above floor)', min: 4, max: 30, step: 1 },
   { key: 'onsetWeakRatio', label: 'Weak onset ratio', min: 0.2, max: 1, step: 0.05 },
   { key: 'onsetMinGap', label: 'Onset min gap (s)', min: 0.01, max: 0.1, step: 0.005 },
-  { key: 'medianFrames', label: 'Pitch median frames', min: 1, max: 7, step: 1 },
-  { key: 'hysteresisCents', label: 'Hysteresis (cents)', min: 0, max: 45, step: 1 },
-  { key: 'pitchWaitMax', label: 'Max pitch wait (s)', min: 0.03, max: 0.2, step: 0.005 },
   { key: 'partials', label: 'Template partials', min: 4, max: 16, step: 1 },
   { key: 'inharmonicity', label: 'Inharmonicity B', min: 0, max: 0.002, step: 0.00005 },
   { key: 'partialToleranceCents', label: 'Partial tolerance (cents)', min: 10, max: 80, step: 1 },
@@ -262,7 +258,7 @@ function StatsTab() {
         <tr>
           <td>Judging offset</td>
           <td>
-            mic {ms(runtime.mic?.tracker.opts.latency)} · MIDI {ms(runtime.midi?.latency)}
+            mic {ms(runtime.mic?.detector.opts.latency)} · MIDI {ms(runtime.midi?.latency)}
           </td>
         </tr>
         <tr>

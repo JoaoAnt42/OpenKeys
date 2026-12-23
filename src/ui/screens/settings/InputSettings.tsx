@@ -11,7 +11,7 @@ import { InputMeter } from '../../components/InputMeter';
 import { InputStatus } from '../../components/InputStatus';
 import { CalibrationWizard } from '../../calibration/CalibrationWizard';
 
-type Step = 'noise' | 'latency' | 'tuning' | 'range' | 'dynamics' | 'profile';
+type Step = 'sound' | 'latency' | 'range' | 'dynamics';
 
 export function InputSettings() {
   const s = useApp((x) => x.settings);
@@ -66,19 +66,16 @@ export function InputSettings() {
           <table className="table small">
             <tbody>
               {s.inputSource === 'mic' && (
-                <CalRow label="Room noise" value={cal.noiseFloorDb === undefined ? '—' : `${Math.round(cal.noiseFloorDb)} dB`} onRun={() => setOnly('noise')} />
-              )}
-              <CalRow label="Timing offset" value={ms(cal.latencySec)} extra={cal.loopback ? `loopback ${ms(cal.loopback.totalSec)}` : undefined} onRun={() => setOnly('latency')} />
-              {s.inputSource === 'mic' && (
                 <CalRow
-                  label="Tuning"
-                  value={cal.tuningCents === undefined ? '—' : `${cal.tuningCents > 0 ? '+' : ''}${cal.tuningCents} cents${cal.transposeSemitones ? `, transpose ${cal.transposeSemitones}` : ''}`}
-                  onRun={() => setOnly('tuning')}
+                  label="Sound check"
+                  value={cal.sound ? `${cal.sound.tuningCents > 0 ? '+' : ''}${cal.sound.tuningCents} cents${cal.sound.shiftSemitones ? `, offset ${cal.sound.shiftSemitones} semitones` : ''}` : '—'}
+                  extra={cal.noiseFloorDb === undefined ? undefined : `room ${Math.round(cal.noiseFloorDb)} dB`}
+                  onRun={() => setOnly('sound')}
                 />
               )}
-              <CalRow label="Range" value={cal.range ? `${midiToName(cal.range.low)}–${midiToName(cal.range.high)}${cal.octaveOffset ? ` (octave ${cal.octaveOffset > 0 ? '+' : ''}${cal.octaveOffset})` : ''}` : '—'} onRun={() => setOnly('range')} />
+              <CalRow label="Timing offset" value={ms(cal.latencySec)} extra={cal.loopback ? `loopback ${ms(cal.loopback.totalSec)}` : undefined} onRun={() => setOnly('latency')} />
+              <CalRow label="Range" value={cal.range ? `${midiToName(cal.range.low)}–${midiToName(cal.range.high)}` : '—'} onRun={() => setOnly('range')} />
               <CalRow label="Soft / loud" value={cal.dynamics ? 'calibrated' : '—'} onRun={() => setOnly('dynamics')} />
-              {s.inputSource === 'mic' && <CalRow label="Instrument profile" value={cal.instrumentProfile ? `${cal.instrumentProfile.keys.length} keys` : '—'} onRun={() => setOnly('profile')} />}
             </tbody>
           </table>
           <div>

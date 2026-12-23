@@ -1,5 +1,5 @@
 import { MicAnalyzer, defaultAnalyzerConfig, type AnalyzerConfig } from './analyzer';
-import { MonoTracker, type MonoTrackerOptions } from './mono';
+import { PianoDetector, type PianoDetectorOptions } from './piano';
 import type { AnalysisFrame } from './frames';
 import type { NoteEvent } from '../../types';
 
@@ -12,10 +12,10 @@ export function analyzeOffline(
   sampleRate: number,
   startTime = 0,
   analyzer: Partial<AnalyzerConfig> = {},
-  tracker: Partial<MonoTrackerOptions> = {},
+  detector: Partial<PianoDetectorOptions> = {},
 ): { events: NoteEvent[]; frames: AnalysisFrame[] } {
-  const a = new MicAnalyzer({ ...defaultAnalyzerConfig(sampleRate), spectrumEvery: 0, ...analyzer });
-  const t = new MonoTracker(tracker);
+  const a = new MicAnalyzer({ ...defaultAnalyzerConfig(sampleRate), spectrumEvery: 2, ...analyzer });
+  const d = new PianoDetector(detector, sampleRate);
   const frames: AnalysisFrame[] = [];
   const events: NoteEvent[] = [];
   const q = 128;
@@ -23,7 +23,7 @@ export function analyzeOffline(
     const out = a.push(audio.subarray(i, i + q), startTime + (i + q - 1) / sampleRate);
     for (const f of out) {
       frames.push(f);
-      events.push(...t.push(f));
+      events.push(...d.push(f));
     }
   }
   return { events, frames };

@@ -2,7 +2,7 @@ import { Yin, type PitchEstimate } from './yin';
 import { Mpm } from './mpm';
 import { PeakPicker, SpectralFlux } from './onset';
 import { MultiResSpectrum } from './spectrum';
-import type { AnalysisFrame } from './frames';
+import { FAST_BINS, type AnalysisFrame } from './frames';
 
 export interface AnalyzerConfig {
   sampleRate: number;
@@ -248,8 +248,17 @@ export class MicAnalyzer {
     }
 
     let spectrum: Float32Array | undefined;
+    let peaks: Float32Array | undefined;
+    let longPeaks: Float32Array | undefined;
+    let fast: Float32Array | undefined;
+    if (this.spec) {
+      fast = new Float32Array(FAST_BINS);
+      for (let k = 0; k < FAST_BINS; k++) fast[k] = 20 * Math.log10((this.flux.mag[k] * 4) / ODF_SIZE + 1e-6);
+    }
     if (this.spec && cfg.spectrumEvery > 0 && this.hopCount % cfg.spectrumEvery === 0 && this.filled >= this.spec.longestWindow) {
       spectrum = new Float32Array(this.spec.compute((b) => this.sample(b)));
+      peaks = this.spec.peaks();
+      longPeaks = this.spec.peaks(true);
     }
 
     return {
@@ -267,6 +276,9 @@ export class MicAnalyzer {
       octaveAmbiguous: p.octaveAmbiguous,
       pitchTime: time - pf / 2 / sr,
       spectrum,
+      peaks,
+      longPeaks,
+      fast,
       costMs: 0,
     };
   }

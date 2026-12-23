@@ -71,60 +71,65 @@ frustrating feedback**. This file records those choices and why.
 ## Microphone
 
 20. **Honesty first.** Every mic verdict carries a confidence; below the threshold the verdict is "?" and never
-    counts against the learner. If a wrong-note candidate pairs with an expected note that had *some* evidence,
-    the verdict becomes "?" rather than "wrong". Wrong-note candidates in chords require a fresh attack, a strong
-    fundamental and at least two strong partials that no expected note explains. The judge prefers missing a
-    mistake to marking a correct note wrong.
+    counts against the learner. A key nobody expected needs clearly more evidence than an expected one. The judge
+    prefers missing a mistake to marking a correct note wrong.
 21. **Onsets** combine log spectral flux with two level terms (21 ms level rise, and a short-term hop transient)
-    because piano bass re-strikes barely change the flux. Peak picking is two-tier: weak onsets only count when the
-    pitch differs from the sounding note. The onset *time* comes from the RMS dip just before the rise (no window
-    taper delay), giving ~3 ms median timing error on the test set.
+    because piano bass re-strikes barely change the flux. The onset *time* comes from the RMS dip just before the
+    rise (no window taper delay), giving ~3 ms median timing error on the test set. An onset is only a question:
+    the noise gate is low on purpose, and the next step decides whether a key was struck.
 22. **Noise floor** uses minimum statistics over ~6 s, so it doesn't creep up while music plays continuously; the
     calibrated floor caps it.
-23. **Pitch**: YIN with an FFT difference function; when no dip passes the threshold, the *first* local minimum near
-    the global minimum is chosen (the global minimum alone causes octave and twelfth errors in the treble). The
-    sub-octave is preferred only with a clear improvement; otherwise "octave uncertain" lowers confidence.
-    Hysteresis is small (12 cents beyond the semitone midpoint): it stops flicker without overriding a fresh onset.
-24. **Score-informed detection** asks "are the expected notes sounding, freshly struck?": inharmonic templates
-    (B scaled by register), partials must be real spectral peaks within ~50 dB of the strongest, freshness is a
-    ≥ 2 dB rise of the note's own partials, octave traps use the odd partials of the lower octave (not in the bass,
-    and never for octave doublings), and a stronger fresh neighbour 1–2 semitones away suppresses the expected note.
-    For a single expected note, a confident monophonic pitch confirms it; the mono tracker never decides a wrong
-    note on its own (a ringing left hand can fool it). Expected notes with no detected onset are checked at their
-    expected time (soft notes in reverberant rooms).
+23. **A sound is a note only if it behaves like a struck, tuned string** (`mic/piano.ts`). About 90 ms after each
+    onset the detector asks for narrow spectral peaks (a knock or a hiss is broad), that hold their pitch between
+    two looks 30 ms apart (a voice glides), sit on the harmonic series of a key in tune with the instrument, and
+    were not there before. The first version reported a note for almost any onset, with a confidence nobody used
+    in free play, so room noise with nobody playing gave up to 230 notes a minute. Attack time and decay were tried and do not tell a
+    piano from a room. When the evidence is thin, or someone has just been talking, the note must also hold its
+    pitch for 150 ms.
+24. **One detector for free play and practice.** Practice tells it which notes the score expects; those need less
+    evidence, and chord tones that share partials are told apart by the ones they don't share. Close chords blur
+    in the 85 ms window (neighbouring partials are three bins apart), so tones still in doubt get a second look in
+    the 170 ms window. While a chord rings its strings beat, which looks like a new attack; a note then only
+    counts if its partials jump the way a hammer makes them. The separate score-informed judge and its instrument
+    profile are gone: it could mark a note as used up at a lower evidence than wait mode needed, and then wait
+    mode was stuck on that note.
 25. **The app's own sound**: in mic mode the app's accompaniment is muted by default (Listen mode still plays).
-    If the learner enables speaker playback, the pitches the app is sounding are excluded from wrong-note
-    detection; metronome clicks are gated out of onset detection in a −15/+60 ms window.
-26. **Basic Pitch is offline only** (free play "transcribe", lazy-loaded). Real-time judging never uses it.
+    If the learner enables speaker playback, the pitches the app is sounding are never reported. Metronome clicks
+    are not gated out by time (good players land exactly on the click); they fail the string test like any click.
+26. **The sound check** (three quiet seconds, then middle C five times) measures noise, tuning, transpose and
+    playing level in one go. It uses attacks followed by a quarter second of steady pitch, so talking can't end up
+    in the calibration. Everything also works without it: the detector learns the tuning and the usual playing
+    level from the first clear notes.
+27. **Basic Pitch is offline only** (free play "transcribe", lazy-loaded). Real-time judging never uses it.
 
 ## Inputs and UI
 
-27. **Only the selected input is judged.** Other running inputs are still recorded, which is what makes "MIDI as
+28. **Only the selected input is judged.** Other running inputs are still recorded, which is what makes "MIDI as
     ground truth for the mic" recording possible.
-28. **Computer keys play notes only when the virtual input is selected** (clicking the on-screen piano always
+29. **Computer keys play notes only when the virtual input is selected** (clicking the on-screen piano always
     works). In that mode letter shortcuts (L, H) need **Shift** because A–' are piano keys; Space, arrows and +/−
     never clash.
-29. **Rhythm drills accept any key** and judge only timing.
-30. **Note names fade** with per-bar mastery in *auto* mode (fully hidden at 70 % piece mastery). Mastery is an
+30. **Rhythm drills accept any key** and judge only timing.
+31. **Note names fade** with per-bar mastery in *auto* mode (fully hidden at 70 % piece mastery). Mastery is an
     exponential moving average per bar, scaled by tempo (practising at 50 % counts less).
-31. **Adaptive sight-reading**: the level goes up after ≥ 90 % notes and ≥ 60 % timing, down below 60 %.
-32. **Difficulty (1–10)** is a weighted sum of notes per second, range, largest leap, chord density, accidentals,
+32. **Adaptive sight-reading**: the level goes up after ≥ 90 % notes and ≥ 60 % timing, down below 60 %.
+33. **Difficulty (1–10)** is a weighted sum of notes per second, range, largest leap, chord density, accidentals,
     rhythmic variety, two-handedness and hand independence; weights are tuned on the bundled songs.
-33. **Accuracy is reported, not promised.** `docs/ACCURACY.md` is generated from real Salamander recordings and a
+34. **Accuracy is reported, not promised.** `docs/ACCURACY.md` is generated from real Salamander recordings and a
     simulated laptop-mic chain; real CT-S1 numbers will be added from labelled takes.
-34. **The OpenKeys Design System is the visual source of truth** (`docs/design-system/`, rules summarised in
+35. **The OpenKeys Design System is the visual source of truth** (`docs/design-system/`, rules summarised in
     `CLAUDE.md`). The app keeps its own CSS classes but every value comes from the system's tokens. Two
     extensions the system doesn't cover: a dark theme built by inverting its neutrals (ink canvas, charcoal
     stage, white text), and the left hand drawn in the soft purple accent so it stays distinct from the
     blue "play this" right hand and the green/red verdict colours.
-35. **Practice gives the score the height.** With a piece open, the toolbar is one line of button groups
+36. **Practice gives the score the height.** With a piece open, the toolbar is one line of button groups
     (mode, hands, tempo + metronome, view) and the top nav slides away. It comes back when the mouse reaches the
     top edge, on a swipe down from the top, from the toolbar's menu button on touch screens, or on keyboard
     focus. Below 1000 px wide the toolbar wraps to two short lines rather than hiding controls off-screen.
-36. **Note names on the sheet are hand-coloured pills** (blue right hand, soft purple left hand, as on the
+37. **Note names on the sheet are hand-coloured pills** (blue right hand, soft purple left hand, as on the
     keyboard and falling notes) in a row under each staff, so they never read as part of the black engraving
     (or its inverted dark version). Chords stack in pitch order, and the engraving reserves room for the row.
-37. **Search pages are static HTML next to the app.** The app is a single client-rendered page, so the pages
+38. **Search pages are static HTML next to the app.** The app is a single client-rendered page, so the pages
     that answer searches ("Yousician alternative", "Synthesia in the browser", "learn piano free") are plain
     HTML written by `scripts/build-site.mjs` from `site/pages.mjs` after `vite build`, together with
     `sitemap.xml`. They use the same tokens and fonts, need no JavaScript, and are excluded from the service

@@ -6,7 +6,7 @@ import { listMicDevices } from '../../core/input/mic/mic';
 import { webMidiSupported } from '../../core/input/midi/midi';
 import type { InputSource } from '../../core/types';
 import type { MicPreset } from '../../core/settings';
-import { Result } from './CalibrationWizard';
+import { Result } from './Result';
 import { midiToName } from '../../core/music';
 import { Icon } from '../components/Icon';
 
