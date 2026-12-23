@@ -2,7 +2,7 @@ import type { Hand, HandSelection, PracticeMode, Score } from '../../core/types'
 import { PracticeSession, type SessionConfig } from '../../core/session';
 import type { TakeResult } from '../../core/judge/types';
 import type { FollowerFeedback } from '../../core/follow/types';
-import { TempoMap } from '../../core/score/tempo';
+import { TempoMap, measureLengthBeats, timeSignatureAt } from '../../core/score/tempo';
 import { recordTake, gradeReview } from '../../core/progress/progress';
 import { runtime } from '../runtime';
 import { liveKeys } from '../live';
@@ -33,6 +33,8 @@ class PracticeController {
   readonly takeEnded = new Emitter<TakeResult | null>();
   readonly feedback = new Emitter<FollowerFeedback>();
   readonly stateChange = new Emitter<string>();
+  /** Metronome beats. Hooked up before the take starts, so the first count-in is not missed. */
+  readonly pulse = new Emitter<{ time: number; accent: boolean }>();
   private unsubs: (() => void)[] = [];
   private raf = 0;
   /** Listen-mode key animation timers. */
@@ -147,6 +149,7 @@ class PracticeController {
       }
     };
     this.unsubs.push(
+      engine.player.pulse.on((p) => this.pulse.emit(p)),
       runtime.bus.events.on((e) => {
         recordPlayed(e);
         if (e.kind === 'noteOff' && e.source !== 'mic') liveKeys.release(e.midi);
@@ -166,6 +169,8 @@ class PracticeController {
     if (opts.mode === 'listen') this.unsubs.push(engine.player.scheduled.on((n) => this.animateKey(n.midi, n.hand, n.time, n.upTime)));
     session.start();
     practiceLive.running = true;
+    const startBeat = session.rangeStartBeat;
+    practiceLive.countIn = config.countInBars > 0 ? { startBeat, beats: config.countInBars * measureLengthBeats(timeSignatureAt(score.timeSignatures, startBeat)) } : null;
     this.stateChange.emit(session.state);
     // Upcoming-key highlights.
     const loop = () => {
@@ -286,6 +291,7 @@ class PracticeController {
     const s = this.session;
     this.session = null;
     practiceLive.running = false;
+    practiceLive.countIn = null;
     liveKeys.setUpcoming(new Map());
     if (s) {
       const beat = s.viewBeat(runtime.engine?.now() ?? 0);

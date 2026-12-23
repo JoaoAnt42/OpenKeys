@@ -66,7 +66,7 @@ export const COURSE: Lesson[] = [
         title: 'Posture',
         body: [
           'Sit at the front half of the chair, forearms level with the keys, elbows slightly in front of your body.',
-          'Keep your hand **rounded**, as if holding a ball, and play on the fingertips. Shoulders loose!',
+          'Keep your hand **rounded**, as if holding a ball, and play on the fingertips. Keep your shoulders loose.',
         ],
       },
     ],

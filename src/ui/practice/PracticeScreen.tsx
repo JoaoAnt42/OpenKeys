@@ -3,14 +3,16 @@ import type { HandSelection, PracticeMode, Score } from '../../core/types';
 import type { TakeResult } from '../../core/judge/types';
 import { measureAtBeat, scoreEndBeat } from '../../core/score/tempo';
 import { noteRange } from '../../core/score/validate';
+import { fitKeyRange } from '../../core/score/keyRange';
 import { useApp } from '../store';
 import { runtime } from '../runtime';
-import { useDark, useMedia } from '../hooks';
+import { useDark, useMedia, useWindowWidth } from '../hooks';
 import { PianoKeyboard } from '../components/PianoKeyboard';
 import { InputMeter } from '../components/InputMeter';
 import { InputStatus } from '../components/InputStatus';
 import { SheetView } from './SheetView';
 import { FallingNotes } from './FallingNotes';
+import { CountIn, PlayProgress } from './Overlays';
 import { ResultsPanel } from './ResultsPanel';
 import { practice } from './controller';
 import { practiceLive } from './live';
@@ -86,8 +88,13 @@ function Practice({ score }: { score: Score }) {
   const running = state !== 'idle' && state !== 'finished';
   const micMode = settings.inputSource === 'mic';
   const r = noteRange(score.notes);
-  const low = Math.min(settings.range.low, r.low);
-  const high = Math.max(settings.range.high, r.high);
+  const width = useWindowWidth();
+  // Phones can't fit 61 keys, so they show the octaves this piece (or the practised hand) uses.
+  const { low, high } = useMemo(() => {
+    const full = { low: Math.min(settings.range.low, r.low), high: Math.max(settings.range.high, r.high) };
+    const mine = score.notes.filter((n) => hands === 'both' || (n.hand === 'L') === (hands === 'L'));
+    return fitKeyRange(full, width, score.notes.map((n) => n.midi), mine.map((n) => n.midi));
+  }, [settings.range.low, settings.range.high, r.low, r.high, width, score, hands]);
 
   useEffect(() => {
     practice.setScore(score);
@@ -155,10 +162,8 @@ function Practice({ score }: { score: Score }) {
 
   // Visual metronome pulse.
   useEffect(() => {
-    const eng = runtime.engine;
-    if (!eng) return;
-    return eng.player.pulse.on((p) => {
-      const delay = Math.max(0, (p.time - eng.now()) * 1000);
+    return practice.pulse.on((p) => {
+      const delay = Math.max(0, (p.time - (runtime.engine?.now() ?? p.time)) * 1000);
       window.setTimeout(() => {
         const el = pulseRef.current;
         if (!el) return;
@@ -166,7 +171,7 @@ function Practice({ score }: { score: Score }) {
         window.setTimeout(() => el.classList.remove('accent', 'on'), 110);
       }, delay);
     });
-  }, [state]);
+  }, []);
 
   const start = useCallback(
     (over?: Partial<{ mode: PracticeMode; range: typeof range; tempo: number; loop: boolean }>) => {
@@ -269,13 +274,13 @@ function Practice({ score }: { score: Score }) {
   const showSheet = settings.view !== 'falling';
   const showFalling = settings.view !== 'sheet';
   const modeHint = MODES.find((m) => m.id === mode)?.hint;
-  const totalBeats = useMemo(() => scoreEndBeat(score), [score]);
-  void totalBeats;
+  const endBeat = useMemo(() => scoreEndBeat(score), [score]);
+  const startBeatOf = (m: number) => score.measures[m]?.startBeat ?? 0;
   const twoHandsInMic = micMode && hands === 'both' && hasL && hasR;
   const measureNo = (i: number) => score.measures[i]?.number ?? i + 1;
 
   return (
-    <div className="practice">
+    <div className={`practice${running ? ' playing' : ''}`}>
       <div className="toolbar" role="toolbar" aria-label="Practice controls">
         <button className="icon-btn soft nav-handle" onClick={() => useApp.getState().set({ navOpen: true })} aria-label="Show menu" title="Show menu">
           <Icon name="menu" size={18} />
@@ -333,7 +338,7 @@ function Practice({ score }: { score: Score }) {
         <button className="icon-btn shortcuts" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
           <Icon name="keyboard" size={18} />
         </button>
-        <div className="seg group" role="group" aria-label="View">
+        <div className="seg group view" role="group" aria-label="View">
           {(['sheet', 'both', 'falling'] as const).map((v) => (
             <button key={v} aria-pressed={settings.view === v} onClick={() => update({ view: v })}>
               {v === 'sheet' ? 'Sheet' : v === 'falling' ? 'Notes' : 'Both'}
@@ -341,6 +346,8 @@ function Practice({ score }: { score: Score }) {
           ))}
         </div>
       </div>
+
+      <PlayProgress start={range ? startBeatOf(range.startMeasure) : 0} end={range && range.endMeasure + 1 < score.measures.length ? startBeatOf(range.endMeasure + 1) : endBeat} />
 
       <div className="stage">
         {showSheet && (
@@ -354,6 +361,7 @@ function Practice({ score }: { score: Score }) {
           />
         )}
         {showFalling && <FallingNotes score={score} low={low} high={high} hands={hands} lookAheadSec={settings.lookAheadSec} dark={dark} showNames={nameOpacity > 0.3} />}
+        <CountIn score={score} />
         {result && (
           <ResultsPanel
             score={score}
@@ -376,36 +384,11 @@ function Practice({ score }: { score: Score }) {
       {replay && result && <TakeReplay score={score} result={result} onClose={() => setReplay(false)} />}
       {quickCheck && <QuickCheck onClose={() => setQuickCheck(false)} />}
       <div className="bottom">
-        <div className="row" style={{ marginBottom: compact ? 2 : 8 }}>
-          {!compact && <InputMeter />}
-          <SourceSwitch disabled={running} />
-          <div className="grow feedback-line" aria-live="polite">
-            {line || (running ? '' : range ? modeHint : `${modeHint} Drag across bars to loop.`)}
-          </div>
-          {streak >= 3 && <span className="streak" title="Hit streak">
-              <Icon name="flame" size={18} /> {streak}
-            </span>}
-          {mode === 'listen' && <ListenOptions />}
-          <span className="small muted">
-            {score.title}
-            {score.variant ? ` · ${score.variant}` : ''}
-          </span>
-          <button className="btn small" onClick={() => go('library')} disabled={running}>
-            Library
-          </button>
-        </div>
-        <InputStatus />
-        {anyPitch && <div className="notice info small" style={{ marginBottom: 6 }}>Rhythm drill: any key counts; only your timing is judged.</div>}
-        {twoHandsInMic && <div className="notice info small" style={{ marginBottom: 6 }}>Chord detection is approximate in mic mode; unclear notes are marked “?” and never count against you.</div>}
-        {micMode && !settings.micAllowSpeakerPlayback && mode !== 'listen' && hands !== 'both' && settings.accompaniment && (
-          <div className="notice small" style={{ marginBottom: 6 }}>
-            App accompaniment is muted in mic mode so the microphone only hears you. Use headphones and enable “speaker playback” in Settings to hear it.
-          </div>
-        )}
+        {/* The keys come first, touching the notes above them; everything else sits below. */}
         <PianoKeyboard
           low={low}
           high={high}
-          height={compact ? 64 : 110}
+          height={compact ? 64 : 124}
           labels={compact ? 'none' : nameOpacity > 0.5 ? 'all' : 'c'}
           keyHintsBase={settings.inputSource === 'virtual' ? baseC : null}
           onPress={(m, v, t) => {
@@ -414,6 +397,34 @@ function Practice({ score }: { score: Score }) {
           }}
           onRelease={(m, t) => runtime.virtual.release(m, t)}
         />
+        <div className="status">
+          <div className="row status-line">
+            {!compact && <InputMeter />}
+            <SourceSwitch disabled={running} />
+            <div className="grow feedback-line" aria-live="polite">
+              {line || (running ? '' : mode === 'loop' && !range ? `${modeHint} Drag across bars to choose it.` : modeHint)}
+            </div>
+            {streak >= 3 && <span className="streak" title="Hit streak">
+                <Icon name="flame" size={18} /> {streak}
+              </span>}
+            {mode === 'listen' && <ListenOptions />}
+            <span className="small muted piece-name">
+              {score.title}
+              {score.variant ? ` · ${score.variant}` : ''}
+            </span>
+            <button className="btn small" onClick={() => go('library')} disabled={running}>
+              Library
+            </button>
+          </div>
+          <InputStatus />
+          {anyPitch && <div className="notice info small">Rhythm drill: any key counts; only your timing is judged.</div>}
+          {twoHandsInMic && <div className="notice info small">Chord detection is approximate in mic mode; unclear notes are marked unsure and never count against you.</div>}
+          {micMode && !settings.micAllowSpeakerPlayback && mode !== 'listen' && hands !== 'both' && settings.accompaniment && (
+            <div className="notice small">
+              App accompaniment is muted in mic mode so the microphone only hears you. Use headphones and enable “speaker playback” in Settings to hear it.
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

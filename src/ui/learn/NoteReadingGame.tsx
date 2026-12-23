@@ -79,7 +79,7 @@ export function NoteReadingGame() {
       <InputStatus />
       <div className="row" style={{ alignItems: 'center', gap: 24 }}>
         <Staff midi={note} clef={clef} mark={mark} />
-        <div>
+        <div style={{ visibility: running ? 'visible' : 'hidden' }}>
           <div className="big-number">
             {score.right}/{score.total}
           </div>

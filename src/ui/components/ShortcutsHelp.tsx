@@ -4,7 +4,7 @@ export function ShortcutsHelp({ onClose, virtual }: { onClose: () => void; virtu
     ['← / →', 'Previous / next bar'],
     ['+ / −', 'Tempo up / down 5%'],
     [virtual ? 'Shift + L' : 'L', 'Loop the current bars / clear the loop'],
-    [virtual ? 'Shift + H' : 'H', 'Switch hands (right → left → both)'],
+    [virtual ? 'Shift + H' : 'H', 'Switch hands (right, left, both)'],
     ['Enter', 'Wait mode: skip the current note'],
     ['?', 'This help'],
   ];

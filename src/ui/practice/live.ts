@@ -1,5 +1,6 @@
 import type { TimingVerdict } from '../../core/judge/types';
 import { OK } from '../design/palette';
+import type { IconName } from '../components/Icon';
 
 export interface WrongMark {
   midi: number;
@@ -21,6 +22,8 @@ class PracticeLive {
   flashes = new Map<number, { kind: 'hit' | 'wrong' | 'missed'; until: number }>();
   loop: { startBeat: number; endBeat: number } | null = null;
   running = false;
+  /** Set while a take counts in: the beat the music starts on and how long the count-in is. */
+  countIn: { startBeat: number; beats: number } | null = null;
   private listeners = new Set<() => void>();
   version = 0;
 
@@ -59,16 +62,16 @@ class PracticeLive {
 
 export const practiceLive = new PracticeLive();
 
-export const VERDICT_STYLE: Record<TimingVerdict, { color: string; icon: string; label: string }> = {
-  perfect: { color: 'var(--good)', icon: '✓', label: 'Perfect' },
-  good: { color: 'var(--good)', icon: '✓', label: 'Good' },
-  ok: { color: 'var(--good)', icon: '✓', label: 'OK' },
-  early: { color: 'var(--warn)', icon: '←', label: 'Early' },
-  late: { color: 'var(--warn)', icon: '→', label: 'Late' },
-  wrong: { color: 'var(--bad)', icon: '✕', label: 'Wrong note' },
-  missed: { color: 'var(--bad)', icon: '○', label: 'Missed' },
-  extra: { color: 'var(--bad)', icon: '+', label: 'Extra' },
-  uncertain: { color: 'var(--unsure)', icon: '?', label: 'Unsure' },
+export const VERDICT_STYLE: Record<TimingVerdict, { color: string; icon: IconName; label: string }> = {
+  perfect: { color: 'var(--good)', icon: 'check', label: 'Perfect' },
+  good: { color: 'var(--good)', icon: 'check', label: 'Good' },
+  ok: { color: 'var(--good)', icon: 'check', label: 'OK' },
+  early: { color: 'var(--warn)', icon: 'arrow-left', label: 'Early' },
+  late: { color: 'var(--warn)', icon: 'arrow-right', label: 'Late' },
+  wrong: { color: 'var(--bad)', icon: 'x', label: 'Wrong note' },
+  missed: { color: 'var(--bad)', icon: 'circle', label: 'Missed' },
+  extra: { color: 'var(--bad)', icon: 'plus', label: 'Extra' },
+  uncertain: { color: 'var(--unsure)', icon: 'minus', label: 'Unsure' },
 };
 
 /** Concrete colours for canvas/SVG drawing (CSS variables don't work inside OSMD's SVG fills). */

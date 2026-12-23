@@ -71,9 +71,11 @@ export function EarTraining() {
         <button className="btn" onClick={() => void play()} disabled={!phrase}>
           <Icon name="play" size={16} /> Hear it again
         </button>
-        <span className="muted small">
-          {tally.right}/{tally.total} right
-        </span>
+        {tally.total > 0 && (
+          <span className="muted small">
+            {tally.right}/{tally.total} right
+          </span>
+        )}
       </div>
       <InputStatus />
       {micMode && <div className="notice small">Mic mode: use headphones so the microphone doesn't hear the app's phrase.</div>}
@@ -90,7 +92,7 @@ export function EarTraining() {
           {result && (
             <div className={`notice ${result.allRight ? 'good' : 'warn'}`}>
               {result.allRight
-                ? `Yes! ${phrase.description}.`
+                ? `Right: ${phrase.description}.`
                 : result.transposedBy !== null
                   ? `Right shape, but started ${Math.abs(result.transposedBy)} semitone${Math.abs(result.transposedBy) > 1 ? 's' : ''} ${result.transposedBy > 0 ? 'high' : 'low'}. It was ${phrase.notes.map((m) => midiToName(m)).join(' ')}.`
                   : `It was ${phrase.notes.map((m) => midiToName(m)).join(' ')} (${phrase.description}). Listen again and try once more.`}

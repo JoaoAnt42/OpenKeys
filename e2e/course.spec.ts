@@ -42,7 +42,7 @@ test('a new user completes lessons 1 to 3 with tracked progress', async ({ page 
     [3, 'playalong'],
   ] as const) {
     await nav(page, /Course/);
-    const node = page.locator('.lesson-node', { hasText: `${n}.` }).first();
+    const node = page.locator('.lesson-node').nth(n - 1);
     await expect(node).toContainText('Next');
     await node.getByRole('button').click();
     await page.getByRole('button', { name: 'Play the piece' }).click();
@@ -54,7 +54,7 @@ test('a new user completes lessons 1 to 3 with tracked progress', async ({ page 
     await expect(results).toContainText('Excellent');
   }
   await nav(page, /Course/);
-  await expect(page.locator('.lesson-node', { hasText: '4.' }).first()).toContainText('Next');
+  await expect(page.locator('.lesson-node').nth(3)).toContainText('Next');
   await expect(page.locator('.lesson-node.done')).toHaveCount(3);
   await nav(page, /Progress/);
   await expect(page.getByText('takes logged')).toBeVisible();

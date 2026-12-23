@@ -129,7 +129,7 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
           ))}
           <div>
             <button className="btn small" onClick={() => setSections([...sections, { name: `Section ${String.fromCharCode(65 + sections.length)}`, startMeasure: 0, endMeasure: sum.measures - 1 }])}>
-              + Add section
+              <Icon name="plus" size={16} /> Add section
             </button>
           </div>
         </div>

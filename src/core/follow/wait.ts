@@ -134,9 +134,11 @@ export class WaitFollower implements Follower {
   viewBeat(now: number): number {
     const target = this.current?.startBeat ?? this.moments[this.moments.length - 1]?.startBeat ?? 0;
     if (this.moveTime < 0) return target;
-    const k = Math.min(1, Math.max(0, (now - this.moveTime) / 0.18));
-    const ease = 1 - (1 - k) * (1 - k);
     const from = this.prevBeat > target ? target : this.prevBeat; // loop wrap: jump
+    // Long notes travel further, so they get a little longer; a jump would lose the eye.
+    const glide = Math.min(0.36, 0.16 + 0.05 * (target - from));
+    const k = Math.min(1, Math.max(0, (now - this.moveTime) / glide));
+    const ease = 1 - (1 - k) * (1 - k);
     return from + (target - from) * ease;
   }
 

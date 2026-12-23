@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react';
 import type { HandSelection, Score } from '../../core/types';
 import { keyboardLayout } from '../components/PianoKeyboard';
+import { drawLanes, drawNoteBar, fitCanvas } from '../components/noteLanes';
 import { midiToName } from '../../core/music';
 import { practiceLive, verdictHex } from './live';
+import { liveKeys } from '../live';
 import { OK, canvasColors } from '../design/palette';
 
 interface Props {
@@ -16,8 +18,9 @@ interface Props {
 }
 
 /**
- * Falling-notes view (Synthesia style) on a 2D canvas at display rate, decoupled from React.
- * Bar length = duration; left/right hand in different colours; the hit line flashes per note.
+ * Falling notes on a 2D canvas at display rate, decoupled from React. The view sits directly on
+ * the keyboard and shares its geometry, so every note runs straight into the key that plays it.
+ * Bar length = duration; the hands have their own colours; the lane of a struck key lights up.
  */
 export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, showNames }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -25,24 +28,14 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext('2d')!;
-    const geo = new Map(keyboardLayout(low, high).map((k) => [k.midi, k]));
+    const lanes = new Map(keyboardLayout(low, high).map((k) => [k.midi, k]));
     const notes = [...score.notes].sort((a, b) => a.startBeat - b.startBeat);
     const maxDur = Math.max(4, ...notes.map((n) => n.durationBeats));
-    const col = { ...canvasColors(dark), hit: dark ? OK.white : OK.ink };
+    const col = canvasColors(dark);
     const practised = (h: string) => hands === 'both' || h === hands || (h === 'unknown' && hands === 'R');
     let raf = 0;
-    let w = 0;
-    let h = 0;
-    const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
-      w = canvas.clientWidth;
-      h = canvas.clientHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize();
-    const ro = new ResizeObserver(resize);
+    let { w, h } = fitCanvas(canvas, ctx);
+    const ro = new ResizeObserver(() => ({ w, h } = fitCanvas(canvas, ctx)));
     ro.observe(canvas);
 
     const lowerBound = (beat: number) => {
@@ -56,100 +49,71 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
       return lo;
     };
 
+    const lightLane = (midi: number, fill: string, alpha: number) => {
+      const k = lanes.get(midi);
+      if (!k) return;
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = fill;
+      ctx.fillRect((k.left / 100) * w, 0, (k.width / 100) * w, h);
+      ctx.globalAlpha = 1;
+    };
+
     const draw = () => {
       raf = requestAnimationFrame(draw);
       if (!w || !h) return;
       const beat = practiceLive.getBeat();
       const spb = practiceLive.secPerBeat || 0.5;
       const visBeats = Math.max(0.5, lookAheadSec / spb);
-      const hitY = h - 6;
-      const pxPerBeat = hitY / visBeats;
-      const yOf = (b: number) => hitY - (b - beat) * pxPerBeat;
-      ctx.fillStyle = col.bg;
-      ctx.fillRect(0, 0, w, h);
-      // Black-key lanes for orientation.
-      ctx.fillStyle = col.lane;
-      for (const k of geo.values()) if (k.black) ctx.fillRect((k.left / 100) * w, 0, (k.width / 100) * w, h);
+      const pxPerBeat = h / visBeats;
+      const yOf = (b: number) => h - (b - beat) * pxPerBeat;
+      drawLanes(ctx, lanes, w, h, col);
       // Loop range shading.
       const loop = practiceLive.loop;
       if (loop) {
         ctx.fillStyle = OK.blue;
         ctx.globalAlpha = 0.07;
-        const y0 = yOf(loop.endBeat);
-        const y1 = yOf(loop.startBeat);
-        ctx.fillRect(0, Math.max(0, y0), w, Math.min(h, y1) - Math.max(0, y0));
+        const y0 = Math.max(0, yOf(loop.endBeat));
+        ctx.fillRect(0, y0, w, Math.min(h, yOf(loop.startBeat)) - y0);
         ctx.globalAlpha = 1;
       }
-      // Measure lines.
-      ctx.strokeStyle = col.line;
-      ctx.fillStyle = col.text;
+      // Bar lines.
       ctx.font = '500 11px Inter, system-ui, sans-serif';
-      ctx.lineWidth = 1;
       for (const m of score.measures) {
-        const y = yOf(m.startBeat);
-        if (y < -2 || y > hitY) continue;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-        ctx.stroke();
-        ctx.fillText(String(m.number ?? m.index + 1), 4, y - 3);
+        const y = Math.round(yOf(m.startBeat));
+        if (y < -2 || y > h) continue;
+        ctx.fillStyle = col.line;
+        ctx.fillRect(0, y, w, 1);
+        ctx.fillStyle = col.text;
+        ctx.fillText(String(m.number ?? m.index + 1), 6, y - 4);
       }
-      // Notes in view.
-      const from = lowerBound(beat - maxDur - 1);
-      const end = beat + visBeats + 0.1;
-      for (let i = from; i < notes.length; i++) {
-        const n = notes[i];
-        if (n.startBeat > end) break;
-        const k = geo.get(n.midi);
-        if (!k) continue;
-        const yTop = yOf(n.startBeat + n.durationBeats);
-        const yBot = yOf(n.startBeat);
-        if (yBot < 0 || yTop > h) continue;
-        const x = (k.left / 100) * w + 1;
-        const bw = Math.max(3, (k.width / 100) * w - 2);
-        const mark = practiceLive.marks.get(n.id);
-        let fill: string = n.hand === 'L' ? col.L : col.R;
-        let alpha = practised(n.hand) ? 1 : 0.28;
-        if (mark) {
-          fill = verdictHex(mark, dark);
-          if (mark === 'missed') alpha = 0.45;
-        }
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = fill;
-        ctx.fillRect(x, yTop, bw, Math.max(4, yBot - yTop - 1));
-        if (k.black) {
-          ctx.strokeStyle = OK.ink;
-          ctx.strokeRect(x + 0.5, yTop + 0.5, bw - 1, Math.max(4, yBot - yTop - 1) - 1);
-        }
-        if (showNames && yBot - yTop > 16 && bw > 12) {
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = fill === col.L ? OK.ink : OK.white;
-          ctx.font = '500 10px Inter, system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(midiToName(n.midi, false, false), x + bw / 2, yBot - 5);
-          ctx.textAlign = 'start';
-        }
-        ctx.globalAlpha = 1;
-      }
-      // Hit line + flashes.
-      ctx.fillStyle = col.hit;
-      ctx.globalAlpha = 0.5;
-      ctx.fillRect(0, hitY, w, 2);
-      ctx.globalAlpha = 1;
+      // Lanes light up under the learner's hands: held keys, then a short verdict flash.
+      for (const [midi, mark] of liveKeys.pressed) lightLane(midi, mark === 'down' ? col.head : verdictHex(mark === 'hit' ? 'perfect' : 'wrong', dark), 0.08);
+      for (const midi of liveKeys.playing.keys()) if (!liveKeys.pressed.has(midi)) lightLane(midi, col.head, 0.08);
       const now = performance.now();
       for (const [midi, f] of practiceLive.flashes) {
         if (f.until < now) {
           practiceLive.flashes.delete(midi);
           continue;
         }
-        const k = geo.get(midi);
+        const fill = f.kind === 'hit' ? verdictHex('perfect', dark) : f.kind === 'wrong' ? verdictHex('wrong', dark) : OK.stone;
+        lightLane(midi, fill, 0.22 * Math.min(1, (f.until - now) / 200));
+      }
+      // Notes in view.
+      const end = beat + visBeats + 0.1;
+      for (let i = lowerBound(beat - maxDur - 1); i < notes.length; i++) {
+        const n = notes[i];
+        if (n.startBeat > end) break;
+        const k = lanes.get(n.midi);
         if (!k) continue;
-        const a = Math.min(1, (f.until - now) / 200);
-        ctx.globalAlpha = a;
-        ctx.fillStyle = f.kind === 'hit' ? verdictHex('perfect', dark) : f.kind === 'wrong' ? verdictHex('wrong', dark) : OK.stone;
-        const x = (k.left / 100) * w;
-        ctx.fillRect(x - 2, hitY - 10, (k.width / 100) * w + 4, 16);
-        ctx.globalAlpha = 1;
+        const top = yOf(n.startBeat + n.durationBeats);
+        const bottom = yOf(n.startBeat);
+        if (bottom < 0 || top > h) continue;
+        const mark = practiceLive.marks.get(n.id);
+        const fill = mark ? verdictHex(mark, dark) : n.hand === 'L' ? col.L : col.R;
+        // The other hand is context, not a cue: faint and unnamed.
+        const cue = !!mark || practised(n.hand);
+        const alpha = mark === 'missed' ? 0.45 : cue ? 1 : 0.28;
+        drawNoteBar(ctx, k, w, { top, bottom, floor: h, fill, alpha, label: showNames && cue ? midiToName(n.midi, false, false) : undefined });
       }
     };
     raf = requestAnimationFrame(draw);

@@ -24,6 +24,8 @@ export function canvasColors(dark: boolean) {
   return {
     bg: dark ? OK.ink : OK.white,
     lane: dark ? OK.charcoal : OK.softCloud,
+    /** Charcoal is a big step up from ink, so dark lanes are drawn at half strength. */
+    laneAlpha: dark ? 0.45 : 1,
     line: dark ? OK.ash : OK.hairlineSoft,
     text: dark ? OK.stone : OK.mute,
     head: dark ? OK.white : OK.ink,
