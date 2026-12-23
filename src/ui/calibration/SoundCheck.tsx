@@ -25,8 +25,16 @@ export function SoundCheck({ onDone }: { onDone?: () => void }) {
   const [noise, setNoise] = useState<NoiseResult | null>(null);
   const [sound, setSound] = useState<SoundResult | null>(null);
   const [shiftSaved, setShiftSaved] = useState(false);
+  const [blocked, setBlocked] = useState<string | null>(null);
+  const open = useRef(true);
   const stop = useRef<(() => void) | null>(null);
-  useEffect(() => () => stop.current?.(), []);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      stop.current?.();
+    };
+  }, []);
 
   const save = async (n: NoiseResult, s: SoundResult, shift: number) => {
     await saveCalibration(runtime.profile, { noiseFloorDb: n.floorDb, sound: { tuningCents: s.tuningCents, shiftSemitones: shift, levelDb: s.levelDb } });
@@ -37,7 +45,13 @@ export function SoundCheck({ onDone }: { onDone?: () => void }) {
 
   const run = async () => {
     const mic = runtime.mic?.status === 'running' ? runtime.mic : await runtime.startMic();
-    if (!mic || mic.status !== 'running') return;
+    // Closed while the browser was asking for permission.
+    if (!open.current) return;
+    if (!mic || mic.status !== 'running') {
+      setBlocked(mic?.status === 'denied' ? 'The microphone is blocked. Allow it in the site settings, then try again.' : (mic?.statusMessage ?? 'The microphone could not start.'));
+      return;
+    }
+    setBlocked(null);
     stop.current?.();
     setSound(null);
     setNoise(null);
@@ -100,6 +114,7 @@ export function SoundCheck({ onDone }: { onDone?: () => void }) {
         </p>
       )}
       <InputMeter />
+      {blocked && <Result kind="warn">{blocked}</Result>}
 
       {phase === 'done' && !sound?.ok && (
         <Result kind="warn">

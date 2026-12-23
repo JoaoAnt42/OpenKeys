@@ -122,10 +122,11 @@ const LEVEL_SPAN = 26;
  * what only a struck, tuned string does: narrow partials that hold their pitch, sit on the tuned
  * harmonic series of a key, and appeared at the attack. Speech glides, knocks and clicks have no
  * narrow partials, and a clack while a note rings leaves its partials unchanged, so none of them
- * become notes. Chords come out as several notes with the same onset.
+ * become notes.
  *
  * With `expected` set (practice), expected keys need less evidence, chord tones that share
  * partials are told apart by the partials they don't share, and other keys need more evidence.
+ * Without it, a chord whose tones share partials often comes out as one lower key.
  */
 export class PianoDetector {
   opts: PianoDetectorOptions;
@@ -143,6 +144,11 @@ export class PianoDetector {
   private again: { time: number; expected: number[]; done: number[] } | null = null;
   private active: Active[] = [];
   private struck: { heard: number; time: number }[] = [];
+  /** Clear notes in a row dropped for being far below the calibrated playing level. */
+  tooQuiet = 0;
+  /** Clear notes in a row below the learned playing level, and when the last one was. */
+  private belowLearned = 0;
+  private lastBelow = -Infinity;
   /** Levels of recent confident notes (dBFS). */
   private noteLevels: number[] = [];
   /** Tuning offset (cents, on top of `a4`) learned from the notes heard, and the recent readings. */
@@ -170,6 +176,9 @@ export class PianoDetector {
     this.active = [];
     this.struck = [];
     this.noteLevels = [];
+    this.belowLearned = 0;
+    this.tooQuiet = 0;
+    this.lastBelow = -Infinity;
     this.voices = [];
     this.offTune = [];
     this.tuneCents = 0;
@@ -181,15 +190,47 @@ export class PianoDetector {
     return a ? { midi: a.heard - this.opts.shift, cents: a.cents, confidence: a.confidence } : null;
   }
 
+  /** Changes options while listening. */
+  configure(p: Partial<PianoDetectorOptions>): void {
+    const { a4, shift } = this.opts;
+    Object.assign(this.opts, p);
+    // What was learned is relative to the old tuning: keeping it would correct the tuning twice.
+    if (this.opts.a4 !== a4 || this.opts.shift !== shift) {
+      this.tuneCents = 0;
+      this.offTune = [];
+    }
+  }
+
   velocityFor(snrDb: number): number {
     const { softSnrDb, loudSnrDb } = this.opts.dynamics;
     return clamp(0.3 + ((snrDb - softSnrDb) / Math.max(1, loudSnrDb - softSnrDb)) * 0.55, 0.05, 1);
   }
 
-  /** Quietest level (dBFS) accepted as the instrument right now. */
-  get levelGateDb(): number {
-    const learned = this.noteLevels.length >= 4 ? [...this.noteLevels].sort((a, b) => a - b)[this.noteLevels.length >> 1] - LEVEL_SPAN : -Infinity;
-    return Math.max(this.opts.minNoteDb ?? -Infinity, learned);
+  /** Quietest level (dBFS) learned from the notes played lately. */
+  private get learnedGateDb(): number {
+    return this.noteLevels.length >= 4 ? [...this.noteLevels].sort((a, b) => a - b)[this.noteLevels.length >> 1] - LEVEL_SPAN : -Infinity;
+  }
+
+  /** Is a note loud enough to be the instrument? */
+  private loudEnough(level: number, presence: number, time: number): boolean {
+    const attack = presence >= 0.7 && time - this.lastBelow > 0.07;
+    if (level < (this.opts.minNoteDb ?? -Infinity)) {
+      if (attack) {
+        this.tooQuiet++;
+        this.lastBelow = time;
+      }
+      return false;
+    }
+    if (level < this.learnedGateDb) {
+      if (attack) {
+        this.belowLearned++;
+        this.lastBelow = time;
+      }
+      // Several clear notes and none at the old level: the keyboard was turned down. Learn again.
+      if (this.belowLearned < 3) return false;
+      this.noteLevels = [];
+    }
+    return true;
   }
 
   push(f: AnalysisFrame): NoteEvent[] {
@@ -326,8 +367,9 @@ export class PianoDetector {
       if (this.struck.some((s) => s.heard === n.heard && time - s.time < 0.07)) continue;
       const window = this.fast.filter((x) => x.time >= time && x.time <= time + 0.06);
       const level = Math.max(...window.map((x) => x.level), f.levelDb);
-      if (level < this.levelGateDb) continue;
-      if (app.has(n.heard)) continue;
+      if (!this.loudEnough(level, n.presence, time)) continue;
+      // The app's own playback is not the learner; a key the score expects gets the benefit of the doubt.
+      if (!n.expected && app.has(n.heard)) continue;
       // Ringing strings beat against each other, so partials swell without a new strike. A hammer
       // makes them jump.
       const was = this.active.findIndex((a) => a.heard === n.heard);
@@ -339,6 +381,8 @@ export class PianoDetector {
       const key = n.heard - o.shift;
       this.lastOnsetSnrDb = snr;
       if (n.presence >= 0.7) {
+        this.belowLearned = 0;
+        this.tooQuiet = 0;
         this.noteLevels.push(level);
         if (this.noteLevels.length > 12) this.noteLevels.shift();
       }

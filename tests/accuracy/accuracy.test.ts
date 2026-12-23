@@ -140,6 +140,9 @@ describe.runIf(FULL)('accuracy report', () => {
     lines.push('');
     lines.push('## Known weaknesses', '');
     lines.push('- **Talking and singing** glide between pitches, but a held vowel is a steady harmonic sound: now and then one still comes out as a note.');
+    lines.push('- **Chords in free play.** Without a score to go by, a chord whose tones share partials usually comes out as one lower key (C4-E4-G4 as C3). In practice the score tells them apart.');
+    lines.push('- **The lowest keys** (A0 to B1) are essentially not heard through a microphone.');
+    lines.push('- **Low sample rates.** The analysis windows are made for 44.1 and 48 kHz; at 24 kHz and below, as with a Bluetooth headset in call mode, few notes are heard.');
     lines.push('- **Low notes through laptop speakers/mics.** Below about C3 the fundamental is mostly filtered out; detection leans on upper partials and the level rise. Fast repeated bass notes are the hardest case.');
     lines.push('- **Fast passages over held bass notes** (e.g. the Minuet): eighth notes under reverb sometimes don\'t stand out from the strings already ringing; they are then missed rather than marked wrong.');
     lines.push('- **Wrong-note detection in chords is conservative by design**: most, but not all, neighbouring-key slips are caught. The judge prefers missing a mistake to marking a correct note wrong.');

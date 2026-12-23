@@ -155,7 +155,7 @@ export class MicInput implements InputPlugin {
   }
 
   setDetector(p: Partial<PianoDetectorOptions>): void {
-    Object.assign(this.detector.opts, p);
+    this.detector.configure(p);
   }
 
   private trackPitch(f: AnalysisFrame): void {

@@ -15,6 +15,8 @@ export interface CalibrationData {
     /** Level of middle C at normal strength (dBFS). */
     levelDb: number;
   };
+  /** Mic, saved before the sound check existed: octave shift from the range step. */
+  octaveOffset?: number;
   /** Lowest and highest keys. */
   range?: { low: number; high: number };
   /**

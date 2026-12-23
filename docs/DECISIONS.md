@@ -94,12 +94,17 @@ frustrating feedback**. This file records those choices and why.
     profile are gone: it could mark a note as used up at a lower evidence than wait mode needed, and then wait
     mode was stuck on that note.
 25. **The app's own sound**: in mic mode the app's accompaniment is muted by default (Listen mode still plays).
-    If the learner enables speaker playback, the pitches the app is sounding are never reported. Metronome clicks
-    are not gated out by time (good players land exactly on the click); they fail the string test like any click.
+    If the learner enables speaker playback, a pitch the app is sounding only counts when the score expects it from
+    the learner. Metronome clicks fail the string test, so notes on the click count (good players land exactly on
+    it). One exception: near a click, a lone key from G#5 up that nobody expected is ignored, as the blip is a
+    short high tone.
 26. **The sound check** (three quiet seconds, then middle C five times) measures noise, tuning, transpose and
     playing level in one go. It uses attacks followed by a quarter second of steady pitch, so talking can't end up
-    in the calibration. Everything also works without it: the detector learns the tuning and the usual playing
-    level from the first clear notes.
+    in the calibration. Without it the detector learns the tuning and the usual playing level from the first clear notes,
+    but only up to about a third of a semitone off; beyond that the sound check is needed. What was learned is
+    dropped when a calibration arrives (it would count twice) and when several clear notes in a row are far
+    quieter (the keyboard was turned down). Calibrations from before the sound check keep their octave shift; their
+    tuning is not used, because it could have been measured on noise, and the learner is offered the check.
 27. **Basic Pitch is offline only** (free play "transcribe", lazy-loaded). Real-time judging never uses it.
 
 ## Inputs and UI

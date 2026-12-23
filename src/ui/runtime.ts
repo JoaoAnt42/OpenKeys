@@ -124,7 +124,7 @@ class Runtime {
       const defaultLatency = eng ? eng.outputLatency + 0.012 : 0.03;
       this.mic.setDetector({
         a4: 440 * Math.pow(2, (c.sound?.tuningCents ?? 0) / 1200),
-        shift: 12 * s.octaveOffset + (c.sound?.shiftSemitones ?? 0),
+        shift: 12 * s.octaveOffset + (c.sound?.shiftSemitones ?? 12 * (c.octaveOffset ?? 0)),
         latency: c.latencySec ?? defaultLatency,
         partials: s.detector.partials,
         inharmonicity: s.detector.inharmonicity,
@@ -176,9 +176,15 @@ class Runtime {
     mic.frames.on((f) => this.onMicFrame(f));
     // Room got much noisier than at calibration: suggest the sound check (once).
     let warned = false;
+    let quietWarned = false;
     mic.stats.on((st) => {
       const cal = this.calibration.noiseFloorDb;
-      if (!warned && cal !== undefined && st.floorDb > cal + 12) {
+      if (!quietWarned && mic.detector.tooQuiet >= 5) {
+        quietWarned = true;
+        useApp.getState().toast('Your keyboard is much quieter than at the sound check, so its notes are ignored. Turn it up, or run the check again.', 'warn', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
+      }
+      // The analyzer caps its floor 12 dB above the calibrated one, so warn just below that.
+      if (!warned && cal !== undefined && st.floorDb > cal + 10) {
         warned = true;
         useApp.getState().toast('It sounds a lot noisier than when you calibrated.', 'warn', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
       }
@@ -187,8 +193,8 @@ class Runtime {
     this.micStatus.emit(mic.status);
     if (mic.status === 'running') {
       await this.reloadCalibration();
-      // A microphone OpenKeys has never calibrated: offer the setup.
-      if (!this.calibration.updatedAt) useApp.getState().toast(`New microphone (${mic.warnings?.label || 'default'}): a 15-second sound check sets OpenKeys to your room and keyboard.`, 'info', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
+      // No sound check on this microphone yet, or only a calibration from before it existed: offer it.
+      if (!this.calibration.sound) useApp.getState().toast(`No sound check yet for this microphone (${mic.warnings?.label || 'default'}). It takes 15 seconds and sets OpenKeys to your room and keyboard.`, 'info', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
     }
     return mic;
   }

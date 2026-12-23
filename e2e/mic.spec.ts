@@ -133,3 +133,18 @@ test('wait mode follows a song through the microphone', async ({ page }) => {
   const right = Number(((await results.textContent()) ?? '').match(/(\d+)%/)?.[1]);
   expect(right).toBeGreaterThanOrEqual(75);
 });
+
+test('the sound check says so when the microphone is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'mic' }));
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('row', { name: /Sound check/ }).getByRole('button', { name: 'Measure' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  await expect(dialog).toContainText('The microphone is blocked');
+  await expect(dialog.getByRole('button', { name: 'Start' })).toBeEnabled();
+});

@@ -5,22 +5,13 @@ import { PianoDetector } from '../../src/core/input/mic/piano';
 import { analyze, transcribe } from '../audio/pipeline';
 import { ROOM_SOUNDS, mix, room } from '../audio/noises';
 import { renderSalamander, ffmpegAvailable } from '../audio/salamander';
-import { SR, gain, synthPiano } from '../audio/synth';
+import { SR, gain, retune, synthPiano } from '../audio/synth';
 
 const fiveTimes = (midi: number) => Array.from({ length: 5 }, (_, i) => ({ midi, start: 0.6 + i * 0.9, dur: 0.7, velocity: 0.6 }));
 const listen = (audio: Float32Array): Strike[] => {
   const l = new StrikeListener();
   return analyze(audio, { spectrumEvery: 2 }).flatMap((f) => l.push(f) ?? []);
 };
-/** The same recording played faster or slower: an instrument tuned `cents` away from A = 440. */
-function retune(x: Float32Array, cents: number): Float32Array {
-  const r = Math.pow(2, cents / 1200);
-  return Float32Array.from({ length: Math.floor(x.length / r) - 1 }, (_, i) => {
-    const p = i * r;
-    const k = Math.floor(p);
-    return x[k] + (x[k + 1] - x[k]) * (p - k);
-  });
-}
 const played = (midi: number, cents = 0) => {
   const x = retune(gain(synthPiano(fiveTimes(midi), 5.4), -14), cents);
   return mix(x, room(x.length, -66));

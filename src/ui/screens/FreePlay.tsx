@@ -36,6 +36,8 @@ export function FreePlay() {
   const [transcribing, setTranscribing] = useState<number | null>(null);
 
   useEffect(() => runtime.virtual.octaveChange.on(setBaseC), []);
+  // A microphone that stops mid-note never sends the note's end.
+  useEffect(() => runtime.micStatus.on((st) => st !== 'running' && liveKeys.clear()), []);
   useEffect(
     () =>
       runtime.bus.events.on((e) => {
