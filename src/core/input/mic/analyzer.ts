@@ -3,8 +3,13 @@ import { Mpm } from './mpm';
 import { PeakPicker, SpectralFlux } from './onset';
 import { MultiResSpectrum } from './spectrum';
 import { FAST_BINS, type AnalysisFrame } from './frames';
+import { Resampler } from './resample';
+
+/** Everything is analysed at this rate; other microphones are converted to it. */
+export const ANALYSIS_RATE = 48000;
 
 export interface AnalyzerConfig {
+  /** Rate of the samples pushed in. */
   sampleRate: number;
   hop: number;
   /** Pitch window (2048 covers down to ~47 Hz at 48 kHz; 4096 for the lowest octave). */
@@ -31,8 +36,8 @@ export interface AnalyzerConfig {
 export function defaultAnalyzerConfig(sampleRate: number): AnalyzerConfig {
   return {
     sampleRate,
-    hop: sampleRate > 60000 ? 512 : 256,
-    pitchFrame: sampleRate > 60000 ? 4096 : 2048,
+    hop: 256,
+    pitchFrame: 2048,
     pitchAlgorithm: 'yin',
     yinThreshold: 0.12,
     mpmK: 0.9,
@@ -82,8 +87,11 @@ export class MicAnalyzer {
   private blockHops = 0;
   /** Offset from the decided ODF frame time to the actual attack (s), measured on piano samples. */
   onsetBias: number;
+  private readonly resampler: Resampler | null;
 
-  constructor(cfg: AnalyzerConfig) {
+  constructor(input: AnalyzerConfig) {
+    this.resampler = input.sampleRate === ANALYSIS_RATE ? null : new Resampler(input.sampleRate, ANALYSIS_RATE);
+    const cfg = { ...input, sampleRate: ANALYSIS_RATE };
     this.cfg = cfg;
     let size = 1;
     while (size < 16384) size <<= 1;
@@ -126,6 +134,14 @@ export class MicAnalyzer {
    * Returns the frames completed by this block.
    */
   push(x: Float32Array, endTime: number, now: () => number = () => 0): AnalysisFrame[] {
+    if (this.resampler) {
+      const { samples, behind } = this.resampler.push(x);
+      return this.analyze(samples, endTime - behind, now);
+    }
+    return this.analyze(x, endTime, now);
+  }
+
+  private analyze(x: Float32Array, endTime: number, now: () => number): AnalysisFrame[] {
     const out: AnalysisFrame[] = [];
     const sr = this.cfg.sampleRate;
     for (let i = 0; i < x.length; i++) {
@@ -249,7 +265,6 @@ export class MicAnalyzer {
 
     let spectrum: Float32Array | undefined;
     let peaks: Float32Array | undefined;
-    let longPeaks: Float32Array | undefined;
     let fast: Float32Array | undefined;
     if (this.spec) {
       fast = new Float32Array(FAST_BINS);
@@ -258,7 +273,6 @@ export class MicAnalyzer {
     if (this.spec && cfg.spectrumEvery > 0 && this.hopCount % cfg.spectrumEvery === 0 && this.filled >= this.spec.longestWindow) {
       spectrum = new Float32Array(this.spec.compute((b) => this.sample(b)));
       peaks = this.spec.peaks();
-      longPeaks = this.spec.peaks(true);
     }
 
     return {
@@ -277,7 +291,6 @@ export class MicAnalyzer {
       pitchTime: time - pf / 2 / sr,
       spectrum,
       peaks,
-      longPeaks,
       fast,
       costMs: 0,
     };

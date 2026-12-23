@@ -14,17 +14,13 @@ export interface DetectorParams {
   onsetMedianFrames: number;
   /** Minimum gap between onsets (s). */
   onsetMinGap: number;
-  /** Noise gate: minimum level above the noise floor (dB) for an onset to count. Raise to ignore room noise. */
+  /** Noise gate: how far above the room (dB) a note must be. 0 = off. */
+  minSnrDb: number;
+  /** Minimum level above the noise floor (dB) for an onset to count (sound check, latency test). */
   onsetMinSnrDb: number;
   /** Onsets weaker than the adaptive threshold still count down to this fraction of it (1 = only full-strength onsets). */
   onsetWeakRatio: number;
-  /** Partials used in harmonic templates (8-12). */
-  partials: number;
-  /** Inharmonicity coefficient B used for templates (piano ~1e-4 mid range). */
-  inharmonicity: number;
-  /** Template partial tolerance in cents (widened with k). */
-  partialToleranceCents: number;
-  /** Presence threshold for an expected note to count as played. */
+  /** Evidence an expected key needs to count as played (0-1). */
   presenceThreshold: number;
   /** Minimum confidence for a mic verdict; below it the verdict is "uncertain". */
   confidenceThreshold: number;
@@ -41,11 +37,9 @@ export const DEFAULT_DETECTOR_PARAMS: DetectorParams = {
   onsetMultiplier: 2.0,
   onsetMedianFrames: 24,
   onsetMinGap: 0.03,
+  minSnrDb: 0,
   onsetMinSnrDb: 10,
   onsetWeakRatio: 0.4,
-  partials: 10,
-  inharmonicity: 0.0003,
-  partialToleranceCents: 35,
   presenceThreshold: 0.45,
   confidenceThreshold: 0.55,
   wrongNoteThreshold: 0.5,

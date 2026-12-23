@@ -126,11 +126,9 @@ class Runtime {
         a4: 440 * Math.pow(2, (c.sound?.tuningCents ?? 0) / 1200),
         shift: 12 * s.octaveOffset + (c.sound?.shiftSemitones ?? 12 * (c.octaveOffset ?? 0)),
         latency: c.latencySec ?? defaultLatency,
-        partials: s.detector.partials,
-        inharmonicity: s.detector.inharmonicity,
-        partialToleranceCents: s.detector.partialToleranceCents,
         presenceThreshold: s.detector.presenceThreshold,
         wrongNoteThreshold: s.detector.wrongNoteThreshold,
+        minSnrDb: s.detector.minSnrDb,
         minNoteDb: c.sound ? c.sound.levelDb - QUIETEST_BELOW_DB : null,
         // At least the 61 keys every keyboard has, whatever the range step heard.
         range: { low: Math.min(s.range.low, 36), high: Math.max(s.range.high, 96) },

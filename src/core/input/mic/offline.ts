@@ -15,7 +15,7 @@ export function analyzeOffline(
   detector: Partial<PianoDetectorOptions> = {},
 ): { events: NoteEvent[]; frames: AnalysisFrame[] } {
   const a = new MicAnalyzer({ ...defaultAnalyzerConfig(sampleRate), spectrumEvery: 2, ...analyzer });
-  const d = new PianoDetector(detector, sampleRate);
+  const d = new PianoDetector(detector);
   const frames: AnalysisFrame[] = [];
   const events: NoteEvent[] = [];
   const q = 128;

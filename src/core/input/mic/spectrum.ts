@@ -74,10 +74,9 @@ export class MultiResSpectrum {
    * The strongest spectral peaks of the last `compute`, from the ~85 ms window, with interpolated
    * frequencies (a few cents). Prominence is the peak's height above the bins just outside a pure
    * tone's main lobe: high for a steady string, low for a gliding voice, a knock or a hiss.
-   * `long` uses the ~170 ms window instead, which separates the partials of close low chords.
    */
-  peaks(long = false): Float32Array {
-    const band = long || this.sampleRate > 60000 ? this.bands[0] : this.bands[1];
+  peaks(): Float32Array {
+    const band = this.bands[1];
     const mag = band.mag;
     const hz = this.sampleRate / band.size;
     const lo = Math.max(4, Math.floor(55 / hz));

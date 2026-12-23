@@ -56,7 +56,7 @@ export class MicInput implements InputPlugin {
       detector?: Partial<PianoDetectorOptions>;
     },
   ) {
-    this.detector = new PianoDetector(opts.detector, ctx.sampleRate);
+    this.detector = new PianoDetector(opts.detector);
   }
 
   onEvent(cb: (e: NoteEvent) => void) {

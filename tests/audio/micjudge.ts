@@ -61,7 +61,7 @@ export function judgeMicTake(score: Score, audio: Float32Array, performed: Perfo
     measures: score.measures,
   });
   const analyzer = new MicAnalyzer({ ...defaultAnalyzerConfig(SR), spectrumEvery: 2 });
-  const det = new PianoDetector({ latency, expected: (t) => f.expectedNear(t) }, SR);
+  const det = new PianoDetector({ latency, expected: (t) => f.expectedNear(t) });
   let now = 0;
   for (const q of quanta(audio)) {
     for (const fr of analyzer.push(q.block, q.endTime)) {

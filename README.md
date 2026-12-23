@@ -20,9 +20,9 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
   "ghost" noteheads showing what you actually played, a falling-notes view, results with stars, a bar-by-bar
   heatmap, your **top trouble spots** with a one-click "Practise this" loop, and pattern-level coaching such as
   *"Your left hand is consistently about 80 ms late"* or *"F♯ was played as F four times (check the key signature)"*.
-- **Honest microphone judging**: single notes are detected precisely; chords use the score as a prior ("are the
-  notes I expect sounding, freshly struck?"). When the microphone isn't sure, the verdict is **"?"** and never
-  counts against you. See [docs/ACCURACY.md](docs/ACCURACY.md) for measured numbers.
+- **Honest microphone judging**: a small neural network, running on your device, hears which keys were just struck:
+  single notes, chords and notes that run into each other, from the music stand or across the room. When the
+  microphone isn't sure, the verdict is **"?"** and never counts against you. See [docs/ACCURACY.md](docs/ACCURACY.md) for measured numbers.
 - **Learning path**: a 7-lesson course (keyboard geography → five-finger position → reading → hands together →
   scales → triads → repertoire), generated drills (scales and arpeggios in any key with standard fingering,
   chord progressions, adaptive sight-reading, rhythm, ear training, a note-reading game), daily goal and streak,
@@ -100,8 +100,8 @@ detector on it; **Download** saves a WAV + JSON fixture.
 ## How it works (in one paragraph)
 
 Every input (microphone, MIDI, computer keys) becomes the same stream of `NoteEvent`s on one clock, the
-AudioContext's. The microphone is analysed in an **AudioWorklet** (spectral-flux + level-rise onsets, YIN/MPM
-pitch, a multi-resolution log-frequency spectrum). A follower per practice mode turns events into verdicts;
+AudioContext's. The microphone is analysed in an **AudioWorklet** (a multi-resolution log-frequency spectrum); a
+small neural network trained by this project ([tools/mic-model](tools/mic-model)) then hears which keys were struck. A follower per practice mode turns events into verdicts;
 play-along takes are re-solved as an assignment problem at the end so live guesses never distort the result.
 Scores are always in beats; tempo maps convert to seconds. Everything in `src/core` is plain TypeScript with no
 DOM, unit-tested with synthetic event streams and rendered audio. Design decisions are in
@@ -119,8 +119,8 @@ tests/         Vitest unit, follower and accuracy tests;   e2e/  Playwright
 - All eight milestones of the plan are implemented. The core is covered by unit tests (importers, tempo maths,
   repeat unrolling, matcher, followers, scoring, calibration, drills, progress) and Playwright tests (fake
   microphone, mocked Web MIDI, wait/play-along grading, lessons 1–3, offline reload).
-- **Microphone accuracy is measured on real piano recordings and a simulated laptop microphone, not yet on a real
-  CT-S1 in a real room.** See [docs/ACCURACY.md](docs/ACCURACY.md); real-instrument numbers will be added from
+- **Microphone accuracy is measured on real piano recordings played through simulated rooms and microphones, not yet
+  on labelled recordings of a real keyboard in a real room.** See [docs/ACCURACY.md](docs/ACCURACY.md); real-instrument numbers will be added from
   labelled takes (dev panel → Takes).
 - Automated browser tests run in Chromium. Firefox (mic + MIDI) and Safari (mic only) need a manual smoke test
   per release.

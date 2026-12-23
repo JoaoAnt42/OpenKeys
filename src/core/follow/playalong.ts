@@ -182,7 +182,7 @@ export class PlayAlongFollower implements Follower {
   expectedNear(now: number) {
     return this.expected
       .filter((ex) => ex.matched === null && Math.abs(now - ex.time) <= matchWindow(ex.windows) + 0.05)
-      .map((ex) => ({ id: ex.note.id, midi: ex.note.midi, time: ex.time }));
+      .map((ex) => ({ id: ex.note.id, midi: ex.note.midi, time: ex.time, beat: ex.note.startBeat }));
   }
 
   /** Final verdicts for notes whose expected time is before `now` (a stopped take judges only what was reached). */

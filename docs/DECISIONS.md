@@ -73,31 +73,31 @@ frustrating feedback**. This file records those choices and why.
 20. **Honesty first.** Every mic verdict carries a confidence; below the threshold the verdict is "?" and never
     counts against the learner. A key nobody expected needs clearly more evidence than an expected one. The judge
     prefers missing a mistake to marking a correct note wrong.
-21. **Onsets** combine log spectral flux with two level terms (21 ms level rise, and a short-term hop transient)
-    because piano bass re-strikes barely change the flux. The onset *time* comes from the RMS dip just before the
-    rise (no window taper delay), giving ~3 ms median timing error on the test set. An onset is only a question:
-    the noise gate is low on purpose, and the next step decides whether a key was struck.
+21. **No attack detector decides what is a note.** Until December 2026 one did: it looked for a jump in the whole
+    spectrum and only then asked which key it was. That lost most notes slid in under ringing ones. On overlapping
+    lines, 652 of 676 missed notes were never seen as an attack, while of the attacks seen about 97 % were judged
+    right, and lowering its thresholds let in noise. Now every key is asked on its own, about 45 times a second,
+    whether it was just struck.
 22. **Noise floor** uses minimum statistics over ~6 s, so it doesn't creep up while music plays continuously; the
-    calibrated floor caps it.
-23. **A sound is a note only if it behaves like a struck, tuned string** (`mic/piano.ts`). About 90 ms after each
-    onset the detector asks for narrow spectral peaks (a knock or a hiss is broad), that hold their pitch between
-    two looks 30 ms apart (a voice glides), sit on the harmonic series of a key in tune with the instrument, and
-    were not there before. The first version reported a note for almost any onset, with a confidence nobody used
-    in free play, so room noise with nobody playing gave up to 230 notes a minute. Attack time and decay were tried and do not tell a
-    piano from a room. When the evidence is thin, or someone has just been talking, the note must also hold its
-    pitch for 150 ms.
-24. **One detector for free play and practice.** Practice tells it which notes the score expects; those need less
-    evidence, and chord tones that share partials are told apart by the ones they don't share. Close chords blur
-    in the 85 ms window (neighbouring partials are three bins apart), so tones still in doubt get a second look in
-    the 170 ms window. While a chord rings its strings beat, which looks like a new attack; a note then only
-    counts if its partials jump the way a hammer makes them. The separate score-informed judge and its instrument
-    profile are gone: it could mark a note as used up at a lower evidence than wait mode needed, and then wait
-    mode was stuck on that note.
+    calibrated floor caps it. Everything below it is hidden from the detector, so a hum or a fan is silence.
+23. **A small neural network hears the keys** (`mic/keymodel.ts`). For each key it looks at the bins where that
+    key's partials, and those of its rivals an octave or a twelfth away, would be, now and up to a quarter second
+    back. All 88 keys share the same weights, which keeps it small enough to load with the app and to run in plain
+    TypeScript on the main thread. It gives two answers: struck 80 ms ago, and struck 160 ms ago, which is slower but surer.
+    It is trained by `tools/mic-model` on rendered playing only (Salamander samples and synthetic tones, in random
+    rooms at random distances, with voices, knocks and typing), so anyone can reproduce it and no recording of a
+    person is involved. Audio still never leaves the device.
+24. **One detector for free play and practice; the rules around the model decide what counts** (`mic/piano.ts`). A
+    key the score expects needs little evidence, any other key a lot, and in practice only the second answer can
+    call a key wrong. A key an octave or a twelfth from one just struck shares its partials and must be surer still.
+    When the key below an expected one is the clearer of the two, the lower key was played. Voices are what the
+    model most easily mistakes for keys, so until somebody is clearly playing, an unexpected note where voices lie
+    must convince at both looks and hold its pitch, as a string does.
 25. **The app's own sound**: in mic mode the app's accompaniment is muted by default (Listen mode still plays).
     If the learner enables speaker playback, a pitch the app is sounding only counts when the score expects it from
-    the learner. Metronome clicks fail the string test, so notes on the click count (good players land exactly on
-    it). One exception: near a click, a lone key from G#5 up that nobody expected is ignored, as the blip is a
-    short high tone.
+    the learner. Metronome clicks don't sound like keys to the model, so notes on the click count (good players land
+    exactly on it). One exception: near a click, a lone key from G#5 up that nobody expected is ignored, as the blip
+    is a short high tone.
 26. **The sound check** (three quiet seconds, then middle C five times) measures noise, tuning, transpose and
     playing level in one go. It uses attacks followed by a quarter second of steady pitch, so talking can't end up
     in the calibration. Without it the detector learns the tuning and the usual playing level from the first clear notes,
@@ -106,6 +106,8 @@ frustrating feedback**. This file records those choices and why.
     quieter (the keyboard was turned down). Calibrations from before the sound check keep their octave shift; their
     tuning is not used, because it could have been measured on noise, and the learner is offered the check.
 27. **Basic Pitch is offline only** (free play "transcribe", lazy-loaded). Real-time judging never uses it.
+    **Microphones of any sample rate are resampled to 48 kHz** first (`mic/resample.ts`), so the model always sees the
+    same picture; before, the analysis windows were wrong for Bluetooth headsets at 16 or 24 kHz.
 
 ## Inputs and UI
 
