@@ -1,5 +1,5 @@
 import { it } from 'vitest';
-import { monoTestSet, transcribeMono } from '../audio/pipeline';
+import { monoTestSet, transcribe } from '../audio/pipeline';
 import { renderSalamander, ffmpegAvailable } from '../audio/salamander';
 import { synthPiano, addNoise, addReverb, laptopSpeaker, gain } from '../audio/synth';
 import { evaluate } from '../audio/metrics';
@@ -19,7 +19,7 @@ it.runIf(!!process.env.DIAG)('diagnostic', () => {
     sets.forEach((s, i) => {
       const audio = render(s.notes, s.total);
       if (!audio) return;
-      const { events } = transcribeMono(audio);
+      const { events } = transcribe(audio);
       const m = evaluate(s.notes, events);
       if (process.env.FP && i === Number(process.env.FP) && (!process.env.COND || process.env.COND === name)) {
         const on = events.filter((e) => e.kind === 'noteOn');

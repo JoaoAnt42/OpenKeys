@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeDynamics, computeLatency, computeLoopback, computeNoiseFloor, computeRange, computeTuning, velocityCurve } from '../src/core/calibration/compute';
+import { computeDynamics, computeLatency, computeLoopback, computeNoiseFloor, computeRange, velocityCurve } from '../src/core/calibration/compute';
 
 describe('calibration', () => {
   it('noise floor flags noisy rooms', () => {
@@ -16,15 +16,6 @@ describe('calibration', () => {
     expect(r.discarded).toBe(1);
     expect(r.ok).toBe(true);
     expect(computeLatency(clicks, clicks.map((c) => c + 0.15), 0.667).tooHigh).toBe(true);
-  });
-
-  it('tuning detects cents and transpose', () => {
-    const r = computeTuning(Array(30).fill(69.12));
-    expect(r.cents).toBe(12);
-    expect(r.semitones).toBe(0);
-    const t = computeTuning(Array(30).fill(71.03));
-    expect(t.semitones).toBe(2);
-    expect(t.cents).toBe(3);
   });
 
   it('range detects a 61-key keyboard with octave shift', () => {

@@ -1,13 +1,12 @@
 /// <reference lib="es2022" />
 /**
  * AudioWorklet that runs all real-time mic analysis off the main thread: level, noise floor,
- * onsets, pitch and (optionally) the multi-resolution log spectrum. Frames are posted in
+ * onsets, pitch, the multi-resolution log spectrum and its peaks. Frames are posted in
  * batches as transferable Float32Arrays (no SharedArrayBuffer: static hosts cannot set the
  * cross-origin isolation headers it needs).
  */
 import { MicAnalyzer, defaultAnalyzerConfig, type AnalyzerConfig } from '../core/input/mic/analyzer';
-import { FRAME_FIELDS, packFrame, type AnalysisFrame } from '../core/input/mic/frames';
-import { LOG_BIN_COUNT } from '../core/input/mic/spectrum';
+import { packFrames, type AnalysisFrame } from '../core/input/mic/frames';
 
 declare const sampleRate: number;
 declare const currentTime: number;
@@ -105,26 +104,11 @@ class AnalysisProcessor extends AudioWorkletProcessor {
   }
 
   private post() {
-    const n = this.pending.length;
-    const data = new Float32Array(n * FRAME_FIELDS);
-    const spectra: Float32Array[] = [];
-    const spectrumIdx: number[] = [];
-    this.pending.forEach((f, i) => {
-      packFrame(f, data, i * FRAME_FIELDS);
-      if (f.spectrum) {
-        spectra.push(f.spectrum);
-        spectrumIdx.push(i);
-      }
-    });
-    let spec: Float32Array | null = null;
-    if (spectra.length) {
-      spec = new Float32Array(spectra.length * LOG_BIN_COUNT);
-      spectra.forEach((s, i) => spec!.set(s, i * LOG_BIN_COUNT));
-    }
+    const batch = packFrames(this.pending);
     this.pending = [];
-    const transfer: Transferable[] = [data.buffer];
-    if (spec) transfer.push(spec.buffer);
-    this.port.postMessage({ type: 'frames', data, n, spec, spectrumIdx }, transfer);
+    const transfer: Transferable[] = [batch.data.buffer];
+    for (const x of [batch.fast, batch.spec, batch.peaks]) if (x) transfer.push(x.buffer);
+    this.port.postMessage({ type: 'frames', batch }, transfer);
   }
 }
 

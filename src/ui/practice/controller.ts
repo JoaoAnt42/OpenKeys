@@ -9,7 +9,6 @@ import { liveKeys } from '../live';
 import { practiceLive } from './live';
 import { getSettings, useApp } from '../store';
 import { Emitter } from '../../core/emitter';
-import { ScoreInformedDetector } from '../../core/input/mic/scoreinformed';
 import { midiToName } from '../../core/music';
 
 export interface TakeOptions {
@@ -45,16 +44,10 @@ class PracticeController {
   /** Notes the learner played in the last take (for take replay), on the audio clock. */
   lastTakePlayed: { midi: number; time: number; duration: number; velocity: number }[] = [];
   private openPlayed = new Map<number, { midi: number; time: number; duration: number; velocity: number }>();
-  /** Score-informed mic detector for the current take (mic mode only). */
-  detector: ScoreInformedDetector | null = null;
-
-  /** Per-expected-note evidence lines for the dev panel. */
+  /** What the mic detector decided at the last attack, for the dev panel. */
   evidenceDebug(): string {
-    const d = this.detector;
-    if (!d) return '';
-    return [...d.debug.values()]
-      .slice(-8)
-      .map((e) => `${midiToName(e.midi).padEnd(4)} presence ${e.presence.toFixed(2)} ${e.fresh ? 'fresh' : 'ringing'}${e.octaveTrap > 0.3 ? ` octave? ${e.octaveTrap.toFixed(2)}` : ''}`)
+    return (runtime.mic?.detector.debug ?? [])
+      .map((e) => `${midiToName(e.midi).padEnd(4)} evidence ${e.presence.toFixed(2)} ${e.expected ? 'expected' : 'not expected'}${e.reported ? '' : ', not reported'}`)
       .join('\n');
   }
 
@@ -138,37 +131,8 @@ class PracticeController {
         ? { startBeat: score.measures[r?.startMeasure ?? 0].startBeat, endBeat: score.measures[r?.endMeasure ?? score.measures.length - 1].startBeat + score.measures[r?.endMeasure ?? score.measures.length - 1].lengthBeats }
         : null;
 
-    // Mic mode judges with score-informed evidence; mono notes only assist the detector.
-    const mic = runtime.mic;
-    const scoreInformed = source === 'mic' && !!mic && opts.mode !== 'listen';
-    if (scoreInformed && mic) {
-      const d = s.detector;
-      const cal = runtime.calibration;
-      const latency = mic.tracker.opts.latency;
-      const det = new ScoreInformedDetector({
-        a4: mic.tracker.opts.a4,
-        octaveOffset: mic.tracker.opts.octaveOffset,
-        latency,
-        partials: d.partials,
-        inharmonicity: d.inharmonicity,
-        partialToleranceCents: d.partialToleranceCents,
-        presenceThreshold: d.presenceThreshold,
-        wrongNoteThreshold: d.wrongNoteThreshold,
-        expected: (now) => session.expectedNear(now),
-        appSounding: (raw) => engine.log.soundingAt(raw - latency).map((m) => m + 12 * mic.tracker.opts.octaveOffset),
-        clickNear: (t) => engine.log.clickNear(t),
-        profile: cal.instrumentProfile ?? null,
-        velocityFor: (snr) => mic.tracker.velocityFor(snr, 0),
-      });
-      this.detector = det;
-      this.unsubs.push(
-        mic.frames.on((f) => {
-          const { evidence, wrong } = det.push(f);
-          for (const ev of evidence) session.handleEvidence(ev);
-          for (const w of wrong) session.handleNote(w);
-        }),
-      );
-    }
+    // The microphone detector listens for the notes the score expects (chord tones hide each other).
+    if (micMode && opts.mode !== 'listen' && !opts.anyPitch) runtime.setMicExpected((t) => session.expectedNear(t));
     this.lastTakePlayed = [];
     this.openPlayed.clear();
     const recordPlayed = (e: { kind: string; midi: number; time: number; velocity?: number }) => {
@@ -183,20 +147,9 @@ class PracticeController {
       }
     };
     this.unsubs.push(
-      session.feedback.on((fb) => {
-        // Mic chords: what was played comes from the judge's hits and wrong notes.
-        if (!scoreInformed) return;
-        if (fb.type === 'hit' || fb.type === 'wrong') recordPlayed({ kind: 'noteOn', midi: fb.midi, time: fb.time });
-      }),
       runtime.bus.events.on((e) => {
-        if (!scoreInformed) recordPlayed(e);
+        recordPlayed(e);
         if (e.kind === 'noteOff' && e.source !== 'mic') liveKeys.release(e.midi);
-        if (scoreInformed && e.source === 'mic') {
-          this.detector?.onMonoEvent(e);
-          // Damper releases are the only reliable mic note-offs (for "released too early").
-          if (e.kind === 'noteOff' && e.abrupt) session.handleNote(e);
-          return;
-        }
         session.handleNote(e);
       }),
       session.feedback.on((fb) => this.onFeedback(fb, score)),
@@ -323,7 +276,7 @@ class PracticeController {
   }
 
   private cleanup() {
-    this.detector = null;
+    runtime.setMicExpected(null);
     cancelAnimationFrame(this.raf);
     for (const id of this.keyTimers) window.clearTimeout(id);
     this.keyTimers.clear();

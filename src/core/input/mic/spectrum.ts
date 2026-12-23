@@ -15,6 +15,10 @@ export function freqToLogBin(freq: number): number {
   return (69 + 12 * Math.log2(freq / 440) - LOG_MIDI_LOW) * LOG_BINS_PER_SEMITONE;
 }
 
+/** Spectral peaks per frame: [frequency (Hz), level (dB), prominence (dB)] triples, 0 Hz = unused. */
+export const PEAK_COUNT = 40;
+export const PEAK_FIELDS = 3;
+
 interface Band {
   fft: RealFFT;
   win: Float32Array;
@@ -64,6 +68,39 @@ export class MultiResSpectrum {
 
   get longestWindow(): number {
     return this.bands[0].size;
+  }
+
+  /**
+   * The strongest spectral peaks of the last `compute`, from the ~85 ms window, with interpolated
+   * frequencies (a few cents). Prominence is the peak's height above the bins just outside a pure
+   * tone's main lobe: high for a steady string, low for a gliding voice, a knock or a hiss.
+   * `long` uses the ~170 ms window instead, which separates the partials of close low chords.
+   */
+  peaks(long = false): Float32Array {
+    const band = long || this.sampleRate > 60000 ? this.bands[0] : this.bands[1];
+    const mag = band.mag;
+    const hz = this.sampleRate / band.size;
+    const lo = Math.max(4, Math.floor(55 / hz));
+    const hi = Math.min(mag.length - 7, Math.ceil(5200 / hz));
+    const found: [number, number, number][] = [];
+    for (let k = lo; k <= hi; k++) {
+      const m = mag[k];
+      if (m <= mag[k - 1] || m < mag[k + 1] || m < mag[k - 2] || m < mag[k + 2] || m < 1e-6) continue;
+      const a = Math.log(mag[k - 1] + 1e-12);
+      const b = Math.log(m + 1e-12);
+      const c = Math.log(mag[k + 1] + 1e-12);
+      const den = a - 2 * b + c;
+      const d = den < -1e-9 ? Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / den)) : 0;
+      const side = Math.min(Math.min(mag[k - 3], mag[k - 4]), Math.min(mag[k + 3], mag[k + 4]));
+      const wide = Math.max(Math.min(mag[k - 3], mag[k - 4]), Math.min(mag[k + 3], mag[k + 4]));
+      const prom = 20 * Math.log10(m / (Math.sqrt(side * wide) + 1e-9));
+      if (prom < 6) continue;
+      found.push([(k + d) * hz, 20 * Math.log10(m + 1e-9), prom]);
+    }
+    found.sort((x, y) => y[1] - x[1]);
+    const out = new Float32Array(PEAK_COUNT * PEAK_FIELDS);
+    found.slice(0, PEAK_COUNT).forEach((p, i) => out.set(p, i * PEAK_FIELDS));
+    return out;
   }
 
   /** `ring(i)` returns the sample i positions back from the newest (0 = newest). */

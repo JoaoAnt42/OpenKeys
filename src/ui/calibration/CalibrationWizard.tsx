@@ -1,32 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store';
 import { runtime } from '../runtime';
-import { InputMeter } from '../components/InputMeter';
 import { saveCalibration } from '../../core/calibration/store';
-import { computeDynamics, computeLatency, computeLoopback, computeNoiseFloor, computeRange, computeTuning } from '../../core/calibration/compute';
+import { computeDynamics, computeLatency, computeLoopback, computeRange } from '../../core/calibration/compute';
 import { midiToName } from '../../core/music';
 import type { NoteEvent } from '../../core/types';
 import { DeviceStep } from './DeviceStep';
-import { InstrumentProfileStep } from './InstrumentProfileStep';
+import { SoundCheck } from './SoundCheck';
+import { Result } from './Result';
 import { Icon } from '../components/Icon';
 
-type StepId = 'device' | 'noise' | 'latency' | 'tuning' | 'range' | 'dynamics' | 'profile' | 'done';
+type StepId = 'device' | 'sound' | 'latency' | 'range' | 'dynamics' | 'done';
 
 const STEPS: { id: StepId; title: string; mic: boolean; midi: boolean }[] = [
   { id: 'device', title: 'Your instrument', mic: true, midi: true },
-  { id: 'noise', title: 'Room noise', mic: true, midi: false },
+  { id: 'sound', title: 'Sound check', mic: true, midi: false },
   { id: 'latency', title: 'Timing', mic: true, midi: true },
-  { id: 'tuning', title: 'Tuning', mic: true, midi: false },
   { id: 'range', title: 'Keyboard range', mic: true, midi: true },
   { id: 'dynamics', title: 'Soft and loud', mic: true, midi: true },
-  { id: 'profile', title: 'Instrument profile (optional)', mic: true, midi: false },
   { id: 'done', title: 'All set', mic: true, midi: true },
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * First-run calibration (~2-3 minutes). Every step is skippable and re-runnable from
+ * First-run calibration (~2 minutes). Every step is skippable and re-runnable from
  * Settings; results are stored per input-device profile.
  */
 export function CalibrationWizard({ onClose, only }: { onClose: () => void; only?: StepId }) {
@@ -54,12 +52,10 @@ export function CalibrationWizard({ onClose, only }: { onClose: () => void; only
         )}
         <h2>{step.title}</h2>
         {step.id === 'device' && <DeviceStep onNext={next} />}
-        {step.id === 'noise' && <NoiseStep onNext={next} />}
+        {step.id === 'sound' && <SoundCheck onDone={next} />}
         {step.id === 'latency' && <LatencyStep onNext={next} />}
-        {step.id === 'tuning' && <TuningStep onNext={next} />}
         {step.id === 'range' && <RangeStep onNext={next} />}
         {step.id === 'dynamics' && <DynamicsStep onNext={next} />}
-        {step.id === 'profile' && <InstrumentProfileStep onNext={next} />}
         {step.id === 'done' && <DoneStep onClose={onClose} />}
         {step.id !== 'done' && step.id !== 'device' && (
           <div className="row" style={{ marginTop: 18 }}>
@@ -89,52 +85,6 @@ function useNoteOns(active: boolean, cb: (e: NoteEvent) => void) {
   }, [active]);
 }
 
-export function Result({ kind, children }: { kind: 'good' | 'warn' | 'bad' | 'info'; children: React.ReactNode }) {
-  return <div className={`notice ${kind}`} style={{ marginTop: 12 }}>{children}</div>;
-}
-
-function NoiseStep({ onNext }: { onNext: () => void }) {
-  const [phase, setPhase] = useState<'idle' | 'measuring' | 'done'>('idle');
-  const [res, setRes] = useState<ReturnType<typeof computeNoiseFloor> | null>(null);
-  const run = async () => {
-    const mic = runtime.mic;
-    if (!mic) return;
-    setPhase('measuring');
-    const levels: number[] = [];
-    const off = mic.frames.on((f) => levels.push(f.levelDb));
-    await sleep(3000);
-    off();
-    const r = computeNoiseFloor(levels);
-    setRes(r);
-    setPhase('done');
-    if (!r.unsteady) await saveCalibration(runtime.profile, { noiseFloorDb: r.floorDb });
-    await runtime.reloadCalibration();
-  };
-  return (
-    <div>
-      <p>Stay quiet for three seconds so OpenKeys can measure the background noise of your room.</p>
-      <InputMeter />
-      <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn primary big" onClick={() => void run()} disabled={phase === 'measuring' || !runtime.mic}>
-          {phase === 'measuring' ? 'Listening… shh' : phase === 'done' ? 'Measure again' : 'Start'}
-        </button>
-        {phase === 'done' && (
-          <button className="btn big" onClick={onNext}>
-            Next
-          </button>
-        )}
-      </div>
-      {res && res.unsteady && <Result kind="warn">Something loud happened while measuring. Please try again in silence.</Result>}
-      {res && !res.unsteady && res.tooNoisy && (
-        <Result kind="warn">
-          Your room is quite noisy ({Math.round(res.floorDb)} dB). Detection will be less reliable: try a quieter room, move the computer closer to the keyboard, or use a line cable.
-        </Result>
-      )}
-      {res && !res.unsteady && !res.tooNoisy && <Result kind="good">Nice and quiet ({Math.round(res.floorDb)} dB). Saved.</Result>}
-    </div>
-  );
-}
-
 function LatencyStep({ onNext }: { onNext: () => void }) {
   const source = useApp((s) => s.settings.inputSource);
   const [phase, setPhase] = useState<'idle' | 'loopback' | 'tapping' | 'done'>('idle');
@@ -144,7 +94,7 @@ function LatencyStep({ onNext }: { onNext: () => void }) {
   const taps = useRef<number[]>([]);
   useNoteOns(phase === 'tapping', (e) => {
     // Raw time on the input clock: undo the latency currently applied to mic events.
-    const applied = e.source === 'mic' ? runtime.mic?.tracker.opts.latency ?? 0 : 0;
+    const applied = e.source === 'mic' ? runtime.mic?.detector.opts.latency ?? 0 : 0;
     taps.current.push(e.time + applied);
   });
 
@@ -239,79 +189,24 @@ function LatencyStep({ onNext }: { onNext: () => void }) {
   );
 }
 
-function TuningStep({ onNext }: { onNext: () => void }) {
-  const [phase, setPhase] = useState<'idle' | 'listening' | 'done'>('idle');
-  const [res, setRes] = useState<ReturnType<typeof computeTuning> | null>(null);
-  const run = async () => {
-    const mic = runtime.mic;
-    if (!mic) return;
-    setPhase('listening');
-    const prev = mic.tracker.opts.a4;
-    mic.setTracker({ a4: 440 });
-    const readings: number[] = [];
-    const start = performance.now();
-    const off = mic.frames.on((f) => {
-      const live = mic.tracker.live;
-      if (live.midi > 0 && live.clarity > 0.85 && f.levelDb - f.floorDb > 15) readings.push(live.midi);
-    });
-    // Up to 6 s, stop after 2 s of good readings (~190 frames/s).
-    while (performance.now() - start < 6000 && readings.length < 380) await sleep(100);
-    off();
-    mic.setTracker({ a4: prev });
-    const r = computeTuning(readings);
-    setRes(r);
-    setPhase('done');
-    if (r.ok) {
-      await saveCalibration(runtime.profile, { tuningCents: r.cents, transposeSemitones: r.semitones });
-      await runtime.reloadCalibration();
-    }
-  };
-  return (
-    <div>
-      <p>
-        Hold the <b>A above middle C (A4)</b> for two seconds.
-      </p>
-      <InputMeter />
-      <div className="row" style={{ marginTop: 12 }}>
-        <button className="btn primary big" onClick={() => void run()} disabled={phase === 'listening'}>
-          {phase === 'listening' ? 'Listening… hold A4' : phase === 'done' ? 'Try again' : 'Start'}
-        </button>
-        {phase === 'done' && (
-          <button className="btn big" onClick={onNext}>
-            Next
-          </button>
-        )}
-      </div>
-      {res && !res.ok && <Result kind="warn">I couldn't hear a steady note. Hold A4 down (or use the sustain pedal) and try again.</Result>}
-      {res && res.ok && res.semitones === 0 && <Result kind="good">Your keyboard is {Math.abs(res.cents) <= 3 ? 'in tune' : `${Math.abs(res.cents)} cents ${res.cents > 0 ? 'sharp' : 'flat'}; OpenKeys will allow for that`}. Saved.</Result>}
-      {res && res.ok && res.semitones !== 0 && (
-        <Result kind="warn">
-          That sounded like {midiToName(69 + res.semitones)} instead of A4: {Math.abs(res.semitones)} semitone{Math.abs(res.semitones) > 1 ? 's' : ''} {res.semitones > 0 ? 'higher' : 'lower'}. Is your
-          keyboard's <b>transpose</b> on? Turn it off and try again, or keep it: OpenKeys saved the offset.
-        </Result>
-      )}
-    </div>
-  );
-}
-
 function RangeStep({ onNext }: { onNext: () => void }) {
   const source = useApp((s) => s.settings.inputSource);
   const update = useApp((s) => s.updateSettings);
   const [phase, setPhase] = useState<'idle' | 'low' | 'high' | 'done'>('idle');
   const [low, setLow] = useState<number | null>(null);
   const [res, setRes] = useState<ReturnType<typeof computeRange> | null>(null);
-  const heard = (e: NoteEvent) => e.midi + (e.source === 'mic' ? 12 * (runtime.mic?.tracker.opts.octaveOffset ?? 0) : 0);
   useNoteOns(phase === 'low' || phase === 'high', (e) => {
     if (e.confidence < 0.5) return;
     if (phase === 'low') {
-      setLow(heard(e));
+      setLow(e.midi);
       window.setTimeout(() => setPhase('high'), 400);
     } else if (phase === 'high' && low !== null) {
-      const r = computeRange(low, heard(e));
+      const r = computeRange(low, e.midi);
       setRes(r);
       setPhase('done');
-      update({ range: { low: r.low, high: r.high } });
-      void saveCalibration(runtime.profile, { range: { low: r.low, high: r.high }, octaveOffset: source === 'mic' ? r.octaveOffset : 0 }).then(() => runtime.reloadCalibration());
+      const octaveOffset = useApp.getState().settings.octaveOffset + (source === 'mic' ? r.octaveOffset : 0);
+      update({ range: { low: r.low, high: r.high }, octaveOffset });
+      void saveCalibration(runtime.profile, { range: { low: r.low, high: r.high } }).then(() => runtime.reloadCalibration());
     }
   });
   return (
@@ -345,8 +240,8 @@ function DynamicsStep({ onNext }: { onNext: () => void }) {
   const [vals, setVals] = useState<number[][]>([[], [], []]);
   const [res, setRes] = useState<ReturnType<typeof computeDynamics> | null>(null);
   useNoteOns(level >= 0 && level < 3, (e) => {
-    if (e.midi !== 60 && e.source !== 'mic') return;
-    const v = e.source === 'mic' ? runtime.mic?.tracker.lastOnsetSnrDb ?? 0 : runtime.rawVelocity(e);
+    if (e.midi !== 60) return;
+    const v = e.source === 'mic' ? runtime.mic?.detector.lastOnsetSnrDb ?? 0 : runtime.rawVelocity(e);
     setVals((prev) => {
       const next = prev.map((a) => [...a]);
       next[level].push(v);

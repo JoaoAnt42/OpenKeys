@@ -1,4 +1,4 @@
-import type { ExpectedNoteEvidence, HandSelection, InputSource, NoteEvent, PracticeMode, Score, ScoreEvent, ScoreNote } from './types';
+import type { HandSelection, InputSource, NoteEvent, PracticeMode, Score, ScoreEvent, ScoreNote } from './types';
 import type { Player } from './playback/player';
 import type { Follower, FollowerFeedback } from './follow/types';
 import { WaitFollower } from './follow/wait';
@@ -215,14 +215,7 @@ export class PracticeSession {
     this.dispatch(f.onNote(e));
   }
 
-  handleEvidence(ev: ExpectedNoteEvidence): void {
-    if (this.state !== 'running' && this.state !== 'countIn') return;
-    const f = this.routeByTime(ev.onsetTime ?? this.deps.now());
-    if (!f) return;
-    this.dispatch(f.onEvidence(ev, this.deps.now()));
-  }
-
-  /** Expected notes near now, for score-informed mic detection. */
+  /** Expected notes near now, so the mic detector knows what to listen for. */
   expectedNear(now: number) {
     const a = this.follower?.expectedNear(now) ?? [];
     const b = this.prevFollower ? this.prevFollower.f.expectedNear(now) : [];

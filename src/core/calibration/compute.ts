@@ -62,25 +62,6 @@ export function computeLatency(clickTimes: readonly number[], tapTimes: readonly
   return { offsetSec, used, discarded: offsets.length - used.length, spreadSec, tooHigh: offsetSec > 0.1, ok: used.length >= 4 && spreadSec < 0.12 };
 }
 
-export interface TuningResult {
-  /** Global offset from equal temperament at A4 = 440 (cents, -50..50 after removing whole semitones). */
-  cents: number;
-  /** Whole-semitone offset (keyboard transpose on?). */
-  semitones: number;
-  ok: boolean;
-}
-
-/** Tuning from pitch readings (fractional MIDI) while the learner holds A4 (69). */
-export function computeTuning(midiReadings: readonly number[], expected = 69): TuningResult {
-  if (midiReadings.length < 10) return { cents: 0, semitones: 0, ok: false };
-  const med = median(midiReadings);
-  const dev = med - expected;
-  const semitones = Math.round(dev);
-  const cents = Math.round((dev - semitones) * 100);
-  const spread = quantile(midiReadings, 0.9) - quantile(midiReadings, 0.1);
-  return { cents, semitones, ok: spread < 0.3 };
-}
-
 const LAYOUTS = [
   { keys: 61, low: 36, high: 96 },
   { keys: 49, low: 36, high: 84 },

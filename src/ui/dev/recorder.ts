@@ -96,7 +96,7 @@ class TakeRecorder {
       feedback: this.feedback,
       calibration: runtime.calibration,
       detector: s.detector,
-      micLatency: runtime.mic?.tracker.opts.latency ?? 0,
+      micLatency: runtime.mic?.detector.opts.latency ?? 0,
     };
     const rec: TakeRecord = {
       createdAt: Date.now(),

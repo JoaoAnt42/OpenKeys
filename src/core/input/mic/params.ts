@@ -18,10 +18,6 @@ export interface DetectorParams {
   onsetMinSnrDb: number;
   /** Onsets weaker than the adaptive threshold still count down to this fraction of it (1 = only full-strength onsets). */
   onsetWeakRatio: number;
-  /** Pitch-track median filter length in frames (3-5). */
-  medianFrames: number;
-  /** Hysteresis in cents before switching to a neighbouring note. */
-  hysteresisCents: number;
   /** Partials used in harmonic templates (8-12). */
   partials: number;
   /** Inharmonicity coefficient B used for templates (piano ~1e-4 mid range). */
@@ -32,10 +28,8 @@ export interface DetectorParams {
   presenceThreshold: number;
   /** Minimum confidence for a mic verdict; below it the verdict is "uncertain". */
   confidenceThreshold: number;
-  /** Wrong-note evidence threshold (unexplained energy share). */
+  /** Evidence a key nobody expected needs to be reported (0-1). */
   wrongNoteThreshold: number;
-  /** Max time after an onset to wait for a stable pitch (s). */
-  pitchWaitMax: number;
 }
 
 export const DEFAULT_DETECTOR_PARAMS: DetectorParams = {
@@ -49,13 +43,10 @@ export const DEFAULT_DETECTOR_PARAMS: DetectorParams = {
   onsetMinGap: 0.03,
   onsetMinSnrDb: 10,
   onsetWeakRatio: 0.4,
-  medianFrames: 3,
-  hysteresisCents: 12,
   partials: 10,
-  inharmonicity: 0.0004,
+  inharmonicity: 0.0003,
   partialToleranceCents: 35,
   presenceThreshold: 0.45,
   confidenceThreshold: 0.55,
   wrongNoteThreshold: 0.5,
-  pitchWaitMax: 0.09,
 };

@@ -20,22 +20,8 @@ export interface NoteEvent {
   source: InputSource;
   /** Mic only: deviation from equal temperament (after tuning calibration). */
   cents?: number;
-  /** Mic only: the detector is unsure whether this is the written octave. */
-  octaveUncertain?: boolean;
   /** Mic only (noteOff): the sound stopped abruptly (damper), so the release time is meaningful. */
   abrupt?: boolean;
-}
-
-/** Mic mode, score-informed: evidence that an EXPECTED note is sounding. */
-export interface ExpectedNoteEvidence {
-  scoreNoteId: string;
-  midi: number;
-  /** 0-1 harmonic-template match strength. */
-  presence: number;
-  /** When a fresh attack was detected for it. */
-  onsetTime?: number;
-  /** Estimated velocity 0-1 of that attack. */
-  velocity?: number;
 }
 
 export type Dynamic = 'ppp' | 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' | 'fff';

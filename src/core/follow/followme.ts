@@ -1,4 +1,4 @@
-import type { ExpectedNoteEvidence, InputSource, NoteEvent, ScoreEvent, ScoreNote } from '../types';
+import type { InputSource, NoteEvent, ScoreEvent, ScoreNote } from '../types';
 import type { ExtraNote, NoteResult } from '../judge/types';
 import { classifyOffset, windowsFor } from '../judge/windows';
 import type { TimingPreset } from '../settings';
@@ -52,11 +52,6 @@ export class FollowMeFollower implements Follower {
   onNote(e: NoteEvent): FollowerFeedback[] {
     if (e.kind !== 'noteOn' || this.done || e.confidence < this.opts.minConfidence) return [];
     return this.strike(e.midi, e.time, e.confidence, e.velocity);
-  }
-
-  onEvidence(ev: ExpectedNoteEvidence, now: number): FollowerFeedback[] {
-    if (ev.onsetTime === undefined || ev.presence < 0.5) return [];
-    return this.strike(ev.midi, ev.onsetTime ?? now, ev.presence, ev.velocity);
   }
 
   private strike(midi: number, time: number, confidence: number, velocity?: number): FollowerFeedback[] {

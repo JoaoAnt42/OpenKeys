@@ -6,29 +6,25 @@ export interface CalibrationData {
   latencySec?: number;
   /** Mic loopback test: output (speaker) and input (mic) latency estimates (s), for the dev panel. */
   loopback?: { totalSec: number; outputSec: number; inputSec: number };
-  /** Mic: global tuning offset in cents (keyboard tuning/transpose). */
-  tuningCents?: number;
-  /** Detected keyboard transpose in semitones (mic heard a whole-semitone offset). */
-  transposeSemitones?: number;
+  /** Mic: how the keyboard sounds, from the sound check (middle C five times). */
+  sound?: {
+    /** Tuning offset from A4 = 440 (cents). */
+    tuningCents: number;
+    /** Semitones from the key pressed to the pitch heard (transpose, octave shift). */
+    shiftSemitones: number;
+    /** Level of middle C at normal strength (dBFS). */
+    levelDb: number;
+  };
+  /** Mic, saved before the sound check existed: octave shift from the range step. */
+  octaveOffset?: number;
   /** Lowest and highest keys. */
   range?: { low: number; high: number };
-  /** Mic: octave shift detected in the range step. */
-  octaveOffset?: number;
   /**
    * Dynamics: mic = level above the floor (dB) for soft/medium/loud;
    * MIDI = raw velocities (0-1) for soft/medium/loud, giving a velocity curve.
    */
   dynamics?: { soft: number; medium: number; loud: number };
-  /** Mic: measured per-key spectral templates (instrument profile). */
-  instrumentProfile?: InstrumentProfile;
   updatedAt?: number;
-}
-
-export interface InstrumentProfile {
-  /** Recorded keys: partial magnitudes in dB relative to the strongest partial. */
-  keys: { midi: number; partialsDb: number[] }[];
-  partials: number;
-  createdAt: number;
 }
 
 export function profileKey(source: 'mic' | 'midi' | 'virtual', device: string | null): string {

@@ -1,4 +1,4 @@
-import type { ExpectedNoteEvidence, NoteEvent, ScoreEvent } from '../types';
+import type { NoteEvent, ScoreEvent } from '../types';
 import type { ExtraNote, NoteResult, TimingVerdict } from '../judge/types';
 
 export type FollowerFeedback =
@@ -15,13 +15,12 @@ export interface Follower {
   readonly kind: 'wait' | 'playalong' | 'followme';
   readonly timingJudged: boolean;
   onNote(e: NoteEvent): FollowerFeedback[];
-  onEvidence(e: ExpectedNoteEvidence, now: number): FollowerFeedback[];
   tick(now: number): FollowerFeedback[];
   /** Score position for the views (beats). */
   viewBeat(now: number): number;
   /** The next event(s) the learner should play (for upcoming-key highlights). */
   upcoming(now: number): ScoreEvent[];
-  /** Score notes still expected in the timing window (mic score-informed detection). */
+  /** Score notes still expected in the timing window (tells the mic detector what to listen for). */
   expectedNear(now: number): { id: string; midi: number; time: number }[];
   finish(now: number): { results: NoteResult[]; extras: ExtraNote[] };
   readonly done: boolean;

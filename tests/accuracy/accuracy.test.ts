@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { monoSuite, chordPieces, chordRun, simulatedProfile, laptopChain, type ChordRow } from './suite';
+import { monoSuite, chordPieces, chordRun, laptopChain, type ChordRow } from './suite';
 import { monoTestSet } from '../audio/pipeline';
-import { ffmpegAvailable } from '../audio/salamander';
+import { ROOM_SOUNDS, keyMechanics, mix, normalise, room } from '../audio/noises';
+import { transcribe } from '../audio/pipeline';
+import { playEvents, waitOnMic } from '../audio/practice';
+import { ffmpegAvailable, renderSalamander } from '../audio/salamander';
 import { PlayAlongFollower } from '../../src/core/follow/playalong';
 import { TempoMap } from '../../src/core/score/tempo';
 import { BUILT_IN_SONGS } from '../../src/core/content/songs';
@@ -30,7 +33,7 @@ describe('accuracy guards (quick)', () => {
 
   it.runIf(ffmpegAvailable())('chords: chord drill, line-in, false-wrong stays low', () => {
     const [name, score] = chordPieces()[0];
-    const r = chordRun(name, score, 'line', (a) => a, null)!;
+    const r = chordRun(name, score, 'line', (a) => a)!;
     expect(r.falseWrong / r.correctPlayed).toBeLessThanOrEqual(0.03);
     expect(r.hits / r.correctPlayed).toBeGreaterThanOrEqual(0.9);
   });
@@ -54,14 +57,12 @@ describe.runIf(FULL)('accuracy report', () => {
     expect(midiAcc).toBe(1);
 
     const chordRows: ChordRow[] = [];
-    const profile = simulatedProfile(laptopChain);
     for (const [name, score] of chordPieces()) {
-      for (const [cond, chain, prof] of [
-        ['line-in', (a: Float32Array) => a, null],
-        ['laptop mic (simulated)', laptopChain, null],
-        ['laptop mic + instrument profile', laptopChain, profile],
+      for (const [cond, chain] of [
+        ['line-in', (a: Float32Array) => a],
+        ['laptop mic (simulated)', laptopChain],
       ] as const) {
-        const r = chordRun(name, score, cond, chain, prof);
+        const r = chordRun(name, score, cond, chain);
         if (r) chordRows.push(r);
       }
     }
@@ -82,19 +83,19 @@ describe.runIf(FULL)('accuracy report', () => {
       lines.push(
         `| Mic, single notes, laptop mic, quiet room | F1 ≥ 0.95; onset median ≤ 20 ms | F1 ${mono.laptop.f1.toFixed(3)}; onset median ${mono.laptop.onsetErrorMedianMs.toFixed(1)} ms (simulated, harsh) | ${st(mono.laptop.f1 >= 0.95 && mono.laptop.onsetErrorMedianMs <= 20, mono.laptop.f1 >= 0.9)} |`,
       );
-    const prof = chordRows.filter((r) => r.condition === 'laptop mic + instrument profile');
-    if (prof.length) {
-      const tp = prof.reduce((s, r) => s + r.hits, 0);
-      const fn = prof.reduce((s, r) => s + r.correctPlayed - r.hits, 0);
-      const fp = prof.reduce((s, r) => s + r.mistakes - r.mistakesCaught + r.extras, 0);
+    const laptop = chordRows.filter((r) => r.condition === 'laptop mic (simulated)');
+    if (laptop.length) {
+      const tp = laptop.reduce((s, r) => s + r.hits, 0);
+      const fn = laptop.reduce((s, r) => s + r.correctPlayed - r.hits, 0);
+      const fp = laptop.reduce((s, r) => s + r.mistakes - r.mistakesCaught + r.extras, 0);
       const f1 = (2 * tp) / (2 * tp + fp + fn);
-      lines.push(`| Mic, score-informed chords ≤ 4 notes, laptop mic + instrument profile | F1 ≥ 0.90 | F1 ${f1.toFixed(3)} (pooled, simulated) | ${st(f1 >= 0.9, f1 >= 0.85)} |`);
+      lines.push(`| Mic, chords ≤ 4 notes in practice, laptop mic | F1 ≥ 0.90 | F1 ${f1.toFixed(3)} (pooled, simulated) | ${st(f1 >= 0.9, f1 >= 0.85)} |`);
     }
     const all = chordRows;
     const fw = all.reduce((s, r) => s + r.falseWrong, 0) / Math.max(1, all.reduce((s, r) => s + r.correctPlayed, 0));
     lines.push(`| Mic false-wrong rate | ≤ 2% | ${pct(fw)} (all chord takes pooled) | ${st(fw <= 0.02, fw <= 0.04)} |`);
-    lines.push('| Key press to feedback | ≤ 20 ms MIDI; ≤ 60 ms mic | MIDI: event-driven (no buffering). Mic: onset decision ≈ 11 ms after the attack; pitch decision ≈ 45–60 ms (2048-sample window + 2 hops) | by design |');
-    lines.push('| Worklet CPU | < 30% of the audio-thread budget | ≈ 9% (mono) / 17% (with chord spectrum) of real time in Node on the CI machine; shown live in the dev panel | met |');
+    lines.push('| Key press to feedback | ≤ 20 ms MIDI; ≤ 60 ms mic | MIDI: event-driven (no buffering). Mic: ≈ 90 ms after the attack, ≈ 150 ms for notes that need a second look. Slower on purpose: the detector waits to see that the sound behaves like a string. Timing is judged from the attack itself, so the delay doesn\'t affect the score | not yet |');
+    lines.push('| Worklet CPU | < 30% of the audio-thread budget | ≈ 5% of real time in Node on an Apple silicon laptop, plus < 1% on the main thread; shown live in the dev panel | met |');
     lines.push('');
     lines.push('## Monophonic detection (free play, single-note lines)', '');
     lines.push('Test set: every key C2–C7 slowly; fast repeated notes (8 per second) in six registers; an 80-note seeded random melody with varying velocity.', '');
@@ -105,17 +106,46 @@ describe.runIf(FULL)('accuracy report', () => {
       lines.push(`| ${label} | ${m.reference} | ${m.precision.toFixed(3)} | ${m.recall.toFixed(3)} | **${m.f1.toFixed(3)}** | ${pct(m.octaveErrorRate)} | ${m.onsetErrorMedianMs.toFixed(1)} / ${m.onsetErrorP95Ms.toFixed(1)} ms | ${pct(m.falseWrongRate)} |`);
     }
     lines.push('');
-    lines.push('## Score-informed detection (chords and two hands, play-along judging)', '');
+    lines.push('## Practice detection (chords and two hands, play-along judging)', '');
     lines.push('Each piece is played twice: once correctly, once with every 7th note replaced by a neighbouring key (+1 or −2 semitones). *Hits* = correctly played notes judged right; *false-wrong* = correctly played notes judged wrong; *unsure* = shown as "?" and not counted; *caught* = deliberate mistakes not credited as right; *extras* = phantom wrong notes the judge reported; *F1* treats uncredited correct notes as misses and credited mistakes plus extras as false positives.', '');
     lines.push('| Piece | Input | Correct notes | Hits | False-wrong | Unsure | Mistakes caught | Extras | F1 | Score of a perfect take |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
     for (const r of chordRows) {
       lines.push(`| ${r.piece} | ${r.condition} | ${r.correctPlayed} | ${pct(r.hits / r.correctPlayed)} | ${pct(r.falseWrong / r.correctPlayed)} | ${r.uncertain} | ${r.mistakesCaught}/${r.mistakes} | ${r.extras} | **${r.f1.toFixed(3)}** | ${pct(r.accuracyClean)} |`);
     }
     lines.push('');
+    lines.push('## Nobody is playing (free play)', '');
+    lines.push('False notes per minute while the room makes noise and no key is pressed, at three peak levels. 20 seconds of each generated sound over room tone at −66 dB.', '');
+    lines.push('| Room sound | −45 dB | −30 dB | −15 dB |', '| --- | --- | --- | --- |');
+    for (const [name, make] of Object.entries(ROOM_SOUNDS)) {
+      const x = make(20);
+      const perMinute = [-45, -30, -15].map((peakDb) => transcribe(room(x.length, -66, [{ x, peakDb }])).events.filter((e) => e.kind === 'noteOn').length * 3);
+      lines.push(`| ${name} | ${perMinute.join(' | ')} |`);
+    }
+    lines.push('');
+    lines.push('## Wait mode', '');
+    lines.push('The first 30 events of each piece, played correctly at a steady pace through the simulated laptop mic with the clack of the keys mixed in. *Recognised* = the score moved on while the event was being played.', '');
+    lines.push('| Piece | Level | Recognised | False wrong notes |', '| --- | --- | --- | --- |');
+    const pace = { start: 1.5, gap: 0.7 };
+    for (const [id, version, hands, label] of [['ode', 'easy', 'R', 'Ode to Joy, right hand'], ['ode', 'easy', 'both', 'Ode to Joy, two hands'], ['twinkle', 'full', 'both', 'Twinkle, full (LH triads)'], ['minuetG', 'easy', 'both', 'Minuet in G, two hands']] as const) {
+      const p = playEvents(parseAbc(BUILT_IN_SONGS.find((x) => x.id === id)![version]!), hands, 30, pace);
+      const dry = renderSalamander(p.performance, p.total);
+      if (!dry) continue;
+      const wet = normalise(laptopChain(dry));
+      for (const [peakDb, clackDb] of [[-12, -40], [-30, -50]]) {
+        const audio = mix(wet.map((v) => v * Math.pow(10, peakDb / 20)), room(wet.length, -66, [{ x: keyMechanics(p.performance, p.total), peakDb: clackDb }]));
+        const w = waitOnMic(p.notes, audio, pace);
+        lines.push(`| ${label} | ${peakDb} dB | ${w.recognised}/${w.total} | ${w.wrongs.length} |`);
+      }
+    }
+    lines.push('');
     lines.push('## Known weaknesses', '');
+    lines.push('- **Talking and singing** glide between pitches, but a held vowel is a steady harmonic sound: now and then one still comes out as a note.');
+    lines.push('- **Chords in free play.** Without a score to go by, a chord whose tones share partials usually comes out as one lower key (C4-E4-G4 as C3). In practice the score tells them apart.');
+    lines.push('- **The lowest keys** (A0 to B1) are essentially not heard through a microphone.');
+    lines.push('- **Low sample rates.** The analysis windows are made for 44.1 and 48 kHz; at 24 kHz and below, as with a Bluetooth headset in call mode, few notes are heard.');
     lines.push('- **Low notes through laptop speakers/mics.** Below about C3 the fundamental is mostly filtered out; detection leans on upper partials and the level rise. Fast repeated bass notes are the hardest case.');
-    lines.push('- **Fast passages over held bass notes** (e.g. the Minuet): eighth notes under reverb sometimes don\'t look "freshly struck"; the judge then says "?" rather than wrong, but recall drops.');
-    lines.push('- **Wrong-note detection in chords is conservative by design**: roughly half to two thirds of neighbouring-key slips are caught. The judge prefers missing a mistake to marking a correct note wrong.');
+    lines.push('- **Fast passages over held bass notes** (e.g. the Minuet): eighth notes under reverb sometimes don\'t stand out from the strings already ringing; they are then missed rather than marked wrong.');
+    lines.push('- **Wrong-note detection in chords is conservative by design**: most, but not all, neighbouring-key slips are caught. The judge prefers missing a mistake to marking a correct note wrong.');
     lines.push('- **Octave errors**: a played lower octave contains the expected note\'s partials. The octave-trap check uses the lower octave\'s odd partials, but octave doublings inside a chord cannot be told apart this way.');
     lines.push('');
     lines.push('## How to reproduce', '', '```sh', 'npm run accuracy      # needs ffmpeg for the Salamander renders', '```', '', 'To add real-instrument data: open the dev panel (`?debug`), connect the keyboard by USB *and* enable the microphone, press **Record labelled take**, play, stop, then **Evaluate** (or download the WAV + JSON and add them under `tests/fixtures/takes/`).', '');

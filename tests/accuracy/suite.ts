@@ -1,14 +1,10 @@
 import { parseAbc } from '../../src/core/score/abc';
 import { BUILT_IN_SONGS } from '../../src/core/content/songs';
-import { monoTestSet, transcribeMono } from '../audio/pipeline';
+import { monoTestSet, transcribe } from '../audio/pipeline';
 import { renderSalamander, ffmpegAvailable } from '../audio/salamander';
-import { synthPiano, addNoise, addReverb, laptopSpeaker, gain, quanta, SR } from '../audio/synth';
+import { synthPiano, addNoise, addReverb, laptopSpeaker, gain } from '../audio/synth';
 import { evaluate, type TranscriptionMetrics } from '../audio/metrics';
 import { perform, judgeMicTake } from '../audio/micjudge';
-import { profileKeys, measureKeyTemplate, buildProfile } from '../../src/core/calibration/profile';
-import { MicAnalyzer, defaultAnalyzerConfig } from '../../src/core/input/mic/analyzer';
-import { DEFAULT_DETECTOR_PARAMS as P } from '../../src/core/input/mic/params';
-import type { InstrumentProfile } from '../../src/core/calibration/types';
 
 export const laptopChain = (a: Float32Array) => gain(addNoise(addReverb(laptopSpeaker(a), 0.5, 0.25), 35), -12);
 
@@ -51,7 +47,7 @@ export function monoSuite(cond: MonoCondition, sets = monoTestSet()) {
   for (const s of sets) {
     const audio = renderFor(cond, s.notes, s.total);
     if (!audio) return null;
-    ms.push(evaluate(s.notes, transcribeMono(audio).events));
+    ms.push(evaluate(s.notes, transcribe(audio).events));
   }
   return pool(ms);
 }
@@ -77,22 +73,6 @@ export function chordPieces() {
   ] as const;
 }
 
-export function simulatedProfile(chain: (a: Float32Array) => Float32Array): InstrumentProfile | null {
-  if (!ffmpegAvailable()) return null;
-  const keys = profileKeys(36, 96);
-  const notes = keys.map((m, i) => ({ midi: m, start: 0.5 + i * 1.2, dur: 0.8, velocity: 0.6 }));
-  const raw = renderSalamander(notes, 0.5 + keys.length * 1.2 + 1);
-  if (!raw) return null;
-  const audio = chain(raw);
-  const a = new MicAnalyzer({ ...defaultAnalyzerConfig(SR), spectrumEvery: 2 });
-  const spectra: { t: number; s: Float32Array }[] = [];
-  for (const q of quanta(audio)) for (const f of a.push(q.block, q.endTime)) if (f.spectrum) spectra.push({ t: f.time, s: new Float32Array(f.spectrum) });
-  return buildProfile(
-    notes.map((n) => ({ midi: n.midi, partialsDb: measureKeyTemplate(spectra.filter((x) => x.t > n.start + 0.08 && x.t < n.start + 0.4).map((x) => x.s), n.midi, P.partials, P.inharmonicity) })),
-    P.partials,
-  );
-}
-
 export interface ChordRow {
   piece: string;
   condition: string;
@@ -108,7 +88,7 @@ export interface ChordRow {
 }
 
 /** Clean + mistakes takes of one piece in one condition, pooled. */
-export function chordRun(name: string, score: ReturnType<typeof parseAbc>, condition: string, chain: (a: Float32Array) => Float32Array, profile: InstrumentProfile | null): ChordRow | null {
+export function chordRun(name: string, score: ReturnType<typeof parseAbc>, condition: string, chain: (a: Float32Array) => Float32Array): ChordRow | null {
   let row: ChordRow = { piece: name, condition, correctPlayed: 0, hits: 0, falseWrong: 0, uncertain: 0, mistakes: 0, mistakesCaught: 0, extras: 0, f1: 0, accuracyClean: 0 };
   for (const variant of ['clean', 'mistakes']) {
     const wrong = new Map<string, number>();
@@ -117,7 +97,7 @@ export function chordRun(name: string, score: ReturnType<typeof parseAbc>, condi
     const end = Math.max(...perf.map((p) => p.start + p.dur)) + 1;
     const raw = renderSalamander(perf, end);
     if (!raw) return null;
-    const r = judgeMicTake(score, chain(raw), perf, 0.5, 0, profile);
+    const r = judgeMicTake(score, chain(raw), perf, 0.5);
     row = {
       ...row,
       correctPlayed: row.correctPlayed + r.correctPlayed,

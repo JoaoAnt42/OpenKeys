@@ -123,6 +123,16 @@ export function gain(x: Float32Array, db: number): Float32Array {
   return x.map((v) => v * g);
 }
 
+/** The same recording played faster or slower: an instrument tuned `cents` away from A = 440. */
+export function retune(x: Float32Array, cents: number): Float32Array {
+  const r = Math.pow(2, cents / 1200);
+  return Float32Array.from({ length: Math.floor(x.length / r) - 1 }, (_, i) => {
+    const p = i * r;
+    const k = Math.floor(p);
+    return x[k] + (x[k + 1] - x[k]) * (p - k);
+  });
+}
+
 /** Simulates small-speaker colouring: high-pass around 150 Hz and a gentle presence boost. */
 export function laptopSpeaker(x: Float32Array): Float32Array {
   const out = new Float32Array(x.length);

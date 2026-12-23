@@ -36,6 +36,8 @@ export function FreePlay() {
   const [transcribing, setTranscribing] = useState<number | null>(null);
 
   useEffect(() => runtime.virtual.octaveChange.on(setBaseC), []);
+  // A microphone that stops mid-note never sends the note's end.
+  useEffect(() => runtime.micStatus.on((st) => st !== 'running' && liveKeys.clear()), []);
   useEffect(
     () =>
       runtime.bus.events.on((e) => {
@@ -43,12 +45,14 @@ export function FreePlay() {
         const t = e.time;
         if (e.kind === 'noteOn') {
           setRecent((r) => [...r.slice(-23), midiToName(e.midi)]);
+          if (e.source === 'mic') liveKeys.press(e.midi);
           const n: RollNote = { midi: e.midi, start: t - t0.current, duration: 0.15, hand: e.midi < 60 ? 'L' : 'R' };
           live.current.push(n);
           open.current.set(e.midi, n);
           if (live.current.length > 400) live.current.splice(0, 100);
           if (recording) recNotes.current.push({ midi: e.midi, start: t - recStart.current, duration: 0.3, velocity: e.velocity });
         } else if (e.kind === 'noteOff') {
+          if (e.source === 'mic') liveKeys.release(e.midi);
           const n = open.current.get(e.midi);
           if (n) n.duration = Math.max(0.05, t - t0.current - n.start);
           open.current.delete(e.midi);
