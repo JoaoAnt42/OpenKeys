@@ -25,7 +25,7 @@ export function BarChart({ data, goal, unit, label }: { data: { x: string; y: nu
   const y = (v: number) => pad.t + (H - pad.t - pad.b) * (1 - v / max);
   const color = seriesColors(dark)[0];
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={{ position: 'relative', maxWidth: 800 }}>
       <svg viewBox={`0 0 ${W} ${H}`} className="spark" style={{ height: 'auto' }} role="img" aria-label={label} onMouseLeave={() => setTip(null)}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
@@ -95,7 +95,7 @@ export function TrendChart({ points, label }: { points: { label: string; a: numb
   const path = (k: 'a' | 'b') => points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p[k])}`).join('');
   const last = points[n - 1];
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={{ position: 'relative', maxWidth: 800 }}>
       <div className="row small" style={{ gap: 16 }}>
         <span>
           <span aria-hidden="true" style={{ display: 'inline-block', width: 14, height: 3, background: c1, verticalAlign: 'middle' }} /> Note accuracy

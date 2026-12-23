@@ -168,7 +168,7 @@ export function coach(
   const out = tips.slice(0, opts.maxTips ?? 3).map((t) => t.text);
   const judged = results.filter((r) => r.verdict !== 'uncertain');
   const good = judged.filter((r) => HIT_VERDICTS.has(r.verdict)).length;
-  if (judged.length && good / judged.length >= 0.95 && out.length === 0) out.push('Clean take! Try it a little faster next time.');
+  if (judged.length && good / judged.length >= 0.95 && out.length === 0) out.push('Clean take. Try it a little faster next time.');
   return out;
 }
 

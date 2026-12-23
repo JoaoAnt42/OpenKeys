@@ -19,6 +19,17 @@ export function useEmitter<T>(subscribe: (cb: (v: T) => void) => () => void, cb:
   useEffect(() => subscribe(cb), deps); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** The window's width in CSS pixels. */
+export function useWindowWidth(): number {
+  const [w, setW] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const on = () => setW(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return w;
+}
+
 /** True while a media query matches. */
 export function useMedia(query: string): boolean {
   const [m, setM] = useState(() => window.matchMedia?.(query).matches ?? false);

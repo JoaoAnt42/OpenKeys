@@ -156,7 +156,7 @@ export function Editor() {
   };
 
   return (
-    <div className="page" style={{ maxWidth: 1400 }}>
+    <div className="page">
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
         <h1 style={{ margin: 0 }}>Script editor</h1>
         <div className="row">

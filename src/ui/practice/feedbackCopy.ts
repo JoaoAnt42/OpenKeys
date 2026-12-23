@@ -8,7 +8,7 @@ export function feedbackText(fb: FollowerFeedback, score: Score, streak: number)
   const name = (m: number) => midiToName(m, flats);
   switch (fb.type) {
     case 'hit':
-      if (streak > 0 && streak % 10 === 0) return `${streak} in a row!`;
+      if (streak > 0 && streak % 10 === 0) return `${streak} in a row`;
       switch (fb.verdict) {
         case 'perfect':
           return 'Perfect';
@@ -28,8 +28,10 @@ export function feedbackText(fb: FollowerFeedback, score: Score, streak: number)
       if (!near) return `That was ${name(fb.midi)}`;
       const d = fb.midi - near.midi;
       const dir = d > 0 ? 'lower' : 'higher';
+      // Counting keys only helps when the right one is close by.
+      const steps = Math.abs(d);
       if (Math.abs(d) === 12) return `${name(fb.midi)}: right note, wrong octave (try ${name(near.midi)})`;
-      return `That was ${name(fb.midi)}; try ${name(near.midi)}, ${Math.abs(d) === 1 ? 'one key' : `${Math.abs(d)} keys`} ${dir}`;
+      return `That was ${name(fb.midi)}; try ${name(near.midi)}, ${steps === 1 ? 'one key' : steps <= 5 ? `${steps} keys` : 'much'} ${dir}`;
     }
     case 'extra':
       return `Extra note ${name(fb.midi)}`;

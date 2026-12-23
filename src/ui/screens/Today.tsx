@@ -53,10 +53,10 @@ export function Today() {
 
   return (
     <div className="page">
-      <h1>Today</h1>
+      {s.onboarded && <h1>Today</h1>}
       {!s.onboarded && (
         <section style={{ marginBottom: 'var(--space-section)' }}>
-          <h2 className="display">Learn piano. For free.</h2>
+          <h1 className="display">Learn piano. For free.</h1>
           <p>OpenKeys listens while you play and tells you what went well and what to fix. Everything runs on this device; nothing is uploaded.</p>
           <p>
             <b>First, how will you play?</b> With a keyboard nearby, the microphone works right away. A USB cable (MIDI) is the most accurate. No instrument? Use the computer keys.
@@ -116,7 +116,7 @@ export function Today() {
             <div className="muted small" style={{ marginBottom: 10 }}>
               {lesson.summary} {nextStars > 0 && `· ${nextStars} of 3 stars so far`}
             </div>
-            <button className="btn primary" onClick={() => go('course')}>
+            <button className={`btn${s.onboarded ? ' primary' : ''}`} onClick={() => go('course')}>
               Continue the course
             </button>
           </section>
@@ -155,7 +155,7 @@ export function Today() {
                   <b>{r.scoreTitle}</b> · bar{r.startMeasure === r.endMeasure ? ` ${r.startMeasure + 1}` : `s ${r.startMeasure + 1}–${r.endMeasure + 1}`}{' '}
                   <span className="muted small">at {Math.round(r.tempoFactor * 100)}%</span>
                 </span>
-                <button className="btn small primary" onClick={() => void practiseReview(r)}>
+                <button className="btn small" onClick={() => void practiseReview(r)}>
                   Practise
                 </button>
               </div>

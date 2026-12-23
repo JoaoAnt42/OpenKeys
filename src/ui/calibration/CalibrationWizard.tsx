@@ -165,7 +165,7 @@ function LatencyStep({ onNext }: { onNext: () => void }) {
       </div>
       <div className="row">
         <button className="btn primary big" onClick={() => void run()} disabled={phase === 'loopback' || phase === 'tapping'}>
-          {phase === 'loopback' ? 'Measuring speakers…' : phase === 'tapping' ? (beat < 0 ? 'Get ready…' : 'Play with the clicks!') : phase === 'done' ? 'Try again' : 'Start'}
+          {phase === 'loopback' ? 'Measuring speakers…' : phase === 'tapping' ? (beat < 0 ? 'Get ready…' : 'Play with the clicks') : phase === 'done' ? 'Try again' : 'Start'}
         </button>
         {phase === 'done' && (
           <button className="btn big" onClick={onNext}>
@@ -295,7 +295,7 @@ function DoneStep({ onClose }: { onClose: () => void }) {
   const update = useApp((s) => s.updateSettings);
   return (
     <div>
-      <p>OpenKeys is tuned to your instrument and room. You can re-run any step from Settings → Input &amp; calibration.</p>
+      <p>OpenKeys is tuned to your instrument and room. You can re-run any step from Settings, under Input &amp; calibration.</p>
       <button
         className="btn primary big"
         onClick={() => {

@@ -118,7 +118,8 @@ frustrating feedback**. This file records those choices and why.
 31. **Note names fade** with per-bar mastery in *auto* mode (fully hidden at 70 % piece mastery). Mastery is an
     exponential moving average per bar, scaled by tempo (practising at 50 % counts less).
 32. **Adaptive sight-reading**: the level goes up after ≥ 90 % notes and ≥ 60 % timing, down below 60 %.
-33. **Difficulty (1–10)** is a weighted sum of notes per second, range, largest leap, chord density, accidentals,
+33. **Difficulty (1–10)** is a weighted sum of notes per second, range (of one hand; the distance between the
+    hands is not a difficulty), largest leap, chord density, accidentals,
     rhythmic variety, two-handedness and hand independence; weights are tuned on the bundled songs.
 34. **Accuracy is reported, not promised.** `docs/ACCURACY.md` is generated from real Salamander recordings and a
     simulated laptop-mic chain; real CT-S1 numbers will be added from labelled takes.
@@ -139,3 +140,14 @@ frustrating feedback**. This file records those choices and why.
     HTML written by `scripts/build-site.mjs` from `site/pages.mjs` after `vite build`, together with
     `sitemap.xml`. They use the same tokens and fonts, need no JavaScript, and are excluded from the service
     worker's app fallback. Claims about other apps stay general, dated and honest about what OpenKeys lacks.
+39. **Notes run into the keys that play them.** The falling notes and the keyboard use the same geometry, edge to
+    edge, with nothing between them; input, feedback and title sit below the keys. Notes keep a gap when a key
+    repeats, black-key notes are a shade darker, and the lane of a pressed key gets a flat tint (neutral when
+    pressed, green or red once judged). No glow, particles or bounce: the design system rules them out, and they
+    compete with the one thing to look at. Free play is the same view in reverse: notes rise out of the keys.
+40. **A take shows only what matters.** While it runs, the toolbar hides the options that can't be changed, a
+    thin line shows how far along the piece is, and the count-in is shown as well as clicked.
+41. **Phones show the octaves in use.** When the keyboard range would make white keys narrower than 22 px, the
+    practice view shows whole octaves around the piece (or the practised hand if the piece is too wide).
+42. **Library difficulty is a range**, from the easiest arrangement to the hardest, and sorting uses the easiest:
+    a song is as approachable as its simplest version.

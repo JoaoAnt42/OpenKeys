@@ -38,11 +38,12 @@ export function Course() {
           return (
             <div key={l.id} className={`card lesson-node${done ? ' done' : ''}`} >
               <div className="num" aria-hidden="true">
-                {done ? <Icon name="check" /> : l.number}
+                {l.number}
               </div>
               <div className="grow">
                 <h3 style={{ margin: 0 }}>
-                  {l.number}. {l.title} {i === next && <span className="pill">Next</span>}
+                  <span className="sr-only">Lesson {l.number}: </span>
+                  {l.title} {i === next && <span className="pill">Next</span>}
                 </h3>
                 <div className="muted small">{l.summary}</div>
                 <Stars earned={s} />
@@ -64,6 +65,9 @@ function LessonView({ lesson, stars, onBack }: { lesson: Lesson; stars: Map<stri
   const c = lesson.cards[card];
   const song = songById(lesson.piece.songId)!;
   const st = (k: string) => stars.get(lessonKey(lesson.id, k)) ?? 0;
+  // One ink button at a time: read the cards, then the first exercise not done yet, then the piece.
+  const reading = card < lesson.cards.length - 1;
+  const nextExercise = lesson.exercises.findIndex((ex) => st(ex.id) === 0);
   const startExercise = (i: number) => {
     const ex = lesson.exercises[i];
     const score = { ...parseAbc(ex.abc, { id: hashId(ex.abc, `lesson-${ex.id}`) }), tags: ['lesson'] };
@@ -71,8 +75,8 @@ function LessonView({ lesson, stars, onBack }: { lesson: Lesson; stars: Map<stri
   };
   return (
     <div className="page">
-      <button className="btn ghost" onClick={onBack}>
-        ← All lessons
+      <button className="btn ghost back" onClick={onBack}>
+        <Icon name="chevron-left" size={18} /> All lessons
       </button>
       <h1>
         Lesson {lesson.number}: {lesson.title}
@@ -109,7 +113,7 @@ function LessonView({ lesson, stars, onBack }: { lesson: Lesson; stars: Map<stri
               <div className="muted small">{ex.hint}</div>
             </div>
             <Stars earned={st(ex.id)} />
-            <button className="btn primary" onClick={() => startExercise(i)}>
+            <button className={`btn${!reading && i === nextExercise ? ' primary' : ''}`} onClick={() => startExercise(i)}>
               Practise
             </button>
           </div>
@@ -122,7 +126,7 @@ function LessonView({ lesson, stars, onBack }: { lesson: Lesson; stars: Map<stri
           <div className="muted small">{song.blurb} Earn 2 stars to complete the lesson.</div>
         </div>
         <Stars earned={st('piece')} />
-        <button className="btn primary" onClick={() => openPractice(builtInScore(song, lesson.piece.variant), { mode: lesson.piece.mode, hands: lesson.piece.hands }, lessonKey(lesson.id, 'piece'))}>
+        <button className={`btn${!reading && nextExercise < 0 ? ' primary' : ''}`} onClick={() => openPractice(builtInScore(song, lesson.piece.variant), { mode: lesson.piece.mode, hands: lesson.piece.hands }, lessonKey(lesson.id, 'piece'))}>
           Play the piece
         </button>
       </div>

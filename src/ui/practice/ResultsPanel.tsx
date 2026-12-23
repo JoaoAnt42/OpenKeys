@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { TakeResult } from '../../core/judge/types';
 import type { Score } from '../../core/types';
 import { VERDICT_STYLE } from './live';
@@ -29,15 +30,22 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
   const counts = new Map<string, number>();
   for (const r of result.notes) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
   const headline =
-    result.stars === 3 ? 'Excellent!' : result.stars === 2 ? 'Well played!' : result.stars === 1 ? 'Good progress.' : 'Keep at it: slow it down and try again.';
+    result.stars === 3 ? 'Excellent' : result.stars === 2 ? 'Well played' : result.stars === 1 ? 'Good progress' : 'Slow it down and try again';
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
   return (
     <div className="card results" role="dialog" aria-label="Take results">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap' }}>
         <div>
           <Stars earned={result.stars} size={24} />
           <h2 style={{ margin: 0 }}>{headline}</h2>
         </div>
-        <button className="btn ghost" onClick={onClose} aria-label="Close results">
+        <button className="icon-btn" onClick={onClose} aria-label="Close results">
           <Icon name="x" />
         </button>
       </div>
@@ -52,11 +60,11 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
         {(['perfect', 'good', 'ok', 'early', 'late', 'wrong', 'missed', 'uncertain'] as const)
           .filter((v) => counts.get(v))
           .map((v) => (
-            <span key={v} className="pill" style={{ color: VERDICT_STYLE[v].color }}>
-              <span aria-hidden="true">{VERDICT_STYLE[v].icon}</span> {VERDICT_STYLE[v].label} {counts.get(v)}
+            <span key={v} className="pill">
+              <Icon name={VERDICT_STYLE[v].icon} size={14} style={{ color: VERDICT_STYLE[v].color }} /> {VERDICT_STYLE[v].label} {counts.get(v)}
             </span>
           ))}
-        {result.extraCount > 0 && <span className="pill bad">+ Extra {result.extraCount}</span>}
+        {result.extraCount > 0 && <span className="pill"><Icon name={VERDICT_STYLE.extra.icon} size={14} style={{ color: VERDICT_STYLE.extra.color }} /> Extra {result.extraCount}</span>}
       </div>
       {result.uncertainCount > 0 && (
         <div className="notice info small" style={{ marginBottom: 12 }}>
@@ -103,7 +111,7 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
                     · {pct(t.accuracy)} · {t.reason}
                   </span>
                 </span>
-                <button className="btn small primary" onClick={() => onPractise(t.startMeasure, t.endMeasure, t.suggestedTempo)}>
+                <button className="btn small" onClick={() => onPractise(t.startMeasure, t.endMeasure, t.suggestedTempo)}>
                   Practise this at {pct(t.suggestedTempo)}
                 </button>
               </div>
@@ -111,8 +119,8 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
           </div>
         </div>
       )}
-      <div className="row">
-        <button className="btn primary big" onClick={onRetry}>
+      <div className="row results-actions">
+        <button className="btn primary" onClick={onRetry}>
           Try again
         </button>
         {onReplay && (
@@ -120,7 +128,7 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
             Replay my take
           </button>
         )}
-        <button className="btn" onClick={onClose}>
+        <button className="btn close" onClick={onClose}>
           Close
         </button>
       </div>

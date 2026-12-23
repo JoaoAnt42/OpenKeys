@@ -41,7 +41,10 @@ export interface LibraryEntry {
   title: string;
   composer?: string;
   builtIn: boolean;
+  /** 1-10; for songs with several arrangements, the easiest one. */
   difficulty: number;
+  /** The hardest arrangement, when there are several. */
+  maxDifficulty?: number;
   pieceId?: string;
   variants?: { variant: Variant; id: string; difficulty: number }[];
   blurb?: string;
@@ -73,7 +76,8 @@ export function builtInEntries(): LibraryEntry[] {
       title: song.title,
       composer: song.composer,
       builtIn: true,
-      difficulty: variants.find((v) => v.variant === 'easy')!.difficulty,
+      difficulty: Math.min(...variants.map((v) => v.difficulty)),
+      maxDifficulty: Math.max(...variants.map((v) => v.difficulty)),
       pieceId: song.id,
       variants,
       blurb: song.blurb,

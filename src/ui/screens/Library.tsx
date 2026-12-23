@@ -44,7 +44,7 @@ export function Library() {
     .filter((e) => filter === 'all' || (filter === 'built-in') === e.builtIn)
     .filter((e) => e.difficulty <= maxDiff)
     .filter((e) => !query || `${e.title} ${e.composer ?? ''}`.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => (sort === 'difficulty' ? a.difficulty - b.difficulty : sort === 'title' ? a.title.localeCompare(b.title) : (b.lastPlayedAt ?? b.addedAt ?? 0) - (a.lastPlayedAt ?? a.addedAt ?? 0)));
+    .sort((a, b) => (sort === 'difficulty' ? a.difficulty - b.difficulty || (a.maxDifficulty ?? a.difficulty) - (b.maxDifficulty ?? b.difficulty) : sort === 'title' ? a.title.localeCompare(b.title) : (b.lastPlayedAt ?? b.addedAt ?? 0) - (a.lastPlayedAt ?? a.addedAt ?? 0)));
 
   const open = async (id: string) => {
     const s = await loadScore(id);
@@ -59,16 +59,16 @@ export function Library() {
         <h1 style={{ margin: 0 }}>Library</h1>
         <div className="row">
           <button className="btn primary" onClick={pickFiles}>
-            Import a file…
+            Import a file
           </button>
           <button className="btn" onClick={() => go('editor')}>
             Paste or write ABC
           </button>
         </div>
       </div>
-      <div className="dropzone" style={{ marginBottom: 16 }}>
-        Drop MusicXML (.musicxml, .xml, .mxl), MIDI (.mid), ABC (.abc) or .openkeys.json files anywhere on this page. Export from MuseScore with <i>File → Export → MusicXML</i>.
-      </div>
+      <p className="muted small" style={{ marginTop: 0, marginBottom: 16 }}>
+        Drop MusicXML, MIDI, ABC or OpenKeys files anywhere on this page. In MuseScore, use File, Export, MusicXML.
+      </p>
       <div className="row" style={{ marginBottom: 16 }}>
         <input type="search" placeholder="Search title or composer" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search" style={{ minWidth: 240 }} />
         <div className="seg" aria-label="Filter">
@@ -94,13 +94,13 @@ export function Library() {
       <div className="grid">
         {list.map((e) => (
           <div className="card" key={e.id}>
-            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap' }}>
               <div>
                 <h3 style={{ marginBottom: 2 }}>{e.title}</h3>
                 <div className="muted small">{e.composer}</div>
               </div>
-              <span className={`pill ${e.difficulty <= 3 ? 'good' : e.difficulty <= 6 ? 'warn' : 'bad'}`} title="Difficulty (1–10)">
-                {e.difficulty}/10
+              <span className="small" style={{ whiteSpace: 'nowrap' }} title={e.variants ? 'Difficulty of the easiest and hardest arrangement (1–10)' : 'Difficulty (1–10)'}>
+                {e.maxDifficulty && e.maxDifficulty !== e.difficulty ? `${e.difficulty}–${e.maxDifficulty}` : e.difficulty}/10
               </span>
             </div>
             {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}

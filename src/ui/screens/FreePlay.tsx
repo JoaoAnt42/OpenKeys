@@ -5,6 +5,9 @@ import { PianoKeyboard } from '../components/PianoKeyboard';
 import { InputMeter } from '../components/InputMeter';
 import { InputStatus } from '../components/InputStatus';
 import { PianoRoll, type RollNote } from '../components/PianoRoll';
+import { RisingNotes } from '../components/RisingNotes';
+import { fitKeyRange } from '../../core/score/keyRange';
+import { useMedia, useWindowWidth } from '../hooks';
 import { midiToName } from '../../core/music';
 import { liveKeys } from '../live';
 import { notesToMidiFile, notesToScore, type TimedNote } from '../../core/score/fromNotes';
@@ -25,6 +28,11 @@ export function FreePlay() {
   const [recent, setRecent] = useState<string[]>([]);
   const live = useRef<RollNote[]>([]);
   const open = useRef(new Map<number, RollNote>());
+  const held = useRef(new Set<number>());
+  const touch = useMedia('(hover: none)');
+  const width = useWindowWidth();
+  // On a phone, show the octaves around the playing position instead of 61 slivers.
+  const keys = useMemo(() => fitKeyRange(range, width, [baseC, baseC + 12]), [range, width, baseC]);
   const t0 = useRef(performance.now() / 1000);
   const [recording, setRecording] = useState(false);
   const recStart = useRef(0);
@@ -37,7 +45,15 @@ export function FreePlay() {
 
   useEffect(() => runtime.virtual.octaveChange.on(setBaseC), []);
   // A microphone that stops mid-note never sends the note's end.
-  useEffect(() => runtime.micStatus.on((st) => st !== 'running' && liveKeys.clear()), []);
+  useEffect(
+    () =>
+      runtime.micStatus.on((st) => {
+        if (st === 'running') return;
+        liveKeys.clear();
+        held.current.clear();
+      }),
+    [],
+  );
   useEffect(
     () =>
       runtime.bus.events.on((e) => {
@@ -49,6 +65,7 @@ export function FreePlay() {
           const n: RollNote = { midi: e.midi, start: t - t0.current, duration: 0.15, hand: e.midi < 60 ? 'L' : 'R' };
           live.current.push(n);
           open.current.set(e.midi, n);
+          held.current.add(e.midi);
           if (live.current.length > 400) live.current.splice(0, 100);
           if (recording) recNotes.current.push({ midi: e.midi, start: t - recStart.current, duration: 0.3, velocity: e.velocity });
         } else if (e.kind === 'noteOff') {
@@ -56,6 +73,7 @@ export function FreePlay() {
           const n = open.current.get(e.midi);
           if (n) n.duration = Math.max(0.05, t - t0.current - n.start);
           open.current.delete(e.midi);
+          held.current.delete(e.midi);
           if (recording) {
             const r = [...recNotes.current].reverse().find((x) => x.midi === e.midi);
             if (r) r.duration = Math.max(0.05, t - recStart.current - r.start);
@@ -70,7 +88,7 @@ export function FreePlay() {
     return () => liveKeys.clear();
   }, [audioReady]);
 
-  const cursor = useMemo(() => () => (runtime.engine?.now() ?? 0) - t0.current, []);
+  const now = useMemo(() => () => (runtime.engine?.now() ?? 0) - t0.current, []);
 
   const startRec = async () => {
     const eng = await runtime.ensureAudio();
@@ -135,8 +153,16 @@ export function FreePlay() {
     <div className="page">
       <h1>Free play</h1>
       <p className="muted">
-        Play anything. Use your instrument, click the keys, or type: <kbd>A</kbd>–<kbd>'</kbd> are white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> are
-        black keys, <kbd>Z</kbd>/<kbd>X</kbd> shift the octave (now {midiToName(baseC)}).
+        {source !== 'virtual' ? (
+          'Play anything on your piano.'
+        ) : touch ? (
+          'Play anything: tap the keys below.'
+        ) : (
+          <>
+            Play anything: click the keys, or type. <kbd>A</kbd> to <kbd>'</kbd> are white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> are black keys,{' '}
+            <kbd>Z</kbd> and <kbd>X</kbd> shift the octave (now {midiToName(baseC)}).
+          </>
+        )}
       </p>
       {!audioReady && <div className="notice info">Press any key or click to start the sound.</div>}
       {audioReady && progress < 1 && (
@@ -164,11 +190,10 @@ export function FreePlay() {
           )}
         </div>
       </div>
-      <PianoRoll played={live.current} cursor={cursor} follow windowSec={10} height={180} />
-      <div style={{ height: 12 }} />
+      <RisingNotes low={keys.low} high={keys.high} notes={live.current} held={held.current} now={now} height={220} />
       <PianoKeyboard
-        low={range.low}
-        high={range.high}
+        low={keys.low}
+        high={keys.high}
         height={150}
         labels="c"
         keyHintsBase={source === 'virtual' ? baseC : null}

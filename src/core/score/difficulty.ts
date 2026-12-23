@@ -5,6 +5,7 @@ import { keySignatureAccidentals, pitchClass, clamp } from '../music';
 
 export interface DifficultyFeatures {
   notesPerSecond: number;
+  /** Semitones between the lowest and highest note of the hand that moves furthest. */
   rangeSpan: number;
   largestLeap: number;
   chordDensity: number; // share of events with 2+ notes
@@ -27,13 +28,12 @@ export function estimateDifficulty(score: Score): DifficultyEstimate {
   const seconds = Math.max(1, tm.beatToSec(scoreEndBeat(score)));
   const events = buildScoreEvents(notes);
   const notesPerSecond = notes.length / seconds;
-  let lo = 127;
-  let hi = 0;
-  for (const n of notes) {
-    lo = Math.min(lo, n.midi);
-    hi = Math.max(hi, n.midi);
+  // How far one hand travels. The distance between the hands is not a difficulty.
+  let rangeSpan = 0;
+  for (const hand of ['L', 'R', 'unknown'] as const) {
+    const midis = notes.filter((n) => n.hand === hand).map((n) => n.midi);
+    if (midis.length) rangeSpan = Math.max(rangeSpan, Math.max(...midis) - Math.min(...midis));
   }
-  const rangeSpan = hi - lo;
   let largestLeap = 0;
   for (const hand of ['L', 'R', 'unknown'] as const) {
     const ev = events.filter((e) => e.hand === hand);

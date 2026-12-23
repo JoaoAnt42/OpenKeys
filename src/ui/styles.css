@@ -379,6 +379,11 @@ h3 {
   background: transparent;
 }
 
+/* A back link lines up with the page's text, not its own padding. */
+.btn.back {
+  padding-left: 0;
+}
+
 .btn.small {
   min-height: 32px;
   padding: var(--space-xs) var(--space-md);
@@ -777,7 +782,7 @@ input[type='range'],
 /* ---------- practice ---------- */
 .practice {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   /* One column no wider than the screen, so the sheet and keyboard always fit it. */
   grid-template-columns: minmax(0, 1fr);
   height: 100%;
@@ -882,7 +887,11 @@ input[type='range'],
   justify-content: center;
 }
 
-.toolbar .tempo /* Input picker beside the meter: a soft-cloud pill track of round icon buttons; chosen = ink. */
+.toolbar .tempo .pulse-dot {
+  margin-right: var(--space-sm);
+}
+
+/* Input picker beside the meter: a soft-cloud pill track of round icon buttons; chosen = ink. */
 .source-switch {
   display: inline-flex;
   align-items: center;
@@ -927,10 +936,6 @@ input[type='range'],
   color: var(--text-tertiary);
 }
 
-.pulse-dot {
-  margin-right: var(--space-sm);
-}
-
 .toolbar .icon-btn {
   width: 32px;
   height: 32px;
@@ -951,9 +956,50 @@ input[type='range'],
   }
 }
 
+/* No computer keyboard on touch screens: no shortcuts and no letters on the keys. */
 @media (hover: none) {
-  .toolbar .shortcuts {
+  .toolbar .shortcuts,
+  .key .kbd {
     display: none;
+  }
+}
+
+/*
+ * Phones: Start and the view share the first toolbar line. Feedback gets its own line; the input
+ * picker already says which input is on.
+ */
+@media (max-width: 600px) {
+  .toolbar .nav-handle,
+  .toolbar .start,
+  .toolbar .view {
+    order: -1;
+  }
+  .toolbar .view {
+    margin-left: auto;
+  }
+  .toolbar > .grow,
+  .results-actions .close {
+    display: none;
+  }
+  .status-line .feedback-line {
+    order: -1;
+    flex-basis: 100%;
+    font-size: var(--type-button-md-size);
+    white-space: normal;
+  }
+  /* One line while playing, so the keys never move under the fingers. */
+  .practice.playing .feedback-line {
+    white-space: nowrap;
+  }
+  .status-line .meter .detail,
+  .status-line .piece-name {
+    display: none;
+  }
+  .status-line .meter .bar {
+    width: 72px;
+  }
+  .status-line .btn {
+    margin-left: auto;
   }
 }
 
@@ -1042,10 +1088,70 @@ input[type='range'],
   height: 100%;
 }
 
+/*
+ * The keyboard touches the note view above it and runs edge to edge, so each note lane is exactly
+ * one key wide and notes run into the key that plays them. Input, feedback and title sit below.
+ */
 .bottom {
-  border-top: 1px solid var(--border-hairline);
   background: var(--surface-canvas);
-  padding: var(--space-sm) var(--space-md) var(--space-md);
+}
+
+.bottom .keyboard {
+  border-top: 2px solid var(--key-bed);
+}
+
+.bottom .status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-sm) var(--space-md);
+}
+
+/* Where the take is: a thin ink line under the toolbar. */
+.play-progress {
+  height: 2px;
+  background: var(--border-hairline-soft);
+}
+
+.play-progress > div {
+  height: 100%;
+  background: var(--text-primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* Count-in: the beat being counted, in the corner by the keys, clear of the melody's lanes. */
+.count-in {
+  position: absolute;
+  right: var(--space-xl);
+  bottom: var(--space-xl);
+  z-index: 5;
+  min-width: 1.1em;
+  padding: var(--space-md) var(--space-lg) var(--space-xs);
+  text-align: center;
+  pointer-events: none;
+  background: var(--surface-inverse);
+  color: var(--color-on-primary);
+  font-family: var(--font-display);
+  font-size: var(--type-display-size-tablet);
+  line-height: 1;
+}
+
+.count-in:empty {
+  display: none;
+}
+
+/*
+ * During a take the toolbar shows only what was chosen (the metronome icon only when it is on);
+ * the rest can't be changed anyway.
+ */
+.practice.playing .toolbar .group button:disabled:not([aria-pressed='true']) {
+  display: none;
+}
+
+.practice.playing .toolbar .group button[aria-pressed='true']:disabled {
+  background: transparent;
+  color: var(--text-primary);
 }
 
 .meter {
@@ -1229,6 +1335,21 @@ input[type='range'],
   box-shadow: 0 0 0 1px var(--border-hairline);
 }
 
+/* The panel is on the canvas colour, so its secondary pills are soft cloud again. */
+.card.results .btn:not(.primary):not(.ghost):not(.active):not(:disabled) {
+  background: var(--surface-soft);
+}
+
+/* The next step stays in view however long the report is. */
+.results-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-xl));
+  margin: 0 calc(-1 * var(--space-xl)) calc(-1 * var(--space-xl));
+  padding: var(--space-md) var(--space-xl);
+  background: var(--surface-canvas);
+  border-top: 1px solid var(--border-hairline);
+}
+
 .stars {
   display: inline-flex;
   gap: var(--space-xxs);
@@ -1275,13 +1396,6 @@ input[type='range'],
   display: inline-flex;
   width: 1.2em;
   justify-content: center;
-}
-
-.dropzone {
-  border: 1px dashed var(--border-hairline);
-  padding: var(--space-xl);
-  text-align: center;
-  color: var(--text-secondary);
 }
 
 .drag-overlay {
@@ -1478,7 +1592,7 @@ kbd {
     min-height: var(--control-h-sm);
     padding: 6px var(--space-lg);
   }
-  .bottom {
-    padding: var(--space-xs) var(--space-sm) 6px;
+  .bottom .status {
+    padding: var(--space-xs) var(--space-sm);
   }
 }

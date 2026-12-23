@@ -17,7 +17,7 @@ export interface RollNote {
  * Piano roll: expected notes as outlines, played notes as filled bars on top, so a take can be
  * compared with the reference. `cursor()` (seconds) draws a playhead.
  */
-export function PianoRoll({ expected = [], played = [], cursor, height = 220, follow = false, windowSec }: { expected?: RollNote[]; played?: RollNote[]; cursor?: () => number | null; height?: number; follow?: boolean; windowSec?: number }) {
+export function PianoRoll({ expected = [], played = [], cursor, height = 220 }: { expected?: RollNote[]; played?: RollNote[]; cursor?: () => number | null; height?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const dark = useDark();
   useEffect(() => {
@@ -41,10 +41,8 @@ export function PianoRoll({ expected = [], played = [], cursor, height = 220, fo
       const hi = Math.max(72, ...all.map((n) => n.midi)) + 2;
       const tEnd = Math.max(1, ...all.map((n) => n.start + n.duration));
       const cur = cursor?.() ?? null;
-      const span = windowSec ?? tEnd;
-      const tStart = follow && cur !== null ? Math.max(0, cur - span * 0.75) : 0;
       const left = 34;
-      const x = (t: number) => left + ((t - tStart) / span) * (w - left - 6);
+      const x = (t: number) => left + (t / tEnd) * (w - left - 6);
       const rowH = (h - 4) / (hi - lo + 1);
       const y = (m: number) => 2 + (hi - m) * rowH;
       ctx.fillStyle = col.bg;
@@ -62,7 +60,7 @@ export function PianoRoll({ expected = [], played = [], cursor, height = 220, fo
           ctx.fillRect(left, y(m) + rowH, w - left, 1);
         }
       }
-      for (let s = Math.ceil(tStart); s < tStart + span; s++) {
+      for (let s = 0; s < tEnd; s++) {
         ctx.fillStyle = col.grid;
         ctx.fillRect(x(s), 0, 1, h);
       }
@@ -84,6 +82,6 @@ export function PianoRoll({ expected = [], played = [], cursor, height = 220, fo
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [expected, played, cursor, dark, follow, windowSec]);
+  }, [expected, played, cursor, dark]);
   return <canvas ref={ref} style={{ width: '100%', height, display: 'block', border: '1px solid var(--line)' }} role="img" aria-label="Piano roll" />;
 }

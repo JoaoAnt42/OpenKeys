@@ -156,6 +156,14 @@ describe('format detection, validation and range', () => {
     expect(up.notes[0].midi).toBe(s.notes[0].midi + 2);
   });
 
+  it('rates how far each hand moves, not how far apart the hands are', () => {
+    const abc = (bass: string) => parseAbc(`X:1\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nV:1\nC D E F|G4|]\nV:2 clef=bass\n${bass}|]\n`);
+    const near = estimateDifficulty(abc('C, D, E, F,|G,4'));
+    const far = estimateDifficulty(abc('C,, D,, E,, F,,|G,,4'));
+    expect(near.features.rangeSpan).toBe(7);
+    expect(far.level).toBe(near.level);
+  });
+
   it('estimates difficulty and summarises', () => {
     const easy = parseAbc('X:1\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nC D E F|G4|]\n');
     const hard = parseAbc(
