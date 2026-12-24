@@ -51,4 +51,22 @@ describe('lost sound', () => {
     }
     expect(extra / takes).toBeLessThanOrEqual(0.05);
   }, 120_000);
+
+  it('does not play a ringing note again when the browser catches up by skipping sound', () => {
+    let extra = 0;
+    let takes = 0;
+    for (let at = 0.67; at < 3; at += 0.17) {
+      // 20 ms of silence first; 0.3 s later 20 ms are missing.
+      const i = Math.floor((at * SR) / 480) * 480;
+      const x = new Float32Array(melody.length);
+      x.set(melody.subarray(0, i));
+      x.set(melody.subarray(i, i + 0.3 * SR), i + 960);
+      x.set(melody.subarray(i + 0.3 * SR + 960), i + 0.3 * SR + 960);
+      const heard = transcribe(x).events.filter((e) => e.kind === 'noteOn').map((e) => e.midi);
+      for (const k of KEYS) expect(heard).toContain(k);
+      extra += heard.length - KEYS.length;
+      takes++;
+    }
+    expect(extra / takes).toBeLessThanOrEqual(0.1);
+  }, 120_000);
 });

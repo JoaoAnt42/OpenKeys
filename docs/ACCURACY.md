@@ -12,7 +12,7 @@ Metrics follow the standard transcription convention: a detection matches if the
 | --- | --- | --- | --- |
 | MIDI note accuracy | 100% | 100.0% | met |
 | Mic, single notes, line-in | F1 ≥ 0.98 | F1 1.000 | met |
-| Mic, single notes, laptop mic, quiet room | F1 ≥ 0.95; onset median ≤ 20 ms | F1 0.997; onset median 5.8 ms (simulated, harsh) | met |
+| Mic, single notes, laptop mic, quiet room | F1 ≥ 0.95; onset median ≤ 20 ms | F1 0.995; onset median 5.8 ms (simulated, harsh) | met |
 | Mic, chords ≤ 4 notes in practice, laptop mic | F1 ≥ 0.90 | F1 0.988 (pooled, simulated) | met |
 | Mic false-wrong rate | ≤ 2% | 0.2% (all chord takes pooled) | met |
 | Key press to feedback | ≤ 20 ms MIDI; ≤ 60 ms mic | MIDI: event-driven (no buffering). Mic: ≈ 90 ms after the key is struck, ≈ 170 ms for notes that need a second look. Timing is judged from the attack itself, so the delay doesn't affect the score | not yet |
@@ -26,7 +26,7 @@ Test set: every key C2–C7 slowly; fast repeated notes (8 per second) in six re
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Synthetic piano model | 189 | 1.000 | 0.995 | **0.997** | 0.0% | 6.2 / 14.4 ms | 0.0% |
 | Salamander, line-in | 189 | 1.000 | 1.000 | **1.000** | 0.0% | 7.1 / 14.4 ms | 0.0% |
-| Salamander, laptop mic (simulated) | 189 | 1.000 | 0.995 | **0.997** | 0.0% | 5.8 / 25.3 ms | 0.0% |
+| Salamander, laptop mic (simulated) | 189 | 1.000 | 0.989 | **0.995** | 0.0% | 5.8 / 17.8 ms | 0.0% |
 
 ## Practice detection (chords and two hands, play-along judging)
 

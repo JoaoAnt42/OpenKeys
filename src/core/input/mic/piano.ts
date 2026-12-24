@@ -101,12 +101,13 @@ const NEEDED_HIDDEN: [semitones: number, p: number][] = [[12, 0.003], [19, 0.004
 /** Needed for the rest of an expected chord, once one of its keys was heard. */
 const NEEDED_CHORD = 0.03;
 /**
- * Right after lost sound (s), a ringing key seems struck again. It comes back as loud as it was, while a real
- * strike makes at least two of its partials this much louder (dB).
+ * A strike makes at least two of a key's partials this much louder (dB). When a busy computer loses sound, ringing
+ * keys and their neighbours seem struck, but come back as loud as they were. Browsers fill some losses with silence
+ * and leave no trace of others, so for a while (s) after a silence more is asked.
  */
-const GAP = { near: 0.04, rise: 6 } as const;
-/** How long a key may have been ringing for that (s). */
-const RINGS = 4;
+const LOUDER = { always: 2, afterGap: 6, while: 3 } as const;
+/** A gap this close to a strike (s) is left out when its loudness is compared. */
+const GAP_NEAR = 0.04;
 /** The same key can't be struck again sooner than this (s). */
 const SAME_STRIKE = 0.085;
 /** Quietest unexpected note relative to the learner's recent notes (dB). */
@@ -256,7 +257,8 @@ export class PianoDetector {
       this.fast.push({ time: f.time, db: f.fast, level: f.levelDb });
       while (this.fast[0].time < f.time - 0.3) this.fast.shift();
     }
-    if (f.gapTime) this.gaps = [...this.gaps.filter((t) => t > f.time - 0.3), f.gapTime];
+    if (f.gapTime) this.gaps.push(f.gapTime);
+    while (this.gaps.length && this.gaps[0] < f.time - LOUDER.while) this.gaps.shift();
     const out = f.spectrum ? this.listen(f, f.spectrum) : [];
     out.push(...this.releases(f));
     return out;
@@ -402,7 +404,8 @@ export class PianoDetector {
     const time = this.attackTime(bins, f.time - LOOKS[n.look]);
     // Already reported at the first look.
     if (time - this.struck[k] < SAME_STRIKE || f.time - LOOKS[n.look] - this.struck[k] < SAME_STRIKE) return null;
-    if (time - this.struck[k] < RINGS && this.cameBack(n.heard, time)) return null;
+    // A key the score expects is trusted unless sound was lost: playing it again is the bigger nuisance.
+    if ((!n.expected || this.gaps.length) && !this.louder(n.heard, time)) return null;
     const judged = time - o.latency;
     const key = n.heard - o.shift;
     if (!n.expected) {
@@ -430,15 +433,14 @@ export class PianoDetector {
     return out;
   }
 
-  /** Does a key only seem struck because the sound came back after a gap, as loud as it was? */
-  private cameBack(heard: number, time: number): boolean {
-    const near = this.gaps.filter((t) => Math.abs(t - time) < GAP.near);
-    if (!near.length) return false;
-    const start = Math.min(near[0] - HOP, time);
-    const end = near[near.length - 1];
+  /** Did a key's partials get louder when it seemed to be struck? */
+  private louder(heard: number, time: number): boolean {
+    const near = this.gaps.filter((t) => Math.abs(t - time) < GAP_NEAR);
+    const start = Math.min(time, ...near.map((t) => t - HOP));
+    const end = Math.max(time, ...near);
     const before = this.fast.filter((x) => x.time <= start && x.time > start - 0.012);
     const after = this.fast.filter((x) => x.time > end + 0.021 && x.time < end + 0.06);
-    if (!before.length || !after.length) return false;
+    if (!before.length || !after.length) return true;
     const rises: number[] = [];
     for (let i = 1; i <= 10; i++) {
       const bin = Math.round(this.partial(heard, i) / this.hz);
@@ -446,7 +448,9 @@ export class PianoDetector {
       const loudest = (frames: { db: Float32Array }[]) => Math.max(...frames.map((x) => x.db[bin]));
       rises.push(loudest(after) - loudest(before));
     }
-    return (rises.sort((x, y) => y - x)[1] ?? Infinity) < GAP.rise;
+    rises.sort((x, y) => y - x);
+    // The top keys have only two or three partials in reach, and all but the first are faint.
+    return (rises[rises.length < 4 ? 0 : 1] ?? Infinity) >= (this.gaps.length ? LOUDER.afterGap : LOUDER.always);
   }
 
   /** Is a note loud enough to be the instrument, and not a piano in another room or on TV? */
