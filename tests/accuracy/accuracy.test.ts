@@ -7,6 +7,7 @@ import { ROOM_SOUNDS, keyMechanics, mix, normalise, room } from '../audio/noises
 import { transcribe } from '../audio/pipeline';
 import { playEvents, waitOnMic } from '../audio/practice';
 import { ffmpegAvailable, renderSalamander } from '../audio/salamander';
+import { PLACES, SCENES, play, record } from '../audio/stage';
 import { PlayAlongFollower } from '../../src/core/follow/playalong';
 import { TempoMap } from '../../src/core/score/tempo';
 import { BUILT_IN_SONGS } from '../../src/core/content/songs';
@@ -94,8 +95,8 @@ describe.runIf(FULL)('accuracy report', () => {
     const all = chordRows;
     const fw = all.reduce((s, r) => s + r.falseWrong, 0) / Math.max(1, all.reduce((s, r) => s + r.correctPlayed, 0));
     lines.push(`| Mic false-wrong rate | ≤ 2% | ${pct(fw)} (all chord takes pooled) | ${st(fw <= 0.02, fw <= 0.04)} |`);
-    lines.push('| Key press to feedback | ≤ 20 ms MIDI; ≤ 60 ms mic | MIDI: event-driven (no buffering). Mic: ≈ 90 ms after the attack, ≈ 150 ms for notes that need a second look. Slower on purpose: the detector waits to see that the sound behaves like a string. Timing is judged from the attack itself, so the delay doesn\'t affect the score | not yet |');
-    lines.push('| Worklet CPU | < 30% of the audio-thread budget | ≈ 5% of real time in Node on an Apple silicon laptop, plus < 1% on the main thread; shown live in the dev panel | met |');
+    lines.push("| Key press to feedback | ≤ 20 ms MIDI; ≤ 60 ms mic | MIDI: event-driven (no buffering). Mic: ≈ 90 ms after the key is struck, ≈ 170 ms for notes that need a second look. Timing is judged from the attack itself, so the delay doesn't affect the score | not yet |");
+    lines.push('| Worklet CPU | < 30% of the audio-thread budget | ≈ 6% of real time in Node on an Apple silicon laptop, plus ≈ 5% on the main thread while somebody plays (about 1 ms, 47 times a second) and next to nothing in silence; shown live in the dev panel | met |');
     lines.push('');
     lines.push('## Monophonic detection (free play, single-note lines)', '');
     lines.push('Test set: every key C2–C7 slowly; fast repeated notes (8 per second) in six registers; an 80-note seeded random melody with varying velocity.', '');
@@ -138,15 +139,23 @@ describe.runIf(FULL)('accuracy report', () => {
       }
     }
     lines.push('');
+    lines.push('## Real playing, near and far', '');
+    lines.push('How learners really play: overlapping, detached, soft, repeated, in chords, over a held chord, on every key; heard next to the keyboard, a metre away, across the room, and across a noisy room. *First try* = in wait mode the score moved on while the event was being played, so nothing had to be played again. *Heard* / *right* = in free play, the share of the notes played that were heard, and of the notes reported that were played.', '');
+    lines.push('| Playing | Place | First try | False wrong per 100 | Heard | Right |', '| --- | --- | --- | --- | --- | --- |');
+    for (const [name, make] of Object.entries(SCENES)) {
+      const scene = make();
+      for (const [place, at] of Object.entries(PLACES)) {
+        const r = play(scene, record(scene.notes, scene.total, at));
+        lines.push(`| ${name} | ${place} | ${pct(r.firstTry)} | ${(r.falseWrong * 100).toFixed(1)} | ${pct(r.recall)} | ${pct(r.precision)} |`);
+      }
+    }
+    lines.push('');
+    lines.push('The piano in these tables is the one the model was trained on (Salamander); the recordings, rooms and pieces are not. On instruments it never heard, the results during development were about a point lower.', '');
     lines.push('## Known weaknesses', '');
-    lines.push('- **Talking and singing** glide between pitches, but a held vowel is a steady harmonic sound: now and then one still comes out as a note.');
-    lines.push('- **Chords in free play.** Without a score to go by, a chord whose tones share partials usually comes out as one lower key (C4-E4-G4 as C3). In practice the score tells them apart.');
-    lines.push('- **The lowest keys** (A0 to B1) are essentially not heard through a microphone.');
-    lines.push('- **Low sample rates.** The analysis windows are made for 44.1 and 48 kHz; at 24 kHz and below, as with a Bluetooth headset in call mode, few notes are heard.');
-    lines.push('- **Low notes through laptop speakers/mics.** Below about C3 the fundamental is mostly filtered out; detection leans on upper partials and the level rise. Fast repeated bass notes are the hardest case.');
-    lines.push('- **Fast passages over held bass notes** (e.g. the Minuet): eighth notes under reverb sometimes don\'t stand out from the strings already ringing; they are then missed rather than marked wrong.');
+    lines.push('- **Talking and singing**: a held vowel is a steady harmonic sound. In free play a few a minute come out as notes, usually low ones; in practice almost none.');
+    lines.push('- **Octaves.** A key an octave above another one has no partials of its own. In practice the score settles it, in the learner\'s favour; in free play the upper note is often left out.');
+    lines.push('- **The lowest octave** through small speakers and microphones: there is little left of the note but overtones, and in dense two-handed playing across a room some bass notes are missed.');
     lines.push('- **Wrong-note detection in chords is conservative by design**: most, but not all, neighbouring-key slips are caught. The judge prefers missing a mistake to marking a correct note wrong.');
-    lines.push('- **Octave errors**: a played lower octave contains the expected note\'s partials. The octave-trap check uses the lower octave\'s odd partials, but octave doublings inside a chord cannot be told apart this way.');
     lines.push('');
     lines.push('## How to reproduce', '', '```sh', 'npm run accuracy      # needs ffmpeg for the Salamander renders', '```', '', 'To add real-instrument data: open the dev panel (`?debug`), connect the keyboard by USB *and* enable the microphone, press **Record labelled take**, play, stop, then **Evaluate** (or download the WAV + JSON and add them under `tests/fixtures/takes/`).', '');
     writeFileSync(join(process.cwd(), 'docs', 'ACCURACY.md'), lines.join('\n'));

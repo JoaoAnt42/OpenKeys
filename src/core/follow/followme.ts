@@ -197,7 +197,7 @@ export class FollowMeFollower implements Follower {
 
   expectedNear(now: number) {
     const cur = this.moments[this.index];
-    return cur ? cur.notes.filter((n) => !this.struck.has(n.midi)).map((n) => ({ id: n.id, midi: n.midi, time: now })) : [];
+    return cur ? cur.notes.filter((n) => !this.struck.has(n.midi)).map((n) => ({ id: n.id, midi: n.midi, time: now, beat: n.startBeat })) : [];
   }
 
   finish(): { results: NoteResult[]; extras: ExtraNote[] } {

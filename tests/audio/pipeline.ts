@@ -14,7 +14,7 @@ export function analyze(audio: Float32Array, cfg: Partial<AnalyzerConfig> = {}):
 /** Notes heard without a score (free play). */
 export function transcribe(audio: Float32Array, cfg: Partial<AnalyzerConfig> = {}, detector: Partial<PianoDetectorOptions> = {}): { events: NoteEvent[]; frames: AnalysisFrame[] } {
   const frames = analyze(audio, { spectrumEvery: 2, ...cfg });
-  const d = new PianoDetector(detector, cfg.sampleRate ?? SR);
+  const d = new PianoDetector(detector);
   const events: NoteEvent[] = [];
   for (const f of frames) events.push(...d.push(f));
   return { events, frames };

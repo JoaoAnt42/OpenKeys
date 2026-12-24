@@ -196,15 +196,13 @@ const SLIDERS: { key: keyof DetectorParams; label: string; min: number; max: num
   { key: 'onsetDelta', label: 'Onset delta', min: 0.02, max: 0.5, step: 0.01 },
   { key: 'onsetMultiplier', label: 'Onset multiplier', min: 1, max: 4, step: 0.1 },
   { key: 'onsetMedianFrames', label: 'Onset median frames', min: 8, max: 64, step: 1 },
-  { key: 'onsetMinSnrDb', label: 'Noise gate (dB above floor)', min: 4, max: 30, step: 1 },
+  { key: 'onsetMinSnrDb', label: 'Onset gate (dB above floor)', min: 4, max: 30, step: 1 },
+  { key: 'minSnrDb', label: 'Noise gate (dB above floor)', min: 0, max: 30, step: 1 },
   { key: 'onsetWeakRatio', label: 'Weak onset ratio', min: 0.2, max: 1, step: 0.05 },
   { key: 'onsetMinGap', label: 'Onset min gap (s)', min: 0.01, max: 0.1, step: 0.005 },
-  { key: 'partials', label: 'Template partials', min: 4, max: 16, step: 1 },
-  { key: 'inharmonicity', label: 'Inharmonicity B', min: 0, max: 0.002, step: 0.00005 },
-  { key: 'partialToleranceCents', label: 'Partial tolerance (cents)', min: 10, max: 80, step: 1 },
-  { key: 'presenceThreshold', label: 'Presence threshold', min: 0.1, max: 0.9, step: 0.01 },
+  { key: 'presenceThreshold', label: 'Evidence for an expected key', min: 0.1, max: 0.9, step: 0.01 },
   { key: 'confidenceThreshold', label: 'Confidence threshold (uncertain below)', min: 0.2, max: 0.9, step: 0.01 },
-  { key: 'wrongNoteThreshold', label: 'Wrong-note threshold', min: 0.2, max: 0.9, step: 0.01 },
+  { key: 'wrongNoteThreshold', label: 'Evidence for any other key', min: 0.2, max: 0.9, step: 0.01 },
 ];
 
 function DetectorTab() {

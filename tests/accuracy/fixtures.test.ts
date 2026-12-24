@@ -15,7 +15,8 @@ describe('fixture generation', () => {
     for (let i = 0; i < 4; i++) seq.push({ midi: 64, start: 3 + i * 0.15, dur: 0.1, velocity: 0.7 });
     const total = 4.6;
     const audio = (ffmpegAvailable() && renderSalamander(seq, total)) || synthPiano(seq, total);
-    save('mic-melody', audio);
+    // With the hiss of a microphone: exact silence means that the browser lost sound.
+    save('mic-melody', mix(audio, room(audio.length, -66, [])));
     expect(audio.length).toBeGreaterThan(0);
   });
 

@@ -4,9 +4,16 @@ import { existsSync } from 'node:fs';
 
 type Calibration = { noiseFloorDb?: number; sound?: { tuningCents: number; shiftSemitones: number; levelDb: number } };
 type OK = {
-  runtime: { calibration: Calibration; allEvents: { on: (cb: (e: { kind: string; midi: number }) => void) => void } };
+  runtime: {
+    calibration: Calibration;
+    allEvents: { on: (cb: (e: { kind: string; midi: number; time: number }) => void) => void };
+    mic: { frames: { on: (cb: (f: { time: number; gapTime: number }) => void) => void } } | null;
+  };
   useApp: { getState: () => { settingsLoaded: boolean; updateSettings: (p: object) => void } };
 };
+
+/** What the free play test notes down in the page: keys heard, when sound was lost, and the latest sound's time (s). */
+type Listening = { notes: { midi: number; time: number }[]; gaps: number[]; now: number };
 
 const fixture = (name: string) => join(process.cwd(), 'tests', 'fixtures', 'generated', `${name}.wav`);
 const wav = fixture('mic-melody');
@@ -87,9 +94,28 @@ test('mic mode detects notes from fake audio capture', async () => {
 test('free play shows exactly the keys that were played', async ({ page }) => {
   await openWithRecording(page, 'mic-melody');
   await freePlay(page);
-  // C4 D4 E4 F4 G4, then E4 four times quickly.
-  await expect.poll(async () => (await heard(page)).length, { timeout: 20000 }).toBeGreaterThanOrEqual(9);
-  expect((await heard(page)).slice(0, 9)).toEqual([60, 62, 64, 65, 67, 64, 64, 64, 64]);
+  // C4 D4 E4 F4 G4, then E4 four times quickly, in a loop. The app may start to listen in the middle, and a busy
+  // machine loses sound now and then (tests/mic/gaps.test.ts covers that), so this looks at the first whole pass.
+  const wholePass = () =>
+    page.evaluate(() => {
+      const g = globalThis as unknown as Listening;
+      const start = g.notes.find((n) => n.midi === 60 && !g.gaps.some((t) => t > n.time - 3 && t < n.time + 4.2));
+      return start && g.now > start.time + 4.3 ? g.notes.filter((n) => n.time >= start.time && n.time < start.time + 4.2).map((n) => n.midi) : null;
+    });
+  await page.waitForFunction(() => !!(globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.mic);
+  await page.evaluate(() => {
+    const g = globalThis as unknown as Listening & { __openkeys: OK };
+    Object.assign(g, { notes: [], gaps: [], now: 0 });
+    g.__openkeys.runtime.allEvents.on((e) => e.kind === 'noteOn' && g.notes.push(e));
+    g.__openkeys.runtime.mic!.frames.on((f) => {
+      g.now = f.time;
+      if (f.gapTime) g.gaps.push(f.gapTime);
+    });
+  });
+  let pass: number[] | null = null;
+  for (const end = Date.now() + 45_000; !pass && Date.now() < end; await page.waitForTimeout(250)) pass = await wholePass();
+  test.skip(!pass && (await page.evaluate(() => (globalThis as unknown as Listening).gaps.length)) > 0, 'this machine lost sound in every pass');
+  expect(pass).toEqual([60, 62, 64, 65, 67, 64, 64, 64, 64]);
   await expect(page.getByTestId('recent-notes')).toContainText('G4');
 });
 

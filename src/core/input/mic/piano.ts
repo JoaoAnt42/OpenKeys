@@ -1,33 +1,33 @@
 import type { NoteEvent } from '../../types';
 import { clamp, median } from '../../music';
-import type { AnalysisFrame } from './frames';
-import { LOG_BIN_COUNT, PEAK_COUNT, PEAK_FIELDS, freqToLogBin } from './spectrum';
+import { ANALYSIS_RATE } from './analyzer';
+import { FAST_BINS, type AnalysisFrame } from './frames';
+import { KeyModel, MODEL_HISTORY, MODEL_KEYS, MODEL_LOWEST, unpackModel, type ModelData } from './keymodel';
+import { KEY_MODEL } from './keymodel.weights';
+import { NoiseFloor, modelRow } from './rows';
+import { LOG_BIN_COUNT, LOG_BINS_PER_SEMITONE, PEAK_COUNT, PEAK_FIELDS, freqToLogBin } from './spectrum';
 
 export interface PianoDetectorOptions {
-  /** A4 reference after tuning calibration (Hz). */
+  /** Instrument tuning: frequency of A4 (from the sound check). */
   a4: number;
-  /** Semitones from the key pressed to the pitch heard (keyboard transpose and octave shift). */
+  /** Semitones added to the pitch heard to get the key pressed (transpose, octave shift). */
   shift: number;
-  /** Input latency (s) subtracted from timestamps. */
+  /** Seconds between a key press and its sound reaching the analyzer (subtracted from times). */
   latency: number;
-  /** Partials used in harmonic templates. */
-  partials: number;
-  /** Inharmonicity coefficient at middle C; scaled by register. */
-  inharmonicity: number;
-  /** How far a partial may sit from its template position (cents). */
-  partialToleranceCents: number;
-  /** Evidence an expected note needs to count as played (0-1). */
+  /** Evidence an expected key needs (0-1, 0.45 = normal; lower hears more, higher makes fewer mistakes). */
   presenceThreshold: number;
-  /** Evidence any other note needs to be reported (0-1). */
+  /** The same for keys nobody expects (0.5 = normal). */
   wrongNoteThreshold: number;
-  /** Softest level (dBFS) that can be the instrument, from calibration; null = learned while playing. */
+  /** Noise gate: level above the room (dB) a note needs (0 = off, the model copes with a noisy room). */
+  minSnrDb: number;
+  /** Quietest level (dBFS) of a note, from the sound check; null = learn it. */
   minNoteDb: number | null;
   /** Level above the floor (dB) mapped to velocity: [soft, loud] -> [0.3, 0.85]. */
   dynamics: { softSnrDb: number; loudSnrDb: number };
   /** Keys on the instrument. */
   range: { low: number; high: number };
-  /** Notes the score expects around a (latency-corrected) time. Null = free play. */
-  expected: ((time: number) => { midi: number }[]) | null;
+  /** Notes the score expects around a (latency-corrected) time, and their beat: same beat = same chord. Null = free play. */
+  expected: ((time: number) => { midi: number; beat?: number }[]) | null;
   /** True if the app's metronome clicks near this (latency-corrected) time. */
   clickNear?: (time: number) => boolean;
   /** Keys the app itself is sounding at this (latency-corrected) time. */
@@ -38,51 +38,21 @@ export const DEFAULT_PIANO_OPTIONS: PianoDetectorOptions = {
   a4: 440,
   shift: 0,
   latency: 0,
-  partials: 10,
-  inharmonicity: 0.0003,
-  partialToleranceCents: 35,
   presenceThreshold: 0.45,
   wrongNoteThreshold: 0.5,
+  minSnrDb: 0,
   minNoteDb: null,
   dynamics: { softSnrDb: 18, loudSnrDb: 45 },
   range: { low: 21, high: 108 },
   expected: null,
 };
 
-/** A spectral peak just after an onset, with what happened to it around the attack. */
-interface Peak {
-  f: number;
-  db: number;
-  /** 0-1 salience relative to the strongest peak. */
-  w: number;
-  /** 0-1: as narrow as a pure tone (a knock or hiss is broad). */
-  narrow: number;
-  /** 0-1: narrow and holding its pitch, as a struck string does. */
-  steady: number;
-  /** 0-1: louder than before the onset. */
-  fresh: number;
-}
-
-interface Found {
-  heard: number;
+/** What the detector made of one key, for the dev panel. */
+export interface PianoEvidence {
+  midi: number;
   presence: number;
   expected: boolean;
-}
-
-interface SpecFrame {
-  time: number;
-  /** Log-frequency spectrum (dB). */
-  log: Float32Array;
-  peaks: Float32Array;
-  /** Peaks of the long window. */
-  long: Float32Array;
-}
-
-interface Match {
-  k: number;
-  peak: Peak | null;
-  /** Deviation from the template (cents). */
-  dev: number;
+  reported: boolean;
 }
 
 interface Active {
@@ -96,91 +66,166 @@ interface Active {
   levels: { t: number; db: number }[];
 }
 
-export interface PianoEvidence {
-  midi: number;
-  presence: number;
+/** The model's first and second answer: about how long after the hammer each is given (s). */
+const LOOKS = [0.08, 0.16] as const;
+/** Probability needed at each look. */
+const NEEDED = {
+  /** Free play: every key counts the same. */
+  free: [0.9, 0.7],
+  /** Practice: a key the score expects now; more until a clear note was heard, so that a clap doesn't pass. */
+  expected: [0.1, 0.05],
+  expectedFirst: [0.3, 0.2],
+  /** Practice: any other key. Calling a right note wrong is the worst mistake, so only the second look counts. */
+  other: [2, 0.9],
+} as const;
+/** An octave, a twelfth... above or below another key struck with it: their partials coincide, so be surer. */
+const RELATED = new Set([-19, -12, 7, 12, 19, 24, 28, 31]);
+const NEEDED_RELATED = 0.98;
+/** Needed for an expected key when a key an octave or a twelfth below it is even clearer. */
+const NEEDED_ABOVE = 0.6;
+/**
+ * Where voices are most often mistaken for keys: their pitch in the bass, an "s" at the top. Until it
+ * is clear that somebody is playing, an unexpected key there must convince at both looks and hold its pitch.
+ */
+const VOICE_LIKE = (heard: number) => heard < 56 || heard >= 82;
+const STRICT = { looks: [0.3, 0.9], wander: 70 } as const;
+/** Somebody is playing: this many clear notes in this time (s). */
+const PLAYING = { notes: 3, within: 4 } as const;
+/** After a clear note, the learner is at the keyboard for this long (s). */
+const PRESENT = 10;
+/**
+ * An expected key this far above another expected one that was struck with it is hidden among its partials.
+ * Keys left out still score lower than these, mostly; when in doubt the learner is believed.
+ */
+const NEEDED_HIDDEN: [semitones: number, p: number][] = [[12, 0.003], [19, 0.004], [24, 0.01]];
+/** Needed for the rest of an expected chord, once one of its keys was heard. */
+const NEEDED_CHORD = 0.03;
+/**
+ * A strike makes at least two of a key's partials this much louder (dB). When a busy computer loses sound, ringing
+ * keys and their neighbours seem struck, but come back as loud as they were. Browsers fill some losses with silence
+ * and leave no trace of others, so for a while (s) after a silence more is asked.
+ */
+const LOUDER = { always: 2, afterGap: 6, while: 3 } as const;
+/** A gap this close to a strike (s) is left out when its loudness is compared. */
+const GAP_NEAR = 0.04;
+/** The same key can't be struck again sooner than this (s). */
+const SAME_STRIKE = 0.085;
+/** Quietest unexpected note relative to the learner's recent notes (dB). */
+const LEVEL_SPAN = 34;
+/** Expected notes may be this much quieter than the calibrated minimum (the learner moved away). */
+const EXPECTED_SLACK = 14;
+const INHARMONICITY = 0.0003;
+/** Learning the tuning: the range it is read in (Hz), partials needed, how well they must agree (0-1) and their height above the noise (dB). */
+const TUNING = { from: 200, to: 1200, enough: 60, agree: 0.6, clear: 25 } as const;
+/** The model runs on every n-th spectrum (n x 11 ms). */
+const STRIDE = 2;
+/** Seconds between short spectra. */
+const HOP = 256 / ANALYSIS_RATE;
+/** A strike raises at least this many bins by this much (half decibels). */
+const RISE = 8;
+const RISING_BINS = 3;
+
+/** A key the model says was struck. */
+interface Found {
+  heard: number;
+  p: number;
+  /** The score expects it, on this beat. */
   expected: boolean;
-  reported: boolean;
+  beat?: number;
+  look: number;
 }
 
-/** Seconds of sound after an attack needed for a decision: one analysis window past the hammer. */
-const DECIDE_AFTER = 0.088;
-/** Earlier look used to check that partials hold their pitch. */
-const EARLY_LOOK = 0.056;
-/** Second look: at a chord whose tones hide each other (the long window has filled up), or at a doubtful note. */
-const SECOND_LOOK = 0.15;
-/** Smallest jump (dB) of a partial that counts as a hammer while a chord rings. */
-const GHOST_JUMP = 18;
-/** Evidence that needs no second look, and the share of the partials that must hold in one. */
-const SURE = 0.9;
-const HOLD_SHARE = 0.5;
-/** Quietest playing level relative to the learner's recent notes (dB). */
-const LEVEL_SPAN = 26;
+let builtIn: ModelData | null = null;
+
+/** Moves a probability the way its slider was moved from its normal position. */
+function adjust(need: number, setting: number, normal: number): number {
+  if (setting === normal || need >= 1) return need;
+  const logit = (p: number) => Math.log(p / (1 - p));
+  return 1 / (1 + Math.exp(-(logit(need) + 2 * (logit(clamp(setting, 0.02, 0.98)) - logit(normal)))));
+}
+
+/** The strongest spectral peak within `reach` cents of a frequency. */
+function nearest(peaks: Float32Array, f: number, reach: number): { cents: number; db: number } | null {
+  let best: { cents: number; db: number } | null = null;
+  for (let i = 0; i < PEAK_COUNT; i++) {
+    const g = peaks[i * PEAK_FIELDS];
+    if (g <= 0) continue;
+    const cents = 1200 * Math.log2(g / f);
+    const db = peaks[i * PEAK_FIELDS + 1];
+    if (Math.abs(cents) < reach && (!best || db > best.db)) best = { cents, db };
+  }
+  return best;
+}
 
 /**
- * Hears piano keys in microphone audio. Every possible attack is checked ~90 ms later against
- * what only a struck, tuned string does: narrow partials that hold their pitch, sit on the tuned
- * harmonic series of a key, and appeared at the attack. Speech glides, knocks and clicks have no
- * narrow partials, and a clack while a note rings leaves its partials unchanged, so none of them
- * become notes.
- *
- * With `expected` set (practice), expected keys need less evidence, chord tones that share
- * partials are told apart by the partials they don't share, and other keys need more evidence.
- * Without it, a chord whose tones share partials often comes out as one lower key.
+ * Hears piano keys in microphone audio. A small neural network (`keymodel.ts`) looks at every
+ * spectrum frame and gives, for each of the 88 keys, the probability that it was just struck: no
+ * separate attack detection comes first, so a note that slides in under a ringing one is not lost.
+ * This class decides what counts: keys the score expects need little evidence, others a lot.
  */
 export class PianoDetector {
   opts: PianoDetectorOptions;
   /** Latest decisions, for the dev panel. */
   debug: PianoEvidence[] = [];
-  /** Level above the floor (dB) of the last reported onset: raw input for dynamics calibration. */
+  /** Level above the floor (dB) of the last reported note: raw input for dynamics calibration. */
   lastOnsetSnrDb = 0;
-  private spec: SpecFrame[] = [];
-  private fast: { time: number; db: Float32Array; level: number }[] = [];
-  /** Attacks not yet decided. */
-  private onsets: number[] = [];
-  /** Notes that might be a voice, waiting to see whether they hold their pitch. */
-  private doubtful: { found: Found[]; peaks: Peak[]; time: number; next: number }[] = [];
-  /** Chord attack waiting for its second look. */
-  private again: { time: number; expected: number[]; done: number[] } | null = null;
-  private active: Active[] = [];
-  private struck: { heard: number; time: number }[] = [];
   /** Clear notes in a row dropped for being far below the calibrated playing level. */
   tooQuiet = 0;
-  /** Clear notes in a row below the learned playing level, and when the last one was. */
+  private readonly model: KeyModel;
+  /** Recent spectra with the noise floor at the time, and what the model sees of them. */
+  private levels: { db: Float32Array; floor: Float32Array }[] = [];
+  private rows: Float32Array[] = [];
+  private frame = 0;
+  private fast: { time: number; db: Float32Array; level: number }[] = [];
+  /** When each key was last struck, and the height of the evidence it was judged on (0 = ready for the next strike). */
+  private readonly struck = new Float64Array(MODEL_KEYS).fill(-Infinity);
+  private readonly up = [new Float32Array(MODEL_KEYS), new Float32Array(MODEL_KEYS)];
+  /** When each key was last struck as the score expected it, and for which beat: it has left the score's list by then. */
+  private readonly credited = Array.from({ length: MODEL_KEYS }, (): { time: number; beat?: number } => ({ time: -Infinity }));
+  private active: Active[] = [];
+  /** Highest first answer for each key lately, and when. */
+  private readonly first = Array.from({ length: MODEL_KEYS }, () => ({ p: 0, time: -Infinity }));
+  /** Spectral peaks of the last fifth of a second. */
+  private peaks: { time: number; peaks: Float32Array }[] = [];
+  /** When clear notes were heard lately, and the last one. */
+  private clear: number[] = [];
+  private lastClear = -Infinity;
+  /** When sound was lost lately. */
+  private gaps: number[] = [];
+  /** Clear notes in a row below the learned playing level. */
   private belowLearned = 0;
-  private lastBelow = -Infinity;
-  /** Levels of recent confident notes (dBFS). */
+  /** Levels of recent notes (dBFS). */
   private noteLevels: number[] = [];
-  /** Tuning offset (cents, on top of `a4`) learned from the notes heard, and the recent readings. */
+  /** Tuning offset (cents, on top of `a4`) learned from the sound. */
   private tuneCents = 0;
-  private offTune: number[] = [];
-  /** Recent attacks with a pitch that were no key: talking, singing, other instruments. */
-  private voices: number[] = [];
-  private floor = new Float32Array(LOG_BIN_COUNT).fill(-100);
-  private blockMin = new Float32Array(LOG_BIN_COUNT);
-  private blockMins: Float32Array[] = [];
-  private blockCount = 0;
-  private hz = 0;
+  /** Where strong partials lie between two keys, as a running sum of unit vectors (100 cents = one turn). */
+  private offTune = { x: 0, y: 0, weight: 0 };
+  private readonly floor = new NoiseFloor();
+  private readonly hz: number;
 
-  constructor(opts: Partial<PianoDetectorOptions> = {}, readonly sampleRate = 48000) {
+  constructor(opts: Partial<PianoDetectorOptions> = {}, model?: ModelData) {
     this.opts = { ...DEFAULT_PIANO_OPTIONS, ...opts };
-    this.hz = sampleRate / 1024;
+    this.hz = ANALYSIS_RATE / 1024;
+    this.model = new KeyModel(model ?? (builtIn ??= unpackModel(KEY_MODEL)));
   }
 
   reset(): void {
-    this.spec = [];
+    this.levels = [];
+    this.rows = [];
     this.fast = [];
-    this.onsets = [];
-    this.again = null;
-    this.doubtful = [];
+    this.struck.fill(-Infinity);
+    this.credited.forEach((c) => (c.time = -Infinity));
+    this.up.forEach((u) => u.fill(0));
     this.active = [];
-    this.struck = [];
+    this.first.forEach((x) => (x.time = -Infinity));
+    this.peaks = [];
+    this.clear = [];
+    this.lastClear = -Infinity;
+    this.gaps = [];
     this.noteLevels = [];
     this.belowLearned = 0;
     this.tooQuiet = 0;
-    this.lastBelow = -Infinity;
-    this.voices = [];
-    this.offTune = [];
+    this.offTune = { x: 0, y: 0, weight: 0 };
     this.tuneCents = 0;
   }
 
@@ -197,7 +242,8 @@ export class PianoDetector {
     // What was learned is relative to the old tuning: keeping it would correct the tuning twice.
     if (this.opts.a4 !== a4 || this.opts.shift !== shift) {
       this.tuneCents = 0;
-      this.offTune = [];
+      this.offTune = { x: 0, y: 0, weight: 0 };
+      this.rows = this.levels.map((x) => this.rowOf(x));
     }
   }
 
@@ -206,454 +252,347 @@ export class PianoDetector {
     return clamp(0.3 + ((snrDb - softSnrDb) / Math.max(1, loudSnrDb - softSnrDb)) * 0.55, 0.05, 1);
   }
 
-  /** Quietest level (dBFS) learned from the notes played lately. */
-  private get learnedGateDb(): number {
-    return this.noteLevels.length >= 4 ? [...this.noteLevels].sort((a, b) => a - b)[this.noteLevels.length >> 1] - LEVEL_SPAN : -Infinity;
-  }
-
-  /** Is a note loud enough to be the instrument? */
-  private loudEnough(level: number, presence: number, time: number): boolean {
-    const attack = presence >= 0.7 && time - this.lastBelow > 0.07;
-    if (level < (this.opts.minNoteDb ?? -Infinity)) {
-      if (attack) {
-        this.tooQuiet++;
-        this.lastBelow = time;
-      }
-      return false;
-    }
-    if (level < this.learnedGateDb) {
-      if (attack) {
-        this.belowLearned++;
-        this.lastBelow = time;
-      }
-      // Several clear notes and none at the old level: the keyboard was turned down. Learn again.
-      if (this.belowLearned < 3) return false;
-      this.noteLevels = [];
-    }
-    return true;
-  }
-
   push(f: AnalysisFrame): NoteEvent[] {
-    const out: NoteEvent[] = [];
     if (f.fast) {
       this.fast.push({ time: f.time, db: f.fast, level: f.levelDb });
-      while (this.fast.length && this.fast[0].time < f.time - 0.3) this.fast.shift();
+      while (this.fast[0].time < f.time - 0.3) this.fast.shift();
     }
-    if (f.spectrum && f.peaks) {
-      // The spectrum may be a view into a batch buffer: keep a copy.
-      this.spec.push({ time: f.time, log: f.spectrum.slice(), peaks: f.peaks.slice(), long: (f.longPeaks ?? f.peaks).slice() });
-      while (this.spec.length && this.spec[0].time < f.time - 0.4) this.spec.shift();
-      this.updateFloor(f.spectrum);
-    }
-    if (f.onset) this.onsets.push(f.onsetTime);
-    if (this.again !== null && (f.time >= this.again.time + SECOND_LOOK || (this.onsets.length && f.time >= this.onsets[0] + 0.02))) {
-      const chord = this.again;
-      this.again = null;
-      out.push(...this.decide(chord.time, this.onsets[0] ?? Infinity, f, chord));
-    }
-    while (this.onsets.length && f.time >= this.onsets[0] + DECIDE_AFTER) {
-      const T = this.onsets.shift()!;
-      out.push(...this.decide(T, this.onsets[0] ?? Infinity, f));
-    }
-    while (this.doubtful.length && f.time >= this.doubtful[0].time + SECOND_LOOK) {
-      const d = this.doubtful.shift()!;
-      const app = new Set((this.opts.appSounding?.(d.time - this.opts.latency) ?? []).map((m) => m + this.opts.shift));
-      out.push(...this.report(d.found.filter((n) => this.holds(n.heard, d.peaks)), d.peaks, d.time, d.next, f, app, true));
-    }
+    if (f.gapTime) this.gaps.push(f.gapTime);
+    while (this.gaps.length && this.gaps[0] < f.time - LOUDER.while) this.gaps.shift();
+    const out = f.spectrum ? this.listen(f, f.spectrum) : [];
     out.push(...this.releases(f));
     return out;
   }
 
-  /**
-   * Do a key's partials still sound at the pitch they had just after the attack? A voice slides on
-   * to a neighbouring pitch; a string stays, or simply stops when a short note is released.
-   */
-  private holds(heard: number, then: Peak[]): boolean {
-    const now = this.spec[this.spec.length - 1];
-    if (!now) return false;
-    let same = 0;
-    let moved = 0;
-    for (const m of this.match(heard, then, 8)) {
-      if (!m.peak || m.peak.steady < 0.3) continue;
-      const w = m.peak.w * m.peak.w;
-      const tol = Math.max(8, 1200 * Math.log2(1 + 1.6 / m.peak.f));
-      let near = Infinity;
-      for (let j = 0; j < PEAK_COUNT; j++) {
-        const g = now.peaks[j * PEAK_FIELDS];
-        if (g > 0 && now.peaks[j * PEAK_FIELDS + 1] > m.peak.db - 18) near = Math.min(near, Math.abs(1200 * Math.log2(g / m.peak.f)));
-      }
-      if (near < tol) same += w;
-      else if (near < 150) moved += w;
-    }
-    return same > 0 && same >= (same + moved) * HOLD_SHARE;
-  }
-
   // ---- decision ------------------------------------------------------------------------------
 
-  private decide(T: number, nextOnset: number, f: AnalysisFrame, second: PianoDetector['again'] = null): NoteEvent[] {
+  private listen(f: AnalysisFrame, spectrum: Float32Array): NoteEvent[] {
     const o = this.opts;
-    const peaks = this.peaksAt(T, second ? f.time : null);
-    if (!peaks.length) return [];
-    const judged = T - o.latency;
-    const app = new Set((o.appSounding?.(judged) ?? []).map((m) => m + o.shift));
-    const expected = second ? second.expected : o.expected ? Array.from(new Set(o.expected(judged).map((n) => n.midi + o.shift))) : [];
+    this.floor.update(spectrum);
+    this.levels.push({ db: spectrum, floor: this.floor.levels.slice() });
+    if (this.levels.length > MODEL_HISTORY) this.levels.shift();
+    this.rows.push(this.rowOf(this.levels[this.levels.length - 1]));
+    if (this.rows.length > MODEL_HISTORY) this.rows.shift();
+    if (f.peaks) this.peaks.push({ time: f.time, peaks: f.peaks });
+    while (this.peaks.length && this.peaks[0].time < f.time - 0.14) this.peaks.shift();
+    // Every second frame is enough (a strike shows for several), and nothing new means nothing to ask.
+    if (++this.frame % STRIDE || !this.rising()) return [];
+    if (f.peaks) this.learnTuning(f.peaks);
+    const p = this.model.run((back) => this.rows[Math.max(0, this.rows.length - 1 - back)]);
+    const now = f.time - LOOKS[0] - o.latency;
+    const expected = o.expected ? this.due(o.expected(now)) : null;
+    this.clear = this.clear.filter((t) => t > f.time - PLAYING.within);
+    const playing = this.clear.length >= PLAYING.notes;
+    const present = f.time - this.lastClear < PRESENT;
     const found: Found[] = [];
-    this.debug = [];
-
-    // What it sounds like without looking at the score.
-    const free = this.explain(peaks, [], o.wrongNoteThreshold);
-    this.voices = this.voices.filter((t) => T - t < 2);
-    const pitched = peaks.filter((p) => p.narrow > 0.7 && p.fresh > 0.5 && p.w > 0.5).length >= 2;
-    const accepted: number[] = [];
-    // How much of the sound the expected keys account for, together and compared with other keys.
-    const fit = this.fitOf(expected, peaks);
-    const scored = expected.map((h) => {
-      const presence = this.presenceOf(h, peaks, expected.filter((x) => x !== h)) * fit.quality;
-      // A lower key contains this note's partials: if a key an octave or a twelfth below explains
-      // clearly more than the expected keys do, the learner played that one.
-      const trap = free.some((g) => !expected.includes(g.heard) && [12, 19, 24, 28, 31].includes(h - g.heard) && this.fitOf([g.heard], peaks).share > fit.share + 0.2);
-      return { h, presence: trap ? presence * 0.3 : presence };
-    });
-    const clear = scored.filter((x) => x.presence >= o.presenceThreshold || second?.done.includes(x.h)).length;
-    for (const { h, presence } of scored) {
-      if (second?.done.includes(h)) {
-        accepted.push(h);
-        continue;
-      }
-      // Notes of a chord hide each other: once most of it is clearly there, the rest needs less.
-      const others = clear - (presence >= o.presenceThreshold ? 1 : 0);
-      const need = others > 0 && others >= (expected.length - 1) / 2 ? o.presenceThreshold * 0.65 : o.presenceThreshold;
-      if (presence >= need) accepted.push(h);
-      if (presence >= need * 0.6) found.push({ heard: h, presence: presence >= need ? 0.6 + 0.4 * clamp((presence - need) / 0.4, 0, 1) : Math.min(0.5, presence), expected: true });
-      else this.debug.push({ midi: h - o.shift, presence, expected: true, reported: false });
-    }
-    // A pitched attack that is no key, expected or not: somebody talking or singing.
-    if (!second && !free.length && !accepted.length && pitched && fit.quality < 0.6) this.voices.push(T);
-    // Tones of a close chord blur in the first look: judge the rest once the long window is full.
-    if (!second && expected.length > 1 && accepted.length < expected.length && fit.share > 0.35) {
-      this.again = { time: T, expected, done: accepted };
-      for (let i = found.length - 1; i >= 0; i--) if (!accepted.includes(found[i].heard)) found.splice(i, 1);
-      return this.report(found, peaks, T, nextOnset, f, app);
-    }
-    // Everything the accepted notes do not explain.
-    const rest = accepted.length ? this.explain(peaks, accepted, Math.min(0.95, o.wrongNoteThreshold + 0.1)) : free;
-    for (const g of rest) {
-      if (expected.includes(g.heard) || app.has(g.heard)) continue;
-      // The metronome's blip is a short high tone: near one, a lone top-octave key is not believed.
-      if (g.heard >= 80 && o.clickNear?.(judged)) continue;
-      // While someone talks, only unmistakable keys count.
-      if (this.voices.length >= 2 && g.presence < Math.min(0.97, 0.7 + 0.09 * this.voices.length)) continue;
-      found.push({ heard: g.heard, presence: g.presence, expected: false });
-    }
-    return this.report(found, peaks, T, nextOnset, f, app);
-  }
-
-  private report(found: Found[], peaks: Peak[], T: number, nextOnset: number, f: AnalysisFrame, app: Set<number>, held = false): NoteEvent[] {
-    const o = this.opts;
-    const out: NoteEvent[] = [];
-    if (!held && f.time < T + SECOND_LOOK) {
-      const doubt = found.filter((n) => (n.expected ? this.voices.length >= 2 : this.voices.length > 0 || n.presence < SURE));
-      if (doubt.length) {
-        this.doubtful.push({ found: doubt, peaks, time: T, next: nextOnset });
-        found = found.filter((n) => !doubt.includes(n));
-      }
-    }
-    for (const n of found) {
-      const bins = this.trackBins(n.heard, peaks);
-      const attack = this.attackTime(bins, T);
-      // The energy arrives with a later onset (a click just before the note): decide it there.
-      if (attack - T > 0.045 && nextOnset < T + DECIDE_AFTER) continue;
-      const time = attack - T > 0.03 ? attack : T;
-      if (this.struck.some((s) => s.heard === n.heard && time - s.time < 0.07)) continue;
-      const window = this.fast.filter((x) => x.time >= time && x.time <= time + 0.06);
-      const level = Math.max(...window.map((x) => x.level), f.levelDb);
-      if (!this.loudEnough(level, n.presence, time)) continue;
-      // The app's own playback is not the learner; a key the score expects gets the benefit of the doubt.
-      if (!n.expected && app.has(n.heard)) continue;
-      // Ringing strings beat against each other, so partials swell without a new strike. A hammer
-      // makes them jump.
-      const was = this.active.findIndex((a) => a.heard === n.heard);
-      const recent = this.struck.filter((x) => time - x.time > 0.07 && time - x.time < 1);
-      const chord = recent.some((x) => recent.some((y) => y.heard !== x.heard && Math.abs(y.time - x.time) < 0.05));
-      const jump = chord ? (n.expected ? GHOST_JUMP - 8 : GHOST_JUMP) : was >= 0 ? (n.heard >= 79 ? 10 : 7) : 0;
-      if (jump && this.jump(bins, time) < jump) continue;
-      const snr = level - f.floorDb;
-      const key = n.heard - o.shift;
-      this.lastOnsetSnrDb = snr;
-      if (n.presence >= 0.7) {
-        this.belowLearned = 0;
-        this.tooQuiet = 0;
-        this.noteLevels.push(level);
-        if (this.noteLevels.length > 12) this.noteLevels.shift();
-      }
-      if (was >= 0) out.push(this.noteOff(this.active.splice(was, 1)[0], time, false));
-      const dev = this.deviation(n.heard, peaks);
-      out.push({ kind: 'noteOn', midi: key, time: time - o.latency, velocity: this.velocityFor(snr), confidence: Math.round(n.presence * 1000) / 1000, source: 'mic', cents: Math.round(dev) });
-      this.struck.push({ heard: n.heard, time });
-      if (this.struck.length > 24) this.struck.shift();
-      this.active.push({ heard: n.heard, cents: Math.round(dev), confidence: n.presence, onTime: time, peakDb: this.levelOf(bins), bins, levels: [] });
-      this.debug.push({ midi: key, presence: n.presence, expected: n.expected, reported: true });
-    }
-    return out;
-  }
-
-  /** Peaks after the onset at `T`, each compared with the moments before and just after it. */
-  private peaksAt(T: number, long: number | null = null): Peak[] {
-    const read = (s: SpecFrame) => (long === null ? s.peaks : s.long);
-    const after = this.nearest(long ?? T + DECIDE_AFTER);
-    const early = this.nearest(long !== null ? long - 0.03 : T + EARLY_LOOK);
-    let before: SpecFrame | null = null;
-    for (const s of this.spec) if (s.time <= T - 0.002) before = s;
-    if (!after || !early || after === early) return [];
-    const ap = read(after);
-    const ep = read(early);
-    const bp = before ? read(before) : null;
-    const pre = this.fast.filter((x) => x.time > T - 0.028 && x.time <= T + 0.004);
-    const post = this.fast.filter((x) => x.time >= T + 0.032 && x.time <= T + 0.064);
-    let max = -200;
-    for (let i = 0; i < PEAK_COUNT; i++) if (ap[i * PEAK_FIELDS] > 0) max = Math.max(max, ap[i * PEAK_FIELDS + 1]);
-    const out: Peak[] = [];
-    for (let i = 0; i < PEAK_COUNT; i++) {
-      const freq = ap[i * PEAK_FIELDS];
-      const db = ap[i * PEAK_FIELDS + 1];
-      const prom = ap[i * PEAK_FIELDS + 2];
-      if (freq <= 0 || db < max - 45) continue;
-      const b = Math.round(freqToLogBin(freq));
-      if (b < 2 || b >= LOG_BIN_COUNT - 2 || db < this.floor[b] + 8) continue;
-      let drift = 100;
-      for (let j = 0; j < PEAK_COUNT; j++) {
-        const g = ep[j * PEAK_FIELDS];
-        if (g > 0) drift = Math.min(drift, Math.abs(1200 * Math.log2(freq / g)));
-      }
-      // One FFT bin is many cents in the bass: allow for the estimate's own scatter there.
-      const tol = Math.max(7, 1200 * Math.log2(1 + 2.2 / freq));
-      const narrow = clamp((prom - 11) / 9, 0, 1);
-      const steady = narrow * clamp((3 * tol - drift) / (2 * tol), 0, 1);
-      let was = this.floor[b];
-      // Compared with a peak at the same pitch: below middle C a semitone is about one FFT bin, so
-      // the raw spectrum would mistake the previous neighbouring key for this one.
-      if (bp)
-        for (let j = 0; j < PEAK_COUNT; j++) {
-          const g = bp[j * PEAK_FIELDS];
-          if (g > 0 && Math.abs(1200 * Math.log2(freq / g)) < 40) was = Math.max(was, bp[j * PEAK_FIELDS + 1]);
+    for (let k = 0; k < MODEL_KEYS; k++) {
+      const heard = k + MODEL_LOWEST;
+      const wanted = expected?.has(heard) ?? false;
+      const strict = !wanted && !playing && VOICE_LIKE(heard);
+      const first = this.first[k];
+      if (p[k * 2] >= first.p || f.time - first.time > 0.15) Object.assign(first, { p: p[k * 2], time: f.time });
+      for (let look = 0; look < LOOKS.length; look++) {
+        const q = p[k * 2 + look];
+        const base = (expected ? (wanted ? NEEDED[present ? 'expected' : 'expectedFirst'] : NEEDED.other) : NEEDED.free)[look];
+        let need = wanted ? adjust(base, o.presenceThreshold, DEFAULT_PIANO_OPTIONS.presenceThreshold) : adjust(base, o.wrongNoteThreshold, DEFAULT_PIANO_OPTIONS.wrongNoteThreshold);
+        if (strict) need = look ? Math.max(need, STRICT.looks[1]) : 2;
+        if (wanted) {
+          const chord = this.chordOf(expected!, expected!.get(heard), f.time);
+          if (this.playedLower(k, look, p, chord.keys)) need = Math.max(need, NEEDED_ABOVE);
+          else need = Math.min(need, chord.begun ? NEEDED_CHORD : 1, this.hidden(k, p, chord.keys, f.time));
         }
-      let fastRise = 0;
-      const fb = Math.round(freq / this.hz);
-      if (pre.length && post.length && fb < pre[0].db.length) {
-        const lowest = Math.min(...pre.map((x) => x.db[fb]));
-        fastRise = post.reduce((s, x) => s + x.db[fb], 0) / post.length - lowest;
+        const up = this.up[look];
+        // Evidence that has fallen to half its height is over: the next rise is a new strike.
+        if (q < need * 0.6 || q < up[k] * 0.5) up[k] = 0;
+        if (q < need) continue;
+        if (up[k]) {
+          up[k] = Math.max(up[k], q);
+          continue;
+        }
+        if (!wanted && (heard - o.shift < o.range.low || heard - o.shift > o.range.high)) continue;
+        if (f.time - LOOKS[look] - this.struck[k] >= SAME_STRIKE && !wanted && q < NEEDED_RELATED && this.related(k, p, q, f.time)) continue;
+        if (strict && (first.p < STRICT.looks[0] || this.wander(heard) > STRICT.wander)) continue;
+        up[k] = q;
+        found.push({ heard, p: q, expected: wanted, beat: expected?.get(heard), look });
       }
-      const rise = Math.max(db - was, freq > 180 ? fastRise : 0);
-      out.push({ f: freq, db, w: clamp((db - (max - 45)) / 45, 0, 1), narrow, steady, fresh: clamp((rise - 1.5) / 3.5, 0, 1) });
+    }
+    // Keys the score expects come first: the rest of a chord is judged once they are counted.
+    found.sort((a, b) => Number(b.expected) - Number(a.expected) || b.p - a.p);
+    const out: NoteEvent[] = [];
+    for (const n of found) {
+      const e = this.report(n, f);
+      if (e) out.push(...e);
     }
     return out;
   }
 
-  private partial(heard: number, k: number): number {
-    const B = this.opts.inharmonicity * Math.pow(2, (heard - 60) / 12);
-    return this.opts.a4 * Math.pow(2, (heard - 69) / 12 + this.tuneCents / 1200) * k * Math.sqrt(1 + B * k * k);
-  }
-
-  /** Is this peak one of the key's partials (any of them)? */
-  private explains(heard: number, p: Peak): boolean {
-    const k = Math.max(1, Math.round(p.f / this.partial(heard, 1)));
-    for (let j = Math.max(1, k - 2); j <= k; j++) {
-      const f = this.partial(heard, j);
-      if (Math.abs(1200 * Math.log2(p.f / f)) < 50 || Math.abs(p.f - f) < 6) return true;
+  /** Did any partial get louder lately? Skips the model in silence and while notes only ring. */
+  private rising(): boolean {
+    const n = this.rows.length;
+    let count = 0;
+    for (let b = 0; b < LOG_BIN_COUNT; b++) {
+      let low = Infinity;
+      for (let i = 0; i < n; i++) {
+        const v = this.rows[i][b];
+        if (v < low) low = v;
+        else if (v - low > RISE) {
+          if (++count >= RISING_BINS) return true;
+          break;
+        }
+      }
     }
     return false;
   }
 
-  /** Partials that matter for a key: many in the bass, few in the treble (the rest are too faint). */
-  private partialCount(heard: number): number {
-    const n = heard >= 84 ? 2 : heard >= 76 ? 3 : heard >= 67 ? 4 : heard >= 55 ? 6 : 8;
-    return Math.min(n, this.opts.partials);
-  }
-
-  private match(heard: number, peaks: Peak[], count: number): Match[] {
-    const out: Match[] = [];
-    for (let k = 1; k <= count; k++) {
-      const f = this.partial(heard, k);
-      if (f > 5000) break;
-      const tol = Math.max(this.opts.partialToleranceCents + 1.5 * (k - 1), 1200 * Math.log2(1 + 4 / f));
-      let peak: Peak | null = null;
-      let dev = 0;
-      for (const p of peaks) {
-        const d = 1200 * Math.log2(p.f / f);
-        if (Math.abs(d) <= tol && (!peak || p.db > peak.db)) {
-          peak = p;
-          dev = d;
-        }
-      }
-      out.push({ k, peak, dev });
+  /** Expected keys and their beat; a key due more than once counts for its first beat. */
+  private due(notes: { midi: number; beat?: number }[]): Map<number, number | undefined> {
+    const keys = new Map<number, number | undefined>();
+    for (const { midi, beat } of notes) {
+      const heard = midi + this.opts.shift;
+      const known = keys.get(heard);
+      if (!keys.has(heard) || (known !== undefined && beat !== undefined && beat < known)) keys.set(heard, beat);
     }
-    return out;
+    return keys;
   }
 
-  /** Mean distance (cents) of a key's partials from its tuned template. */
-  private deviation(heard: number, peaks: Peak[]): number {
-    let s = 0;
-    let w = 0;
-    for (const m of this.match(heard, peaks, 5)) {
-      if (!m.peak || (m.peak.f < 180 && heard < 60)) continue;
-      const q = m.peak.w * m.peak.steady;
-      s += q * m.dev;
-      w += q;
-    }
-    return w > 0 ? s / w : 0;
-  }
-
-  /** 0-1: in tune with the instrument. Pianos are stretched: the top octaves run sharp, the bass flat. */
-  private inTune(heard: number, peaks: Peak[]): number {
-    const centre = heard > 72 ? (heard - 72) * 0.45 : 0;
-    const d = Math.abs(this.deviation(heard, peaks) - centre);
-    const [ok, off] = heard >= 72 ? [11, 24] : heard >= 55 ? [9, 20] : [12, 24];
-    return clamp((off - d) / (off - ok), 0, 1);
+  /** All keys of the expected chord on a beat, with those just credited, and whether any of them was. */
+  private chordOf(expected: Map<number, number | undefined>, beat: number | undefined, time: number): { keys: Set<number>; begun: boolean } {
+    const keys = new Set<number>();
+    for (const [heard, b] of expected) if (b === beat) keys.add(heard);
+    let begun = false;
+    this.credited.forEach((c, k) => {
+      if (c.beat !== beat || time - c.time > 0.25) return;
+      keys.add(k + MODEL_LOWEST);
+      begun = true;
+    });
+    return { keys, begun };
   }
 
   /**
-   * Follows an instrument that is not at A = 440: several clear notes that all miss by the same
-   * amount are its tuning. Voices miss by a different amount every time, so they never shift it.
+   * A key contains the partials of the keys an octave and a twelfth above it. Is it clearer that one
+   * of those lower keys was played than the expected one?
    */
-  private learnTuning(cents: number): void {
-    this.offTune.push(cents + this.tuneCents);
-    if (this.offTune.length > 10) this.offTune.shift();
-    if (this.offTune.length < 6) return;
-    const med = median(this.offTune);
-    if (this.offTune.filter((c) => Math.abs(c - med) < 6).length >= this.offTune.length * 0.8) this.tuneCents = clamp(med, -50, 50);
+  private playedLower(k: number, look: number, p: Float32Array, chord: Set<number>): boolean {
+    return [12, 19].some((d) => k >= d && !chord.has(k - d + MODEL_LOWEST) && p[(k - d) * 2 + look] > Math.max(0.3, p[k * 2 + look]));
   }
 
-  /**
-   * Evidence (0-1) that an expected key was struck: the weighted share of its own partials (those
-   * no other expected key has) that are there, steady and fresh.
-   */
-  private presenceOf(heard: number, peaks: Peak[], others: number[]): number {
-    const ms = this.match(heard, peaks, this.partialCount(heard));
-    const shared = (f: number) => others.some((h) => Array.from({ length: 10 }, (_, i) => this.partial(h, i + 1)).some((g) => Math.abs(1200 * Math.log2(f / g)) < 45));
-    const own = ms.filter((m) => !shared(this.partial(heard, m.k)));
-    const use = own.length ? own : ms;
-    let num = 0;
-    let den = 0;
-    for (const m of use) {
-      // Small speakers and laptop microphones lose the lowest fundamentals.
-      const f = this.partial(heard, m.k);
-      const weight = (f < 110 ? 0.25 : f < 170 ? 0.6 : 1) / Math.pow(m.k, 0.7);
-      den += weight;
-      if (m.peak) num += weight * (0.45 + 0.55 * m.peak.steady) * m.peak.fresh * clamp(m.peak.w * 2.5, 0, 1);
+  /** The evidence needed for an expected key when another expected key below it, struck just now, hides it. */
+  private hidden(k: number, p: Float32Array, chord: Set<number>, time: number): number {
+    let need = 1;
+    for (const [d, q] of NEEDED_HIDDEN) {
+      const m = k - d;
+      if (m < 0 || !chord.has(m + MODEL_LOWEST)) continue;
+      if (time - this.struck[m] < 0.25 || Math.max(p[m * 2], p[m * 2 + 1]) > 0.5) need = Math.min(need, q);
     }
-    return den > 0 ? (num / den) * (0.4 + 0.6 * this.inTune(heard, peaks)) : 0;
+    return need;
   }
 
-  /**
-   * How well a set of keys explains the new sound: the share of it they account for, and a 0-1
-   * quality that is low for speech and knocks (partials that glide or smear), whatever the keys.
-   */
-  private fitOf(heard: number[], peaks: Peak[]): { share: number; quality: number } {
-    let total = 0;
-    let mine = 0;
-    let firm = 0;
-    for (const p of peaks) {
-      const e = p.w * p.w * p.fresh;
-      total += e;
-      if (!heard.some((h) => this.explains(h, p))) continue;
-      mine += e;
-      firm += e * (0.5 * p.narrow + 0.5 * p.steady);
+  /** Is another key, whose partials are also this key's, just as likely or just struck? */
+  private related(k: number, p: Float32Array, q: number, time: number): boolean {
+    for (const d of RELATED) {
+      const m = k - d;
+      if (m < 0 || m >= MODEL_KEYS) continue;
+      if (time - this.struck[m] < 0.25 || Math.max(p[m * 2], p[m * 2 + 1]) > Math.min(q, 0.5)) return true;
     }
-    if (mine <= 0) return { share: 0, quality: 0 };
-    return { share: mine / total, quality: clamp((firm / mine - 0.15) / 0.25, 0, 1) * clamp((mine / total - 0.15) / 0.3, 0, 1) };
+    return false;
   }
 
-  /**
-   * Finds the keys that best explain the peaks, strongest first. Peaks belonging to `known` keys
-   * are taken as explained; each key found then explains its own partials.
-   */
-  private explain(all: Peak[], known: number[], threshold: number): { heard: number; presence: number }[] {
+  private report(n: Found, f: AnalysisFrame): NoteEvent[] | null {
     const o = this.opts;
-    let left = all.filter((p) => !known.some((h) => this.explains(h, p)));
-    const total = all.reduce((s, p) => s + p.w * p.fresh, 0);
-    const out: { heard: number; presence: number }[] = [];
-    const lo = Math.max(21, o.range.low + o.shift);
-    const hi = Math.min(108, o.range.high + o.shift);
-    for (let round = 0; round < 6 && left.length; round++) {
-      let best: { heard: number; score: number; ms: Match[] } | null = null;
-      for (let h = lo; h <= hi; h++) {
-        const need = this.partialCount(h);
-        const ms = this.match(h, left, 16);
-        // From the G below middle C up, a key's fundamental is always among its strongest partials.
-        if (h >= 55 && !((ms[0]?.peak?.w ?? 0) >= 0.5)) continue;
-        let score = 0;
-        for (const m of ms) {
-          // Explaining more of the sound is better; a gap low in the series speaks against the key
-          // (that is what tells a note from the one an octave below it).
-          if (m.peak) score += m.peak.w * m.peak.w * m.peak.fresh * (0.1 + 0.5 * m.peak.narrow + 0.4 * m.peak.steady);
-          else if (m.k <= need && this.partial(h, m.k) > 170) score -= 0.4 / Math.pow(m.k, 0.35);
-        }
-        if (!best || score > best.score) best = { heard: h, score, ms };
-      }
-      if (!best || best.score <= 0) break;
-      // The octave above the bass explains half of a low note: prefer the low one if its own
-      // (odd) partials are there too.
-      if (best.heard <= 50 && best.heard - 12 >= lo) {
-        const ms = this.match(best.heard - 12, left, 20);
-        if (ms.filter((m) => m.k % 2 === 1 && m.k <= 9 && m.peak && m.peak.fresh > 0.4 && m.peak.w > 0.4).length >= 3) best = { heard: best.heard - 12, score: best.score, ms };
-      }
-      const h = best.heard;
-      const heardK = best.ms.filter((m) => m.k <= 8 && m.peak && m.peak.fresh > 0.35);
-      const good = heardK.filter((m) => m.peak!.steady > 0.35);
-      const need = h >= 84 ? 1 : h >= 72 ? 2 : 3;
-      const strongest = Math.max(0, ...good.map((m) => m.peak!.w));
-      const low = best.ms.some((m) => m.k <= (h < 55 ? 3 : 1) && m.peak && m.peak.w > 0.4);
-      const mean = heardK.reduce((s, m) => s + m.peak!.steady * m.peak!.w, 0) / Math.max(1e-6, heardK.reduce((s, m) => s + m.peak!.w, 0));
-      // In the bass the partials are close together, so neighbouring sounds disturb some of them.
-      const holds = h < 55 ? clamp((mean - 0.1) / 0.4, 0, 1) : clamp((mean - 0.2) / 0.45, 0, 1);
-      const full = h < 48 && heardK.length >= 6 ? clamp((best.score - 3.5) / 3, 0, 0.9) : 0;
-      // Share of all new sound this key accounts for (a knock or a voice leaves most unexplained).
-      const share = best.ms.reduce((s, m) => s + (m.peak ? m.peak.w * m.peak.fresh : 0), 0) / Math.max(1e-6, total);
-      const tune = this.inTune(h, left);
-      let presence = Math.max(holds, full) * clamp(strongest / (round || known.length ? 0.8 : 0.6), 0, 1) * clamp(0.55 + share, 0, 1);
-      if (good.length < need && !full) presence *= 0.4;
-      if (!low) presence *= 0.4;
-      if (round === 0 && !known.length && presence > 0.7 && h >= 48 && h < 76) this.learnTuning(this.deviation(h, left));
-      presence *= tune;
-      if (presence >= threshold) out.push({ heard: h, presence });
-      const next = left.filter((p) => !this.explains(h, p));
-      if (next.length === left.length) break;
-      left = next;
-      if (presence < threshold * 0.5) break;
+    const k = n.heard - MODEL_LOWEST;
+    const bins = this.trackBins(n.heard);
+    const time = this.attackTime(bins, f.time - LOOKS[n.look]);
+    // Already reported at the first look.
+    if (time - this.struck[k] < SAME_STRIKE || f.time - LOOKS[n.look] - this.struck[k] < SAME_STRIKE) return null;
+    // A key the score expects is trusted unless sound was lost: playing it again is the bigger nuisance.
+    if ((!n.expected || this.gaps.length) && !this.louder(n.heard, time)) return null;
+    const judged = time - o.latency;
+    const key = n.heard - o.shift;
+    if (!n.expected) {
+      // The metronome's blip is a short high tone: near one, a lone top-octave key is not believed.
+      if (n.heard >= 80 && o.clickNear?.(judged)) return null;
+      // The app's own playback is not the learner.
+      if (o.appSounding?.(judged).includes(key)) return null;
     }
+    const level = Math.max(f.levelDb, ...this.fast.filter((x) => x.time >= time && x.time <= time + 0.06).map((x) => x.level));
+    const snr = level - f.floorDb;
+    if (snr < o.minSnrDb || !this.loudEnough(level, n.expected)) return null;
+    this.struck[k] = time;
+    if (n.expected) this.credited[k] = { time, beat: n.beat };
+    if (n.p >= 0.9) this.clear.push((this.lastClear = f.time));
+    this.lastOnsetSnrDb = snr;
+    const cents = f.peaks ? this.deviation(n.heard, f.peaks) : null;
+    const out: NoteEvent[] = [];
+    const was = this.active.findIndex((a) => a.heard === n.heard);
+    if (was >= 0) out.push(this.noteOff(this.active.splice(was, 1)[0], time, false));
+    const confidence = Math.round((0.6 + 0.4 * n.p) * 1000) / 1000;
+    const shown = Math.round(cents ?? 0);
+    out.push({ kind: 'noteOn', midi: key, time: judged, velocity: this.velocityFor(snr), confidence, source: 'mic', cents: shown });
+    this.active.push({ heard: n.heard, cents: shown, confidence, onTime: time, peakDb: this.levelOf(bins), bins, levels: [] });
+    this.debug = [...this.debug.slice(-7), { midi: key, presence: n.p, expected: n.expected, reported: true }];
     return out;
+  }
+
+  /** Did a key's partials get louder when it seemed to be struck? */
+  private louder(heard: number, time: number): boolean {
+    const near = this.gaps.filter((t) => Math.abs(t - time) < GAP_NEAR);
+    const start = Math.min(time, ...near.map((t) => t - HOP));
+    const end = Math.max(time, ...near);
+    const before = this.fast.filter((x) => x.time <= start && x.time > start - 0.012);
+    const after = this.fast.filter((x) => x.time > end + 0.021 && x.time < end + 0.06);
+    if (!before.length || !after.length) return true;
+    const rises: number[] = [];
+    for (let i = 1; i <= 10; i++) {
+      const bin = Math.round(this.partial(heard, i) / this.hz);
+      if (bin >= FAST_BINS) break;
+      const loudest = (frames: { db: Float32Array }[]) => Math.max(...frames.map((x) => x.db[bin]));
+      rises.push(loudest(after) - loudest(before));
+    }
+    rises.sort((x, y) => y - x);
+    // The top keys have only two or three partials in reach, and all but the first are faint.
+    return (rises[rises.length < 4 ? 0 : 1] ?? Infinity) >= (this.gaps.length ? LOUDER.afterGap : LOUDER.always);
+  }
+
+  /** Is a note loud enough to be the instrument, and not a piano in another room or on TV? */
+  private loudEnough(level: number, expected: boolean): boolean {
+    if (level < (this.opts.minNoteDb ?? -Infinity) - (expected ? EXPECTED_SLACK : 0)) {
+      this.tooQuiet++;
+      return false;
+    }
+    this.tooQuiet = 0;
+    const usual = this.noteLevels.length >= 4 ? median(this.noteLevels) : -Infinity;
+    if (!expected && level < usual - LEVEL_SPAN) {
+      // Several clear notes and none at the old level: the keyboard was turned down. Learn again.
+      if (++this.belowLearned < 3) return false;
+      this.noteLevels = [];
+    }
+    this.belowLearned = 0;
+    this.noteLevels.push(level);
+    if (this.noteLevels.length > 12) this.noteLevels.shift();
+    return true;
+  }
+
+  // ---- tuning --------------------------------------------------------------------------------
+
+  private partial(heard: number, k: number): number {
+    const B = INHARMONICITY * Math.pow(2, (heard - 60) / 12);
+    return this.opts.a4 * Math.pow(2, (heard - 69) / 12 + this.tuneCents / 1200) * k * Math.sqrt(1 + B * k * k);
+  }
+
+  /** Mean distance (cents) of a key's strongest partials from where they should be; null = none found. */
+  private deviation(heard: number, peaks: Float32Array): number | null {
+    let sum = 0;
+    let weight = 0;
+    for (let k = 1; k <= 4; k++) {
+      const f = this.partial(heard, k);
+      if (f < 180) continue;
+      const peak = nearest(peaks, f, 45);
+      if (!peak) continue;
+      const w = Math.pow(10, peak.db / 40) / k;
+      sum += w * peak.cents;
+      weight += w;
+    }
+    return weight > 0 ? sum / weight : null;
+  }
+
+  /** How far (cents) a key's partials moved since they were struck: strings hold their pitch, voices don't. */
+  private wander(heard: number): number {
+    const ranges: number[] = [];
+    for (let k = 1; k <= 6; k++) {
+      const f = this.partial(heard, k);
+      let low = Infinity;
+      let high = -Infinity;
+      let seen = 0;
+      for (const { peaks } of this.peaks) {
+        const d = nearest(peaks, f, 70)?.cents;
+        if (d === undefined) continue;
+        seen++;
+        low = Math.min(low, d);
+        high = Math.max(high, d);
+      }
+      if (seen >= 4) ranges.push(high - low);
+    }
+    return ranges.length ? median(ranges) : Infinity;
+  }
+
+  /**
+   * Follows an instrument that is not at A = 440. All its strings miss the keys' pitches by the same amount;
+   * a voice, or a hum, is anywhere. Read from the sound itself, because halfway between two keys no note is heard.
+   */
+  private learnTuning(peaks: Float32Array): void {
+    let top = -Infinity;
+    for (let i = 0; i < PEAK_COUNT; i++) if (peaks[i * PEAK_FIELDS] > 0) top = Math.max(top, peaks[i * PEAK_FIELDS + 1]);
+    const t = this.offTune;
+    for (let i = 0; i < PEAK_COUNT; i++) {
+      const g = peaks[i * PEAK_FIELDS];
+      const db = peaks[i * PEAK_FIELDS + 1];
+      if (g < TUNING.from || g > TUNING.to || db < top - 15 || db < this.floor.levels[Math.round(freqToLogBin(g))] + TUNING.clear) continue;
+      const turn = 12 * Math.log2(g / this.opts.a4) * 2 * Math.PI;
+      t.x += Math.cos(turn);
+      t.y += Math.sin(turn);
+      t.weight++;
+    }
+    if (t.weight < TUNING.enough) return;
+    const cents = (Math.atan2(t.y, t.x) / (2 * Math.PI)) * 100;
+    if (Math.hypot(t.x, t.y) / t.weight > TUNING.agree && Math.abs(cents - this.tuneCents) > 5) {
+      this.tuneCents = cents;
+      this.rows = this.levels.map((x) => this.rowOf(x));
+    }
+    // Forget slowly.
+    if (t.weight > TUNING.enough * 3) for (const k of ['x', 'y', 'weight'] as const) t[k] *= 0.9;
+  }
+
+  private rowOf(x: { db: Float32Array; floor: Float32Array }): Float32Array {
+    const move = ((1200 * Math.log2(this.opts.a4 / 440) + this.tuneCents) / 100) * LOG_BINS_PER_SEMITONE;
+    return modelRow(x.db, x.floor, Math.abs(move) > 0.1 ? move : 0);
   }
 
   // ---- envelopes -----------------------------------------------------------------------------
 
-  private trackBins(heard: number, peaks: Peak[]): number[] {
-    const ms = this.match(heard, peaks, 5).filter((m) => m.peak && m.peak.f > 140);
-    ms.sort((a, b) => b.peak!.db - a.peak!.db);
-    const bins = ms.slice(0, 3).map((m) => Math.round(m.peak!.f / this.hz));
-    return bins.length ? bins : [Math.max(1, Math.round(this.partial(heard, 1) / this.hz))];
+  /** Short-window bins of the partials that grew most since the attack. */
+  private trackBins(heard: number): number[] {
+    const last = this.fast[this.fast.length - 1];
+    const found: { bin: number; rise: number }[] = [];
+    for (let k = 1; last && k <= 6; k++) {
+      const f = this.partial(heard, k);
+      const bin = Math.round(f / this.hz);
+      if (f < 140 || bin >= FAST_BINS) continue;
+      let low = Infinity;
+      let high = -Infinity;
+      for (const x of this.fast) {
+        if (x.time < last.time - 0.21) continue;
+        low = Math.min(low, x.db[bin]);
+        high = Math.max(high, x.db[bin]);
+      }
+      // A rise counts for less in a partial that is far weaker than the others.
+      found.push({ bin, rise: high - low + 0.5 * high });
+    }
+    found.sort((a, b) => b.rise - a.rise);
+    const bins = found.slice(0, 3).map((x) => x.bin);
+    return bins.length ? bins : [clamp(Math.round(this.partial(heard, 1) / this.hz), 1, FAST_BINS - 1)];
   }
 
   private levelOf(bins: number[], at = this.fast[this.fast.length - 1]): number {
-    if (!at) return -120;
     let v = -120;
-    for (const b of bins) if (b < at.db.length) v = Math.max(v, at.db[b]);
+    if (at) for (const b of bins) v = Math.max(v, at.db[b]);
     return v;
   }
 
-  /** Largest rise (dB) among a key's strongest partials around a time. */
-  private jump(bins: number[], T: number): number {
-    const level = (b: number, from: number, to: number, pick: (...v: number[]) => number) => pick(...this.fast.filter((x) => x.time > T + from && x.time <= T + to).map((x) => x.db[b] ?? -120));
-    return Math.max(...bins.map((b) => level(b, 0.01, 0.064, Math.max) - level(b, -0.03, 0.012, Math.min)));
-  }
-
-  /** When the key's own partials rose: the first frame within 6 dB of their level after the onset. */
-  private attackTime(bins: number[], T: number): number {
-    const win = this.fast.filter((x) => x.time >= T - 0.01 && x.time <= T + DECIDE_AFTER);
-    if (win.length < 4) return T;
-    const peak = Math.max(...win.map((x) => this.levelOf(bins, x)));
-    const first = win.find((x) => this.levelOf(bins, x) >= peak - 6)!;
-    // The 21 ms window reaches that level about half a window after the hammer.
-    return Math.max(T, first.time - 0.012);
+  /** When the key's own partials rose, near the time the model gives. */
+  private attackTime(bins: number[], about: number): number {
+    const win = this.fast.filter((x) => x.time >= about - 0.045 && x.time <= about + 0.06);
+    if (win.length < 8) return about;
+    let best = -Infinity;
+    let at = about;
+    for (let i = 3; i < win.length; i++) {
+      const rise = bins.reduce((s, b) => s + clamp(win[i].db[b] - win[i - 3].db[b], 0, 24), 0);
+      if (rise > best) {
+        best = rise;
+        // The 21 ms window shows the steepest rise when its middle passes the hammer.
+        at = win[i].time - 0.017;
+      }
+    }
+    return best > 4 ? at : about;
   }
 
   private releases(f: AnalysisFrame): NoteEvent[] {
@@ -676,27 +615,4 @@ export class PianoDetector {
   private noteOff(a: Active, raw: number, abrupt: boolean): NoteEvent {
     return { kind: 'noteOff', midi: a.heard - this.opts.shift, time: raw - this.opts.latency, velocity: 0, confidence: abrupt ? 0.8 : 0.5, source: 'mic', abrupt: abrupt || undefined };
   }
-
-  // ---- spectra -------------------------------------------------------------------------------
-
-  private nearest(t: number): SpecFrame | null {
-    let best: SpecFrame | null = null;
-    for (const s of this.spec) if (!best || Math.abs(s.time - t) < Math.abs(best.time - t)) best = s;
-    return best;
-  }
-
-  /** Per-bin noise floor by minimum statistics over ~6 s, so steady hums are never "notes". */
-  private updateFloor(db: Float32Array): void {
-    for (let i = 0; i < LOG_BIN_COUNT; i++) this.blockMin[i] = this.blockCount === 0 ? db[i] : Math.min(this.blockMin[i], db[i]);
-    if (++this.blockCount < 20) return;
-    this.blockCount = 0;
-    this.blockMins.push(this.blockMin.slice());
-    if (this.blockMins.length > 28) this.blockMins.shift();
-    for (let i = 0; i < LOG_BIN_COUNT; i++) {
-      let m = Infinity;
-      for (const b of this.blockMins) if (b[i] < m) m = b[i];
-      this.floor[i] = Math.max(-110, m + 2);
-    }
-  }
 }
-

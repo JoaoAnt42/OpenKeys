@@ -26,10 +26,10 @@ export interface AnalysisFrame {
   spectrum?: Float32Array;
   /** Spectral peaks (PEAK_COUNT x [Hz, dB, prominence dB]), on the same hops as `spectrum`. */
   peaks?: Float32Array;
-  /** The same from the ~170 ms window, for close chords. */
-  longPeaks?: Float32Array;
   /** Short-window (~21 ms) magnitudes in dB, FAST_BINS linear bins: narrow-band envelopes. */
   fast?: Float32Array;
+  /** When sound was lost on the way from the microphone, if that was noticed in this hop (0 = not). */
+  gapTime: number;
   /** Processing time of this hop in ms (dev panel). */
   costMs: number;
 }
@@ -37,9 +37,8 @@ export interface AnalysisFrame {
 /** Bins of the short onset window kept in `AnalysisFrame.fast` (up to ~5 kHz at 48 kHz). */
 export const FAST_BINS = 112;
 
-export const FRAME_FIELDS = 14;
-/** Values per spectrum hop sent next to the spectrum: `peaks`, then `longPeaks`. */
-export const PEAK_VALUES = 2 * PEAK_COUNT * PEAK_FIELDS;
+export const FRAME_FIELDS = 15;
+const PEAK_VALUES = PEAK_COUNT * PEAK_FIELDS;
 
 export function packFrame(f: AnalysisFrame, out: Float32Array, offset: number): void {
   out[offset] = f.time;
@@ -56,6 +55,7 @@ export function packFrame(f: AnalysisFrame, out: Float32Array, offset: number): 
   out[offset + 11] = f.pitchTime;
   out[offset + 12] = f.costMs;
   out[offset + 13] = f.levelDb;
+  out[offset + 14] = f.gapTime;
 }
 
 export function unpackFrame(a: Float32Array | Float64Array, offset: number): AnalysisFrame {
@@ -74,6 +74,7 @@ export function unpackFrame(a: Float32Array | Float64Array, offset: number): Ana
     pitchTime: a[offset + 11],
     costMs: a[offset + 12],
     levelDb: a[offset + 13],
+    gapTime: a[offset + 14],
   };
 }
 
@@ -106,7 +107,6 @@ export function packFrames(frames: readonly AnalysisFrame[]): FrameBatch {
     const f = frames[i];
     spec.set(f.spectrum!, k * LOG_BIN_COUNT);
     if (f.peaks) peaks.set(f.peaks, k * PEAK_VALUES);
-    if (f.longPeaks) peaks.set(f.longPeaks, k * PEAK_VALUES + PEAK_VALUES / 2);
   });
   return { n, data, fast, spectrumIdx, spec, peaks };
 }
@@ -119,8 +119,7 @@ export function unpackFrames(b: FrameBatch): AnalysisFrame[] {
     const k = b.spectrumIdx.indexOf(i);
     if (k >= 0 && b.spec && b.peaks) {
       f.spectrum = b.spec.subarray(k * LOG_BIN_COUNT, (k + 1) * LOG_BIN_COUNT);
-      f.peaks = b.peaks.subarray(k * PEAK_VALUES, k * PEAK_VALUES + PEAK_VALUES / 2);
-      f.longPeaks = b.peaks.subarray(k * PEAK_VALUES + PEAK_VALUES / 2, (k + 1) * PEAK_VALUES);
+      f.peaks = b.peaks.subarray(k * PEAK_VALUES, (k + 1) * PEAK_VALUES);
     }
     out.push(f);
   }

@@ -20,8 +20,12 @@ export interface Pace {
   gap: number;
 }
 
+/** The end of the time an event has to be recognised in: just after the next one is played. */
+type Deadline = (index: number) => number;
+
 /** Wait mode on microphone audio, wired as the practice screen does it. */
-export function waitOnMic(notes: readonly ScoreNote[], audio: Float32Array, pace?: Pace): WaitRun {
+export function waitOnMic(notes: readonly ScoreNote[], audio: Float32Array, pace?: Pace | Deadline): WaitRun {
+  const deadline = typeof pace === 'function' ? pace : pace && ((i: number) => pace.start + (i + 1) * pace.gap - 0.05);
   const struck = new Map<number, number>();
   const follower = new WaitFollower(notes, {
     chordWindow: 0.12,
@@ -30,7 +34,7 @@ export function waitOnMic(notes: readonly ScoreNote[], audio: Float32Array, pace
     isHeld: (m, now) => now - (struck.get(m) ?? -Infinity) < 1.2,
   });
   const analyzer = new MicAnalyzer({ ...defaultAnalyzerConfig(SR), spectrumEvery: 2 });
-  const detector = new PianoDetector({ range: { low: 36, high: 96 }, expected: (t) => follower.expectedNear(t) }, SR);
+  const detector = new PianoDetector({ expected: (t) => follower.expectedNear(t) });
   const run: WaitRun = { hits: [], wrongs: [], recognised: 0, total: follower.moments.length };
   let missed = 0;
   const hear = (e: NoteEvent) => {
@@ -43,7 +47,7 @@ export function waitOnMic(notes: readonly ScoreNote[], audio: Float32Array, pace
   };
   for (const q of quanta(audio)) {
     for (const f of analyzer.push(q.block, q.endTime)) {
-      if (pace && follower.current && f.time > pace.start + (follower.index + 1) * pace.gap - 0.05) {
+      if (deadline && follower.current && f.time > deadline(follower.index)) {
         missed++;
         follower.skip(f.time);
       }
