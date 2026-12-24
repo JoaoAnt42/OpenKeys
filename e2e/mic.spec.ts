@@ -87,9 +87,14 @@ test('mic mode detects notes from fake audio capture', async () => {
 test('free play shows exactly the keys that were played', async ({ page }) => {
   await openWithRecording(page, 'mic-melody');
   await freePlay(page);
-  // C4 D4 E4 F4 G4, then E4 four times quickly.
-  await expect.poll(async () => (await heard(page)).length, { timeout: 20000 }).toBeGreaterThanOrEqual(9);
-  expect((await heard(page)).slice(0, 9)).toEqual([60, 62, 64, 65, 67, 64, 64, 64, 64]);
+  // C4 D4 E4 F4 G4, then E4 four times quickly. The recording loops and may start before the app listens,
+  // so this looks at one whole pass, from the first C4 on.
+  const pass = async () => {
+    const notes = await heard(page);
+    return notes.includes(60) ? notes.slice(notes.indexOf(60), notes.indexOf(60) + 9) : [];
+  };
+  await expect.poll(async () => (await pass()).length, { timeout: 20000 }).toBe(9);
+  expect(await pass()).toEqual([60, 62, 64, 65, 67, 64, 64, 64, 64]);
   await expect(page.getByTestId('recent-notes')).toContainText('G4');
 });
 

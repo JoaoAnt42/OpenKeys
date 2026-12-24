@@ -3,6 +3,7 @@ import { Mpm } from './mpm';
 import { PeakPicker, SpectralFlux } from './onset';
 import { MultiResSpectrum } from './spectrum';
 import { FAST_BINS, type AnalysisFrame } from './frames';
+import { GapFinder } from './gaps';
 import { Resampler } from './resample';
 
 /** Everything is analysed at this rate; other microphones are converted to it. */
@@ -87,9 +88,13 @@ export class MicAnalyzer {
   private blockHops = 0;
   /** Offset from the decided ODF frame time to the actual attack (s), measured on piano samples. */
   onsetBias: number;
+  private readonly inputRate: number;
   private readonly resampler: Resampler | null;
+  private readonly gaps = new GapFinder();
+  private gapTime = 0;
 
   constructor(input: AnalyzerConfig) {
+    this.inputRate = input.sampleRate;
     this.resampler = input.sampleRate === ANALYSIS_RATE ? null : new Resampler(input.sampleRate, ANALYSIS_RATE);
     const cfg = { ...input, sampleRate: ANALYSIS_RATE };
     this.cfg = cfg;
@@ -134,6 +139,8 @@ export class MicAnalyzer {
    * Returns the frames completed by this block.
    */
   push(x: Float32Array, endTime: number, now: () => number = () => 0): AnalysisFrame[] {
+    const gap = this.gaps.push(x);
+    if (gap >= 0) this.gapTime = endTime - gap / this.inputRate;
     if (this.resampler) {
       const { samples, behind } = this.resampler.push(x);
       return this.analyze(samples, endTime - behind, now);
@@ -275,6 +282,8 @@ export class MicAnalyzer {
       peaks = this.spec.peaks();
     }
 
+    const gapTime = this.gapTime;
+    this.gapTime = 0;
     return {
       time,
       rmsDb,
@@ -292,6 +301,7 @@ export class MicAnalyzer {
       spectrum,
       peaks,
       fast,
+      gapTime,
       costMs: 0,
     };
   }

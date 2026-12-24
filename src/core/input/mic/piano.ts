@@ -100,6 +100,13 @@ const PRESENT = 10;
 const NEEDED_HIDDEN: [semitones: number, p: number][] = [[12, 0.003], [19, 0.004], [24, 0.01]];
 /** Needed for the rest of an expected chord, once one of its keys was heard. */
 const NEEDED_CHORD = 0.03;
+/**
+ * Right after lost sound (s), a ringing key seems struck again. It comes back as loud as it was, while a real
+ * strike makes at least two of its partials this much louder (dB).
+ */
+const GAP = { near: 0.04, rise: 6 } as const;
+/** How long a key may have been ringing for that (s). */
+const RINGS = 4;
 /** The same key can't be struck again sooner than this (s). */
 const SAME_STRIKE = 0.085;
 /** Quietest unexpected note relative to the learner's recent notes (dB). */
@@ -111,6 +118,8 @@ const INHARMONICITY = 0.0003;
 const TUNING = { from: 200, to: 1200, enough: 60, agree: 0.6, clear: 25 } as const;
 /** The model runs on every n-th spectrum (n x 11 ms). */
 const STRIDE = 2;
+/** Seconds between short spectra. */
+const HOP = 256 / ANALYSIS_RATE;
 /** A strike raises at least this many bins by this much (half decibels). */
 const RISE = 8;
 const RISING_BINS = 3;
@@ -180,6 +189,8 @@ export class PianoDetector {
   /** When clear notes were heard lately, and the last one. */
   private clear: number[] = [];
   private lastClear = -Infinity;
+  /** When sound was lost lately. */
+  private gaps: number[] = [];
   /** Clear notes in a row below the learned playing level. */
   private belowLearned = 0;
   /** Levels of recent notes (dBFS). */
@@ -209,6 +220,7 @@ export class PianoDetector {
     this.peaks = [];
     this.clear = [];
     this.lastClear = -Infinity;
+    this.gaps = [];
     this.noteLevels = [];
     this.belowLearned = 0;
     this.tooQuiet = 0;
@@ -244,6 +256,7 @@ export class PianoDetector {
       this.fast.push({ time: f.time, db: f.fast, level: f.levelDb });
       while (this.fast[0].time < f.time - 0.3) this.fast.shift();
     }
+    if (f.gapTime) this.gaps = [...this.gaps.filter((t) => t > f.time - 0.3), f.gapTime];
     const out = f.spectrum ? this.listen(f, f.spectrum) : [];
     out.push(...this.releases(f));
     return out;
@@ -389,6 +402,7 @@ export class PianoDetector {
     const time = this.attackTime(bins, f.time - LOOKS[n.look]);
     // Already reported at the first look.
     if (time - this.struck[k] < SAME_STRIKE || f.time - LOOKS[n.look] - this.struck[k] < SAME_STRIKE) return null;
+    if (time - this.struck[k] < RINGS && this.cameBack(n.heard, time)) return null;
     const judged = time - o.latency;
     const key = n.heard - o.shift;
     if (!n.expected) {
@@ -414,6 +428,25 @@ export class PianoDetector {
     this.active.push({ heard: n.heard, cents: shown, confidence, onTime: time, peakDb: this.levelOf(bins), bins, levels: [] });
     this.debug = [...this.debug.slice(-7), { midi: key, presence: n.p, expected: n.expected, reported: true }];
     return out;
+  }
+
+  /** Does a key only seem struck because the sound came back after a gap, as loud as it was? */
+  private cameBack(heard: number, time: number): boolean {
+    const near = this.gaps.filter((t) => Math.abs(t - time) < GAP.near);
+    if (!near.length) return false;
+    const start = Math.min(near[0] - HOP, time);
+    const end = near[near.length - 1];
+    const before = this.fast.filter((x) => x.time <= start && x.time > start - 0.012);
+    const after = this.fast.filter((x) => x.time > end + 0.021 && x.time < end + 0.06);
+    if (!before.length || !after.length) return false;
+    const rises: number[] = [];
+    for (let i = 1; i <= 10; i++) {
+      const bin = Math.round(this.partial(heard, i) / this.hz);
+      if (bin >= FAST_BINS) break;
+      const loudest = (frames: { db: Float32Array }[]) => Math.max(...frames.map((x) => x.db[bin]));
+      rises.push(loudest(after) - loudest(before));
+    }
+    return (rises.sort((x, y) => y - x)[1] ?? Infinity) < GAP.rise;
   }
 
   /** Is a note loud enough to be the instrument, and not a piano in another room or on TV? */

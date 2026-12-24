@@ -28,6 +28,8 @@ export interface AnalysisFrame {
   peaks?: Float32Array;
   /** Short-window (~21 ms) magnitudes in dB, FAST_BINS linear bins: narrow-band envelopes. */
   fast?: Float32Array;
+  /** When sound was lost on the way from the microphone, if that was noticed in this hop (0 = not). */
+  gapTime: number;
   /** Processing time of this hop in ms (dev panel). */
   costMs: number;
 }
@@ -35,7 +37,7 @@ export interface AnalysisFrame {
 /** Bins of the short onset window kept in `AnalysisFrame.fast` (up to ~5 kHz at 48 kHz). */
 export const FAST_BINS = 112;
 
-export const FRAME_FIELDS = 14;
+export const FRAME_FIELDS = 15;
 const PEAK_VALUES = PEAK_COUNT * PEAK_FIELDS;
 
 export function packFrame(f: AnalysisFrame, out: Float32Array, offset: number): void {
@@ -53,6 +55,7 @@ export function packFrame(f: AnalysisFrame, out: Float32Array, offset: number): 
   out[offset + 11] = f.pitchTime;
   out[offset + 12] = f.costMs;
   out[offset + 13] = f.levelDb;
+  out[offset + 14] = f.gapTime;
 }
 
 export function unpackFrame(a: Float32Array | Float64Array, offset: number): AnalysisFrame {
@@ -71,6 +74,7 @@ export function unpackFrame(a: Float32Array | Float64Array, offset: number): Ana
     pitchTime: a[offset + 11],
     costMs: a[offset + 12],
     levelDb: a[offset + 13],
+    gapTime: a[offset + 14],
   };
 }
 

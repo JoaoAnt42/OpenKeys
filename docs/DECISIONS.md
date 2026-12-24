@@ -93,6 +93,10 @@ frustrating feedback**. This file records those choices and why.
     When the key below an expected one is the clearer of the two, the lower key was played. Voices are what the
     model most easily mistakes for keys, so until somebody is clearly playing, an unexpected note where voices lie
     must convince at both looks and hold its pitch, as a string does.
+    **Lost sound**: a browser that can't keep up fills the microphone with 10 ms of exact silence, and to the model
+    a note that comes back looks struck again. The analyzer finds such gaps (`mic/gaps.ts`), and next to one a
+    ringing key only counts again if at least two of its partials got clearly louder. Playing without gaps is judged
+    as before.
 25. **The app's own sound**: in mic mode the app's accompaniment is muted by default (Listen mode still plays).
     If the learner enables speaker playback, a pitch the app is sounding only counts when the score expects it from
     the learner. Metronome clicks don't sound like keys to the model, so notes on the click count (good players land
