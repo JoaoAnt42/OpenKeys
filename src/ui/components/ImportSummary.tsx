@@ -87,7 +87,7 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
       await saveImportedScore(s);
       toast(`Saved “${s.title}” to your library.`, 'good');
       close();
-      if (open) openPractice((await loadScore(s.id)) ?? s);
+      if (open) openPractice((await loadScore(s.id).catch(() => null)) ?? s);
     } catch (e) {
       toast(`Could not save: ${(e as Error).message}`, 'bad');
     }

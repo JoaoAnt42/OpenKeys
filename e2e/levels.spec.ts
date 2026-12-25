@@ -183,21 +183,23 @@ test('Export and Edit still use the full piece after an easier level was opened'
 });
 
 test('Save and practise opens the full piece as its hardest level', async ({ page }) => {
-  const split = piece('split-tune', 'Split tune', [64, 62, 60, 55, 57, 60, 65, 67], []);
-  const splitTune: Score = { ...split, notes: split.notes.map((n) => ({ ...n, hand: n.midi === 55 ? 'L' : 'R' })) };
-  const cases: { score: Score; level: Level; hands: 'Right' | 'Both'; notes: Struck[] }[] = [
-    { score: SIX_KEYS, level: 5, hands: 'Right', notes: SIX_KEYS.notes.map((n) => [n.startBeat, n.hand, n.midi]) },
-    { score: FIVE_KEYS, level: 3, hands: 'Both', notes: FIVE_KEYS.notes.map((n) => [n.startBeat, n.hand, n.midi]) },
-    { score: splitTune, level: 2, hands: 'Right', notes: splitTune.notes.map((n) => [n.startBeat, 'R', n.midi]) },
+  const struck = (score: Score) => score.notes.map((n): Struck => [n.startBeat, n.hand, n.midi]);
+  const tune = piece('split-tune', 'Split tune', [64, 62, 60, 55, 57, 60, 65, 67], []);
+  const splitTune: Score = { ...tune, notes: tune.notes.map((n) => ({ ...n, hand: n.midi === 55 ? 'L' : 'R' })) };
+  const cases: { score: Score; level: Level; hands: 'Right' | 'Both'; expected: Score }[] = [
+    { score: SIX_KEYS, level: 5, hands: 'Right', expected: SIX_KEYS },
+    { score: FIVE_KEYS, level: 3, hands: 'Both', expected: FIVE_KEYS },
+    { score: splitTune, level: 2, hands: 'Right', expected: tune },
   ];
   await openLibrary(page);
-  for (const { score, level, hands, notes } of cases) {
+  for (const { score, level, hands, expected } of cases) {
     await chooseFile(page, score);
     await summary(page).getByRole('button', { name: 'Save and practise' }).click();
+    await expect(page.getByText(`${score.title} · Level ${level}`, { exact: true })).toBeVisible();
     await expectOpened(page, level, hands);
     const opened = await openedScore(page);
     expect(opened.id).toBe(score.id);
-    expect(opened.notes.map((n): Struck => [n.startBeat, n.hand, n.midi])).toEqual(notes);
+    expect(struck(opened)).toEqual(struck(expected));
     await toLibrary(page);
   }
 });
