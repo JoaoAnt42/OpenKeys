@@ -46,7 +46,8 @@ export interface LibraryEntry {
   /** The hardest arrangement, when there are several. */
   maxDifficulty?: number;
   pieceId?: string;
-  variants?: { variant: Variant; id: string; difficulty: number }[];
+  variants?: { variant: Variant; label?: string; id: string; difficulty: number }[];
+  notesMoved?: boolean;
   blurb?: string;
   addedAt?: number;
   lastPlayedAt?: number;
@@ -98,6 +99,10 @@ export async function importedEntries(): Promise<LibraryEntry[]> {
     lastPlayedAt: r.lastPlayedAt,
     measures: r.score.measures.length,
   }));
+}
+
+export async function loadImport(_id: string): Promise<Score | null> {
+  return null;
 }
 
 export async function saveImportedScore(score: Score): Promise<void> {
