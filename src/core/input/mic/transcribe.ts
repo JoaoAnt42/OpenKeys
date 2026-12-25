@@ -47,3 +47,8 @@ export async function transcribe(samples: Float32Array, sampleRate: number, mode
     .map((n) => ({ midi: n.pitchMidi, start: n.startTimeSeconds, duration: n.durationSeconds, velocity: Math.min(1, Math.max(0.1, n.amplitude)) }))
     .sort((a, b) => a.start - b.start);
 }
+
+export async function transcribeSong(samples: Float32Array, modelUrl: string, opts: { onProgress?: (p: number) => void; signal?: AbortSignal }): Promise<TranscribedNote[]> {
+  void [samples, modelUrl, opts];
+  return [];
+}
