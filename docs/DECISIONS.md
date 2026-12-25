@@ -160,3 +160,7 @@ frustrating feedback**. This file records those choices and why.
 43. **Versus is turns over Wait and Play along, not another mode.** Players share one piano and play the whole
     piece in order with the settings chosen beforehand, which stay locked until the ranking is closed. A turn
     saves no progress and the game lives only on the practice screen.
+44. **Imported pieces get up to five levels, computed from the one saved piece.** Each level keeps its own progress
+    under its own id, and the level equal to the import keeps the import's id, so earlier progress stays with it.
+    The melody is the top line, and hands that never sound together count as one. A level equal to the one below
+    isn't offered.

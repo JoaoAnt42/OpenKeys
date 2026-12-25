@@ -5,12 +5,12 @@ import { serializeScore } from '../../core/score/json';
 import { useApp } from '../store';
 import { pickFiles, downloadText } from '../importer';
 import { heatColor } from '../practice/ResultsPanel';
+import { openPractice } from '../learn/open';
 
 type Filter = 'all' | 'built-in' | 'imported';
 type Sort = 'difficulty' | 'title' | 'recent';
 
 export function Library() {
-  const setScore = useApp((s) => s.setScore);
   const go = useApp((s) => s.go);
   const toast = useApp((s) => s.toast);
   const set = useApp((s) => s.set);
@@ -48,8 +48,7 @@ export function Library() {
   const open = async (id: string) => {
     const s = await loadScore(id);
     if (!s) return toast('Could not open that piece.', 'bad');
-    setScore(s);
-    go('practice');
+    openPractice(s);
   };
 
   return (
@@ -143,6 +142,7 @@ export function Library() {
                 </>
               )}
             </div>
+            {e.notesMoved && <p className="small muted" style={{ margin: '8px 0 0' }}>Level 1 moves some notes to fit 5 keys.</p>}
           </div>
         ))}
       </div>
