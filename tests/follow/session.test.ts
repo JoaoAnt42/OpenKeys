@@ -58,6 +58,10 @@ function harness(cfg: Partial<SessionConfig>, score = odeRH()) {
   return { s, player, sink, step, played, now: () => t, score };
 }
 
+function press(h: ReturnType<typeof harness>, midi: number, confidence = 1) {
+  h.s.handleNote({ kind: 'noteOn', midi, time: h.now(), velocity: 0.6, confidence, source: 'virtual' });
+}
+
 describe('PracticeSession', () => {
   it('play-along: perfect take produces a 3-star result', () => {
     const h = harness({ mode: 'playalong' });
@@ -112,5 +116,46 @@ describe('PracticeSession', () => {
     expect(h.s.stats.currentTempo).toBeGreaterThan(0.7);
     const r = h.s.stop();
     expect(r!.accuracy).toBeGreaterThan(0.9);
+  });
+
+  it.each(['wait', 'playalong'] as const)('%s: a take is completed only when it reaches the end', async (mode) => {
+    const ended = harness({ mode });
+    let result = null as ReturnType<typeof ended.s.stop>;
+    ended.s.finished.on((r) => (result = r));
+    ended.s.start();
+    for (const n of ended.score.notes) {
+      ended.step(ended.now() + 0.5);
+      press(ended, n.midi);
+    }
+    ended.step(25);
+    await Promise.resolve();
+    expect(ended.s.state).toBe('finished');
+    expect(result!.completed).toBe(true);
+
+    const stopped = harness({ mode });
+    stopped.s.start();
+    stopped.step(2);
+    press(stopped, stopped.score.notes[0].midi);
+    stopped.step(3);
+    expect(stopped.s.stop()!.completed).toBe(false);
+  });
+
+  it('wait mode times a take from the first counted key press to the last one', () => {
+    const h = harness({ mode: 'wait' });
+    const [a, b, c] = h.score.notes;
+    h.s.start();
+    h.step(5);
+    press(h, a.midi, 0.2);
+    h.step(9);
+    const first = h.now();
+    press(h, a.midi, h.s.config.confidenceThreshold);
+    h.step(first + 2);
+    const last = h.now();
+    press(h, b.midi);
+    h.step(last + 3);
+    press(h, c.midi, 0.2);
+    h.s.handleNote({ kind: 'noteOff', midi: b.midi, time: h.now(), velocity: 0, confidence: 1, source: 'virtual' });
+    h.step(h.now() + 3);
+    expect(h.s.stop()!.playedSec).toBeCloseTo(last - first, 6);
   });
 });

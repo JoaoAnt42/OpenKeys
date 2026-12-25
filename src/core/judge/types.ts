@@ -44,6 +44,10 @@ export interface TakeResult {
   source: InputSource;
   startedAt: number;
   durationSec: number;
+  /** The take reached its end by itself, not through stop(). */
+  completed: boolean;
+  /** Last minus first counted noteOn time in seconds (0 with none). */
+  playedSec: number;
   notes: NoteResult[];
   extras: ExtraNote[];
   /** 0-1: correct pitch hits / judged notes. */

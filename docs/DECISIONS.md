@@ -137,7 +137,7 @@ frustrating feedback**. This file records those choices and why.
 36. **Practice gives the score the height.** With a piece open, the toolbar is one line of button groups
     (mode, hands, tempo + metronome, view) and the top nav slides away. It comes back when the mouse reaches the
     top edge, on a swipe down from the top, from the toolbar's menu button on touch screens, or on keyboard
-    focus. Below 1000 px wide the toolbar wraps to two short lines rather than hiding controls off-screen.
+    focus. Below 1120 px wide the toolbar wraps to two short lines rather than hiding controls off-screen.
 37. **Note names on the sheet are hand-coloured pills** (blue right hand, soft purple left hand, as on the
     keyboard and falling notes) in a row under each staff, so they never read as part of the black engraving
     (or its inverted dark version). Chords stack in pitch order, and the engraving reserves room for the row.
@@ -157,7 +157,10 @@ frustrating feedback**. This file records those choices and why.
     practice view shows whole octaves around the piece (or the practised hand if the piece is too wide).
 42. **Library difficulty is a range**, from the easiest arrangement to the hardest, and sorting uses the easiest:
     a song is as approachable as its simplest version.
-43. **A recording becomes a piece, not a raw transcript.** Basic Pitch runs without its melodia step, which
+43. **Versus is turns over Wait and Play along, not another mode.** Players share one piano and play the whole
+    piece in order with the settings chosen beforehand, which stay locked until the ranking is closed. A turn
+    saves no progress and the game lives only on the practice screen.
+44. **A recording becomes a piece, not a raw transcript.** Basic Pitch runs without its melodia step, which
     added many notes nobody played and froze the page for seconds after the progress reached 100 %. Overtones and
     notes still ringing are cleaned up. The tempo map follows the player beat by beat, because one steady tempo
     loses the beat on a real take. The learner sets the beats per bar (4 by default): a wrong guess is easy to miss.

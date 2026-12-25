@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { rng, SR, synthPiano } from '../tests/audio/synth';
 import { writeWav } from '../tests/audio/wav';
 import type { Score } from '../src/core/types';
-import { nav, openLibrary } from './library';
+import { nav, openLibrary } from './helpers';
 
 type OK = {
   useApp: { getState: () => { settingsLoaded: boolean; screen: string; score: Score | null; updateSettings: (p: object) => void; go: (s: string) => void } };

@@ -1,19 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-
-type OK = {
-  runtime: { bus: { push: (e: object) => void }; engine: { now: () => number; player: { timeline: { timeAt: (b: number) => number } } } };
-  useApp: { getState: () => { settingsLoaded: boolean; updateSettings: (p: object) => void; score: { notes: { midi: number; startBeat: number; hand: string }[] } } };
-};
-
-async function openOdeRH(page: Page) {
-  await page.goto('/');
-  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
-  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'virtual', countInBars: 0, metronome: false }));
-  await page.getByRole('button', { name: /Library/ }).first().click();
-  const card = page.locator('.card', { hasText: 'Ode to Joy' });
-  await card.getByRole('button', { name: 'Right hand' }).click();
-  await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
-}
+import { test, expect } from '@playwright/test';
+import { openOdeRH, type OK } from './helpers';
 
 test('wait mode: right notes advance, a wrong note is graded and coached', async ({ page }) => {
   await openOdeRH(page);

@@ -12,6 +12,8 @@ export interface TakeMeta {
   source: InputSource;
   startedAt: number;
   durationSec: number;
+  completed?: boolean;
+  playedSec?: number;
   /** Wait mode does not judge timing. */
   timingJudged: boolean;
 }
@@ -82,6 +84,8 @@ export function summarizeTake(score: Score, results: NoteResult[], extras: Extra
     source: meta.source,
     startedAt: meta.startedAt,
     durationSec: meta.durationSec,
+    completed: meta.completed ?? false,
+    playedSec: meta.playedSec ?? 0,
     notes: results,
     extras,
     accuracy,

@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import type { Score, ScoreNote } from '../src/core/types';
-import { openLibrary } from './library';
+import { openLibrary, openOdeRH } from './helpers';
 
 type OK = {
   runtime: { engine: { player: { playing: boolean } } | null };
@@ -35,13 +35,17 @@ function recording(): Score {
   };
 }
 
-async function openSummary(page: Page) {
-  await openLibrary(page);
-  await page.getByRole('button', { name: 'My imports' }).click();
+async function showSummary(page: Page) {
   await page.evaluate((score) => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().set({ pendingImport: score }), recording());
   const summary = page.getByRole('dialog', { name: 'Import summary' });
   await expect(summary).toBeVisible();
   return summary;
+}
+
+async function openSummary(page: Page) {
+  await openLibrary(page);
+  await page.getByRole('button', { name: 'My imports' }).click();
+  return showSummary(page);
 }
 
 const playing = (page: Page) => page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.engine?.player.playing ?? false);
@@ -101,13 +105,12 @@ for (const [action, act] of [
 }
 
 test('recording summary: Listen leaves a running practice take alone', async ({ page }) => {
-  await openLibrary(page);
-  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
+  await openOdeRH(page);
   await page.getByRole('button', { name: 'Play along', exact: true }).click();
   await page.getByRole('button', { name: /Start/ }).click();
   await expect.poll(() => playing(page), { timeout: 10_000 }).toBe(true);
-  await page.evaluate((score) => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().set({ pendingImport: score }), recording());
-  await page.getByRole('dialog', { name: 'Import summary' }).getByRole('button', { name: 'Listen', exact: true }).click();
+  const summary = await showSummary(page);
+  await summary.getByRole('button', { name: 'Listen', exact: true }).click();
   await expect(page.locator('.toasts')).toContainText('Stop your practice take first.');
   expect(await playing(page)).toBe(true);
 });

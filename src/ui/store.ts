@@ -24,6 +24,7 @@ interface AppState {
   pianoProgress: number; // 0-1
   calibrationOpen: boolean;
   quickCheckOpen: boolean;
+  versusOpen: boolean;
   /** Top navigation revealed while it auto-hides (practice screen with a piece open). */
   navOpen: boolean;
   /** "Practise this" request for the practice screen (loop drill on a range). */
@@ -55,6 +56,7 @@ export const useApp = create<AppState>((set, get) => ({
   pianoProgress: 0,
   calibrationOpen: false,
   quickCheckOpen: false,
+  versusOpen: false,
   navOpen: false,
   pendingDrill: null,
   pendingImport: null,

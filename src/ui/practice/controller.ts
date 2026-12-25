@@ -20,6 +20,7 @@ export interface TakeOptions {
   /** Review item being drilled (graded on finish). */
   reviewId?: string | null;
   anyPitch?: boolean;
+  record?: boolean;
   /** Called with the result before it is saved (drills adapt their level). */
   onResult?: (r: TakeResult) => void;
 }
@@ -244,7 +245,7 @@ class PracticeController {
     const session = this.session;
     this.cleanup();
     if (result) this.opts?.onResult?.(result);
-    if (result && session && this.score && session.mode !== 'listen') {
+    if (result && session && this.score && session.mode !== 'listen' && this.opts?.record !== false) {
       const { lessonId } = useApp.getState();
       try {
         await recordTake(this.score, result, { lessonId });
