@@ -180,7 +180,7 @@ describe('progress of difficulty levels', () => {
 
     const [review] = await getDb().reviews.toArray();
     expect(review.scoreId).toBe('midi-song~L4');
-    expect(await loadScore(review.scoreId)).toMatchObject({ id: 'midi-song~L2', level: 2 });
+    expect(await loadScore(review.scoreId)).toMatchObject({ id: 'midi-song', level: 2 });
   });
 
   it('still lists and opens a piece whose levels cannot be worked out, without affecting the others', async () => {
