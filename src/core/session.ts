@@ -77,6 +77,8 @@ export class PracticeSession {
   private unsubs: (() => void)[] = [];
   private startedAt = 0;
   private startPerf = 0;
+  private firstPlayedAt = Infinity;
+  private lastPlayedAt = -Infinity;
   private allResults: NoteResult[] = [];
   private allExtras: ExtraNote[] = [];
   private failedInRow = 0;
@@ -157,7 +159,7 @@ export class PracticeSession {
       if (mode !== 'listen') this.follower = this.makePlayAlong(startTime);
       this.unsubs.push(
         p.loopWrap.on(({ iteration, time }) => this.onWrap(iteration, time)),
-        p.ended.on(() => this.finish()),
+        p.ended.on(() => this.finish(true)),
         p.stateChange.on((s) => {
           if (s === 'playing' && this.state === 'countIn') this.setState('running');
         }),
@@ -210,6 +212,10 @@ export class PracticeSession {
   handleNote(e: NoteEvent): void {
     if (this.state === 'idle' || this.state === 'finished') return;
     if (this.config.anyPitch && e.kind !== 'pedal' && this.score.notes.length) e = { ...e, midi: this.score.notes[0].midi };
+    if (e.kind === 'noteOn' && e.confidence >= this.config.confidenceThreshold) {
+      this.firstPlayedAt = Math.min(this.firstPlayedAt, e.time);
+      this.lastPlayedAt = Math.max(this.lastPlayedAt, e.time);
+    }
     const f = this.routeByTime(e.time);
     if (!f) return;
     this.dispatch(f.onNote(e));
@@ -247,7 +253,7 @@ export class PracticeSession {
           this.onAdvance(fb.eventIndex);
           break;
         case 'done':
-          if (this.config.mode === 'wait' || this.config.mode === 'followme') queueMicrotask(() => this.finish());
+          if (this.config.mode === 'wait' || this.config.mode === 'followme') queueMicrotask(() => this.finish(true));
           break;
         default:
           break;
@@ -375,7 +381,7 @@ export class PracticeSession {
   private finished_ = false;
   private result: TakeResult | null = null;
 
-  private finish(): TakeResult | null {
+  private finish(completed = false): TakeResult | null {
     if (this.finished_) return this.result;
     this.finished_ = true;
     const now = this.deps.now();
@@ -405,6 +411,8 @@ export class PracticeSession {
       source: this.config.source,
       startedAt: this.startPerf,
       durationSec: now - this.startedAt,
+      completed,
+      playedSec: Math.max(0, this.lastPlayedAt - this.firstPlayedAt),
       timingJudged: this.follower?.timingJudged ?? true,
     });
     this.finished.emit(this.result);

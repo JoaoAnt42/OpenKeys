@@ -7,7 +7,7 @@ import { webMidiSupported } from '../../core/input/midi/midi';
  * Small banner shown where input is needed: turns the chosen input on (a user gesture is
  * required for the mic / MIDI permission) and explains problems instead of failing silently.
  */
-export function InputStatus() {
+export function InputStatus({ setupDisabled = false }: { setupDisabled?: boolean }) {
   const source = useApp((s) => s.settings.inputSource);
   const set = useApp((s) => s.set);
   const [mic, setMic] = useState(runtime.mic?.status ?? 'idle');
@@ -32,7 +32,7 @@ export function InputStatus() {
         <button className="btn small primary" onClick={() => void runtime.startMic()}>
           Turn on the microphone
         </button>
-        <button className="btn small" onClick={() => set({ calibrationOpen: true })}>
+        <button className="btn small" onClick={() => set({ calibrationOpen: true })} disabled={setupDisabled}>
           Set up
         </button>
       </div>

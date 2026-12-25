@@ -23,7 +23,7 @@ export function heatColor(acc: number): { background: string; color: string } {
   return { background: 'var(--ok-red)', color: 'var(--ok-white)' };
 }
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
+export const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPractise, onReplay }: Props) {
   const measureNo = (i: number) => score.measures[i]?.number ?? i + 1;

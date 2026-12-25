@@ -5,7 +5,7 @@ import { measureAtBeat, scoreEndBeat } from '../../core/score/tempo';
 import { noteRange } from '../../core/score/validate';
 import { fitKeyRange } from '../../core/score/keyRange';
 import { useApp } from '../store';
-import { runtime } from '../runtime';
+import { openSoundCheck, runtime } from '../runtime';
 import { useDark, useMedia, useWindowWidth } from '../hooks';
 import { PianoKeyboard } from '../components/PianoKeyboard';
 import { InputMeter } from '../components/InputMeter';
@@ -18,13 +18,14 @@ import { practice } from './controller';
 import { practiceLive } from './live';
 import { feedbackText } from './feedbackCopy';
 import { measureMastery, pieceMastery } from '../../core/progress/progress';
-import { QuickCheck } from '../calibration/QuickCheck';
 import { TakeReplay } from './TakeReplay';
 import { ShortcutsHelp } from '../components/ShortcutsHelp';
 import { kvSet } from '../../core/progress/db';
 import { Icon } from '../components/Icon';
 import { ListenOptions } from './ListenOptions';
 import { SourceSwitch } from '../components/SourceSwitch';
+import { recordTurn, type Game } from '../../core/versus';
+import { VersusDialog } from './VersusDialog';
 
 const MODES: { id: PracticeMode; label: string; hint: string }[] = [
   { id: 'listen', label: 'Listen', hint: 'Hear the piece; the cursor follows.' },
@@ -80,12 +81,23 @@ function Practice({ score }: { score: Score }) {
   const [baseC, setBaseC] = useState(runtime.virtual.baseC);
   const pulseRef = useRef<HTMLDivElement>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
-  const [quickCheck, setQuickCheck] = useState(false);
   const [anyPitch, setAnyPitch] = useState(false);
   const [replay, setReplay] = useState(false);
   const [help, setHelp] = useState(false);
+  const [game, setGameState] = useState<Game | 'setup' | null>(null);
+  const gameRef = useRef(game);
+  const versusTake = useRef(false);
+  const [startingTurn, setStartingTurn] = useState(false);
 
   const running = state !== 'idle' && state !== 'finished';
+  const locked = running || game !== null;
+  const playingTurn = running && game !== null && game !== 'setup' ? game : null;
+  const setGame = useCallback((next: Game | 'setup' | null) => {
+    gameRef.current = next;
+    setGameState(next);
+    useApp.getState().set({ versusOpen: next !== null });
+  }, []);
+  useEffect(() => () => useApp.getState().set({ versusOpen: false }), []);
   const micMode = settings.inputSource === 'mic';
   const r = noteRange(score.notes);
   const width = useWindowWidth();
@@ -141,12 +153,18 @@ function Practice({ score }: { score: Score }) {
     const offs = [
       practice.stateChange.on(setState),
       practice.takeEnded.on((res) => {
-        setResult(res);
         setRampTempo(null);
         if (res) setLine('');
+        const open = gameRef.current;
+        if (versusTake.current) {
+          if (open && open !== 'setup') setGame(recordTurn(open, res));
+          return;
+        }
+        if (open) return;
+        setResult(res);
         // Many unclear notes in mic mode: offer the sound check.
         if (res && res.source === 'mic' && res.notes.length >= 8 && res.uncertainCount / res.notes.length > 0.2) {
-          useApp.getState().toast('Many notes were unclear to the microphone.', 'warn', { label: 'Sound check', run: () => setQuickCheck(true) });
+          useApp.getState().toast('Many notes were unclear to the microphone.', 'warn', { label: 'Sound check', run: openSoundCheck });
         }
       }),
       practice.feedback.on((fb) => {
@@ -178,11 +196,16 @@ function Practice({ score }: { score: Score }) {
       setResult(null);
       setLine('');
       setStreak(0);
+      versusTake.current = gameRef.current !== null;
+      if (versusTake.current) {
+        const wholePiece = { startMeasure: 0, endMeasure: score.measures.length - 1 };
+        return practice.start({ mode, hands, tempoFactor: tempo, range: wholePiece, loop: false, reviewId: null, record: false });
+      }
       const m = over?.mode ?? mode;
       const rg = over?.range !== undefined ? over.range : range;
       const startM = rg?.startMeasure ?? measureAtBeat(score, practice.idle);
       const effRange = rg ?? (startM > 0 ? { startMeasure: startM, endMeasure: score.measures.length - 1 } : null);
-      void practice.start({ mode: m, hands, tempoFactor: over?.tempo ?? tempo, range: effRange, loop: over?.loop ?? (loopOn && !!rg), reviewId, anyPitch, onResult: (r) => onResultRef.current?.(r) });
+      return practice.start({ mode: m, hands, tempoFactor: over?.tempo ?? tempo, range: effRange, loop: over?.loop ?? (loopOn && !!rg), reviewId, anyPitch, onResult: (r) => onResultRef.current?.(r) });
     },
     [mode, range, score, hands, tempo, loopOn, reviewId, anyPitch],
   );
@@ -215,7 +238,31 @@ function Practice({ score }: { score: Score }) {
     practiceLive.changed();
   };
 
+  const openGame = () => {
+    setResult(null);
+    setReplay(false);
+    setGame('setup');
+  };
+
+  const endGame = () => {
+    setGame(null);
+    practice.stop(false);
+    if (range) setLoopRange(range.startMeasure, range.endMeasure);
+  };
+
+  const startTurn = async () => {
+    const opened = gameRef.current;
+    setStartingTurn(true);
+    try {
+      await start();
+      if (gameRef.current !== opened) practice.stop(false);
+    } finally {
+      setStartingTurn(false);
+    }
+  };
+
   const jumpMeasure = (m: number) => {
+    if (gameRef.current) return;
     const mm = Math.max(0, Math.min(score.measures.length - 1, m));
     if (practice.running) practice.stop(false);
     practice.setIdleBeat(score.measures[mm].startBeat);
@@ -228,6 +275,14 @@ function Practice({ score }: { score: Score }) {
       const t = e.target as HTMLElement;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
       const letterOk = e.shiftKey || settings.inputSource !== 'virtual';
+      if (gameRef.current) {
+        if (e.key === '?') setHelp(true);
+        else if (e.code === 'Space' && practice.running) {
+          e.preventDefault();
+          stop();
+        }
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         toggle();
@@ -264,6 +319,7 @@ function Practice({ score }: { score: Score }) {
   useEffect(() => {
     if (settings.restartKey === null) return;
     return runtime.bus.events.on((e) => {
+      if (gameRef.current) return;
       if (e.kind === 'noteOn' && e.source === 'midi' && e.midi === settings.restartKey) {
         practice.stop(false);
         window.setTimeout(() => start(), 50);
@@ -279,18 +335,32 @@ function Practice({ score }: { score: Score }) {
   const twoHandsInMic = micMode && hands === 'both' && hasL && hasR;
   const measureNo = (i: number) => score.measures[i]?.number ?? i + 1;
 
+  const progressRange = game ? null : range;
+
   return (
     <div className={`practice${running ? ' playing' : ''}`}>
       <div className="toolbar" role="toolbar" aria-label="Practice controls">
         <button className="icon-btn soft nav-handle" onClick={() => useApp.getState().set({ navOpen: true })} aria-label="Show menu" title="Show menu">
           <Icon name="menu" size={18} />
         </button>
-        <button className={`btn small start${running ? '' : ' primary'}`} onClick={toggle} aria-keyshortcuts="Space">
+        <button className={`btn small start${running ? '' : ' primary'}`} onClick={toggle} aria-keyshortcuts="Space" disabled={game !== null && !running}>
           {running ? <><Icon name="square" size={16} /> Stop</> : <><Icon name="play" size={16} /> Start</>}
         </button>
+        {playingTurn ? (
+          <>
+            <span className="pill">{playingTurn.names[playingTurn.turn]}'s turn</span>
+            <button className="btn small" onClick={endGame}>
+              Quit game
+            </button>
+          </>
+        ) : (
+          !running && <button className="btn small" onClick={openGame} disabled={locked || anyPitch || (mode !== 'wait' && mode !== 'playalong')}>
+            Versus
+          </button>
+        )}
         <div className="seg group" role="radiogroup" aria-label="Mode">
           {MODES.map((m) => (
-            <button key={m.id} aria-pressed={mode === m.id} disabled={running} onClick={() => setMode(m.id)} title={m.hint}>
+            <button key={m.id} aria-pressed={mode === m.id} disabled={locked} onClick={() => setMode(m.id)} title={m.hint}>
               {m.label}
             </button>
           ))}
@@ -300,7 +370,7 @@ function Practice({ score }: { score: Score }) {
             <button
               key={h}
               aria-pressed={hands === h}
-              disabled={running || (h === 'L' && !hasL) || (h === 'R' && !hasR) || (h === 'both' && !(hasL && hasR))}
+              disabled={locked || (h === 'L' && !hasL) || (h === 'R' && !hasR) || (h === 'both' && !(hasL && hasR))}
               onClick={() => setHands(h)}
               aria-keyshortcuts="Shift+H"
             >
@@ -311,13 +381,13 @@ function Practice({ score }: { score: Score }) {
         <div className="group tempo" role="group" aria-label="Tempo and metronome">
           <label title="Tempo (+/−)">
             <span className="sr-only">Tempo</span>
-            <input type="range" min={25} max={150} step={5} value={Math.round(tempo * 100)} disabled={running} onChange={(e) => setTempo(Number(e.target.value) / 100)} aria-label="Tempo percent" />
+            <input type="range" min={25} max={150} step={5} value={Math.round(tempo * 100)} disabled={locked} onChange={(e) => setTempo(Number(e.target.value) / 100)} aria-label="Tempo percent" />
             <span className="tempo-value">{Math.round((rampTempo ?? tempo) * 100)}%</span>
           </label>
           <button
             className="metronome"
             onClick={() => update({ metronome: !settings.metronome })}
-            disabled={running}
+            disabled={locked}
             aria-pressed={settings.metronome}
             aria-label="Metronome"
             title="Metronome"
@@ -326,7 +396,7 @@ function Practice({ score }: { score: Score }) {
           </button>
           <div ref={pulseRef} className="pulse-dot" aria-hidden="true" title="Beat" />
         </div>
-        {range && (
+        {range && !game && (
           <span className="pill">
             Loop bars {measureNo(range.startMeasure)}–{measureNo(range.endMeasure)}
             <button className="btn ghost small" onClick={clearLoop} disabled={running} aria-label="Clear loop">
@@ -347,7 +417,7 @@ function Practice({ score }: { score: Score }) {
         </div>
       </div>
 
-      <PlayProgress start={range ? startBeatOf(range.startMeasure) : 0} end={range && range.endMeasure + 1 < score.measures.length ? startBeatOf(range.endMeasure + 1) : endBeat} />
+      <PlayProgress start={progressRange ? startBeatOf(progressRange.startMeasure) : 0} end={progressRange && progressRange.endMeasure + 1 < score.measures.length ? startBeatOf(progressRange.endMeasure + 1) : endBeat} />
 
       <div className="stage">
         {showSheet && (
@@ -357,7 +427,7 @@ function Practice({ score }: { score: Score }) {
             noteNameOpacity={nameOpacity}
             dark={dark}
             onMeasureClick={(m) => jumpMeasure(m)}
-            onLoopSelect={(a, b) => !running && setLoopRange(a, b)}
+            onLoopSelect={(a, b) => !locked && setLoopRange(a, b)}
           />
         )}
         {showFalling && <FallingNotes score={score} low={low} high={high} hands={hands} lookAheadSec={settings.lookAheadSec} dark={dark} showNames={nameOpacity > 0.3} />}
@@ -380,9 +450,9 @@ function Practice({ score }: { score: Score }) {
         )}
       </div>
 
+      {game && !running && <VersusDialog game={game} mode={mode} starting={startingTurn} onGame={setGame} onStartTurn={() => void startTurn()} onClose={endGame} />}
       {help && <ShortcutsHelp virtual={settings.inputSource === 'virtual'} onClose={() => setHelp(false)} />}
       {replay && result && <TakeReplay score={score} result={result} onClose={() => setReplay(false)} />}
-      {quickCheck && <QuickCheck onClose={() => setQuickCheck(false)} />}
       <div className="bottom">
         {/* The keys come first, touching the notes above them; everything else sits below. */}
         <PianoKeyboard
@@ -400,7 +470,7 @@ function Practice({ score }: { score: Score }) {
         <div className="status">
           <div className="row status-line">
             {!compact && <InputMeter />}
-            <SourceSwitch disabled={running} />
+            <SourceSwitch disabled={locked} />
             <div className="grow feedback-line" aria-live="polite">
               {line || (running ? '' : mode === 'loop' && !range ? `${modeHint} Drag across bars to choose it.` : modeHint)}
             </div>
@@ -412,11 +482,11 @@ function Practice({ score }: { score: Score }) {
               {score.title}
               {score.variant ? ` · ${score.variant}` : ''}
             </span>
-            <button className="btn small" onClick={() => go('library')} disabled={running}>
+            <button className="btn small" onClick={() => go('library')} disabled={locked}>
               Library
             </button>
           </div>
-          <InputStatus />
+          <InputStatus setupDisabled={game !== null} />
           {anyPitch && <div className="notice info small">Rhythm drill: any key counts; only your timing is judged.</div>}
           {twoHandsInMic && <div className="notice info small">Chord detection is approximate in mic mode; unclear notes are marked unsure and never count against you.</div>}
           {micMode && !settings.micAllowSpeakerPlayback && mode !== 'listen' && hands !== 'both' && settings.accompaniment && (
