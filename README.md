@@ -36,6 +36,8 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
 - **Your music**: import **MusicXML / MXL** (e.g. exported from MuseScore), **MIDI**, **ABC** and `.openkeys.json`
   by drag-and-drop. Repeats, voltas and D.C./D.S. are unrolled for judging while the sheet keeps its written layout.
   Write your own exercises in the built-in **ABC script editor**.
+  Import a recording too (MP3, WAV and other audio your browser can read, up to 15 minutes): **Basic Pitch** works
+  out the notes on your device and it becomes a piece you can practise.
 - **15 built-in pieces** (public-domain compositions, mostly arranged by the project): Ode to Joy, Für Elise
   and Gymnopédie No. 1 (each the opening, plus the complete piece with fingering), Bach's Prelude in C, Minuet in
   G, Canon in D, Greensleeves and more, each in graded versions.

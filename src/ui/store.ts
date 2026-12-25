@@ -33,6 +33,7 @@ interface AppState {
   practicePreset: { mode?: import('../core/types').PracticeMode; hands?: import('../core/types').HandSelection; tempo?: number; anyPitch?: boolean; autoStart?: boolean } | null;
   /** Score waiting for the import summary dialog. */
   pendingImport: Score | null;
+  transcribing: { name: string; progress: number; cancel: () => void } | null;
   go: (s: Screen) => void;
   setScore: (s: Score | null, lessonId?: string | null) => void;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -59,6 +60,7 @@ export const useApp = create<AppState>((set, get) => ({
   navOpen: false,
   pendingDrill: null,
   pendingImport: null,
+  transcribing: null,
   practicePreset: null,
   go: (screen) => set({ screen, navOpen: false }),
   setScore: (score, lessonId = null) => set({ score, lessonId }),

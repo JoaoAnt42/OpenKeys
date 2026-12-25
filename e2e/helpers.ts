@@ -20,3 +20,10 @@ export async function openSong(page: Page, title: string, variant: string) {
 }
 
 export const openOdeRH = (page: Page) => openSong(page, 'Ode to Joy', 'Right hand');
+
+export const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
+
+export async function openLibrary(page: Page) {
+  await openApp(page);
+  await nav(page, 'Library').click();
+}

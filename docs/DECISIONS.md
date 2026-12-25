@@ -160,3 +160,7 @@ frustrating feedback**. This file records those choices and why.
 43. **Versus is turns over Wait and Play along, not another mode.** Players share one piano and play the whole
     piece in order with the settings chosen beforehand, which stay locked until the ranking is closed. A turn
     saves no progress and the game lives only on the practice screen.
+44. **A recording becomes a piece, not a raw transcript.** Basic Pitch runs without its melodia step, which
+    added many notes nobody played and froze the page for seconds after the progress reached 100 %. Overtones and
+    notes still ringing are cleaned up. The tempo map follows the player beat by beat, because one steady tempo
+    loses the beat on a real take. The learner sets the beats per bar (4 by default): a wrong guess is easy to miss.
