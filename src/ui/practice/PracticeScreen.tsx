@@ -5,7 +5,7 @@ import { measureAtBeat, scoreEndBeat } from '../../core/score/tempo';
 import { noteRange } from '../../core/score/validate';
 import { fitKeyRange } from '../../core/score/keyRange';
 import { useApp } from '../store';
-import { runtime } from '../runtime';
+import { openSoundCheck, runtime } from '../runtime';
 import { useDark, useMedia, useWindowWidth } from '../hooks';
 import { PianoKeyboard } from '../components/PianoKeyboard';
 import { InputMeter } from '../components/InputMeter';
@@ -18,7 +18,6 @@ import { practice } from './controller';
 import { practiceLive } from './live';
 import { feedbackText } from './feedbackCopy';
 import { measureMastery, pieceMastery } from '../../core/progress/progress';
-import { QuickCheck } from '../calibration/QuickCheck';
 import { TakeReplay } from './TakeReplay';
 import { ShortcutsHelp } from '../components/ShortcutsHelp';
 import { kvSet } from '../../core/progress/db';
@@ -82,7 +81,6 @@ function Practice({ score }: { score: Score }) {
   const [baseC, setBaseC] = useState(runtime.virtual.baseC);
   const pulseRef = useRef<HTMLDivElement>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
-  const [quickCheck, setQuickCheck] = useState(false);
   const [anyPitch, setAnyPitch] = useState(false);
   const [replay, setReplay] = useState(false);
   const [help, setHelp] = useState(false);
@@ -166,7 +164,7 @@ function Practice({ score }: { score: Score }) {
         setResult(res);
         // Many unclear notes in mic mode: offer the sound check.
         if (res && res.source === 'mic' && res.notes.length >= 8 && res.uncertainCount / res.notes.length > 0.2) {
-          useApp.getState().toast('Many notes were unclear to the microphone.', 'warn', { label: 'Sound check', run: () => !gameRef.current && setQuickCheck(true) });
+          useApp.getState().toast('Many notes were unclear to the microphone.', 'warn', { label: 'Sound check', run: openSoundCheck });
         }
       }),
       practice.feedback.on((fb) => {
@@ -455,7 +453,6 @@ function Practice({ score }: { score: Score }) {
       {game && !running && <VersusDialog game={game} mode={mode} starting={startingTurn} onGame={setGame} onStartTurn={() => void startTurn()} onClose={endGame} />}
       {help && <ShortcutsHelp virtual={settings.inputSource === 'virtual'} onClose={() => setHelp(false)} />}
       {replay && result && <TakeReplay score={score} result={result} onClose={() => setReplay(false)} />}
-      {quickCheck && <QuickCheck onClose={() => setQuickCheck(false)} />}
       <div className="bottom">
         {/* The keys come first, touching the notes above them; everything else sits below. */}
         <PianoKeyboard

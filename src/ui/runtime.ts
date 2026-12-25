@@ -29,7 +29,7 @@ const proxyClock: AudioClock = {
   audioToPerf: (s) => getEngine()?.audioToPerf(s) ?? s * 1000,
 };
 
-const openSoundCheck = () => {
+export const openSoundCheck = () => {
   const { versusOpen, set } = useApp.getState();
   if (!versusOpen) set({ quickCheckOpen: true });
 };

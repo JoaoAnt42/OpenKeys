@@ -87,7 +87,6 @@ async function expectLocked(page: Page, shown: { hands: string; tempo: string },
   await expect(control(page, 'Wait')).toHaveAttribute('aria-pressed', 'true');
   await expect(control(page, shown.hands)).toHaveAttribute('aria-pressed', 'true');
   await expect(toolbar(page).locator('.tempo-value')).toHaveText(shown.tempo);
-  await expect(toolbar(page)).not.toContainText('Loop bars');
 }
 
 async function expectSpaceStartsNothing(page: Page, stillShown: string) {
@@ -235,6 +234,7 @@ test('versus: mode, hands, tempo, bars and input stay locked until the ranking c
   await inVersus(page, 'Done').click();
 
   await expectNormalControls(page);
+  await expect(toolbar(page)).not.toContainText('Loop bars');
   expect(await storedProgress(page)).toEqual(before);
 });
 
