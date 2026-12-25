@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Score, Section } from '../../core/types';
 import { summarize, formatDuration } from '../../core/score/summary';
 import { checkRange, octaveFold, transposeScore } from '../../core/score/validate';
 import { assignHandsBySplit } from '../../core/score/hands';
+import { withBeatsPerBar } from '../../core/score/fromRecording';
 import { midiToName } from '../../core/music';
 import { saveImportedScore } from '../../core/progress/library';
 import { useApp } from '../store';
+import { runtime } from '../runtime';
 import { Icon } from './Icon';
 
 /**
@@ -25,11 +27,22 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
   const [sections, setSections] = useState<Section[]>(initial.sections ?? []);
   const sum = useMemo(() => summarize(score), [score]);
   const range = useMemo(() => checkRange(score, settings.range), [score, settings.range]);
+  const recording = initial.tags?.includes('recording') ?? false;
+  const [listening, setListening] = useState(false);
+  const playback = useRef<(() => void) | null>(null);
   const singleStaff = initial.source === 'midi' || initial.source === 'abc' || score.notes.every((n) => n.hand !== 'L');
 
   const close = () => set({ pendingImport: null });
 
+  const stopListening = () => {
+    playback.current?.();
+    playback.current = null;
+    setListening(false);
+  };
+  useEffect(() => stopListening, [score, bpm]);
+
   const final = (): Score => {
+    const tags = score.tags?.filter((t) => t !== 'recording');
     const ratio = bpm / (score.tempoMap[0]?.bpm || bpm);
     return {
       ...score,
@@ -37,6 +50,31 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
       composer: composer.trim() || undefined,
       tempoMap: score.tempoMap.map((t) => ({ ...t, bpm: Math.round(t.bpm * ratio * 100) / 100 })),
       sections: sections.length ? sections : undefined,
+      tags: recording && !tags?.length ? undefined : tags,
+    };
+  };
+
+  const listen = async () => {
+    if (playback.current) return stopListening();
+    let cancelled = false;
+    playback.current = () => {
+      cancelled = true;
+    };
+    setListening(true);
+    const eng = await runtime.ensureAudio();
+    if (cancelled) return;
+    eng.player.setScore(final());
+    eng.player.configure({ tempoFactor: 1, audibleHands: 'both', metronome: false, countInBars: 0, loop: null });
+    eng.player.start(0);
+    const off = eng.player.stateChange.on((s) => {
+      if (s !== 'stopped') return;
+      off();
+      playback.current = null;
+      setListening(false);
+    });
+    playback.current = () => {
+      off();
+      eng.player.stop();
     };
   };
 
@@ -60,6 +98,13 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
     const notes = score.notes.map((n) => ({ ...n }));
     assignHandsBySplit(notes, value);
     setScore({ ...score, notes, musicxml: undefined });
+  };
+
+  const rebar = (beats: 2 | 3 | 4) => {
+    const next = withBeatsPerBar(score, beats);
+    const last = next.measures.length - 1;
+    setScore(next);
+    setSections(sections.map((s) => ({ ...s, startMeasure: Math.min(s.startMeasure, last), endMeasure: Math.min(s.endMeasure, last) })));
   };
 
   return (
@@ -105,7 +150,17 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
             Written tempo (bpm)
             <input type="number" min={20} max={300} value={bpm} onChange={(e) => setBpm(Number(e.target.value) || 100)} />
           </label>
-          {singleStaff && (
+          {recording && (
+            <label className="field">
+              Beats per bar
+              <select value={score.timeSignatures[0].numerator} onChange={(e) => rebar(Number(e.target.value) as 2 | 3 | 4)}>
+                <option>2</option>
+                <option>3</option>
+                <option>4</option>
+              </select>
+            </label>
+          )}
+          {(recording || singleStaff) && (
             <label className="field">
               Hand split point: {midiToName(split)}
               <input type="range" min={48} max={72} value={split} onChange={(e) => resplit(Number(e.target.value))} />
@@ -140,6 +195,11 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
           <button className="btn" onClick={() => void save(false)}>
             Save
           </button>
+          {recording && (
+            <button className="btn" onClick={() => void listen()}>
+              <Icon name={listening ? 'square' : 'play'} size={16} /> {listening ? 'Stop' : 'Listen'}
+            </button>
+          )}
           <button className="btn ghost" onClick={close}>
             Cancel
           </button>
