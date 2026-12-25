@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { builtInEntries, importedEntries, loadScore, deleteImportedScore, VARIANT_LABEL, type LibraryEntry } from '../../core/progress/library';
+import { builtInEntries, importedEntries, loadScore, loadImport, deleteImportedScore, type LibraryEntry } from '../../core/progress/library';
 import { measureMastery } from '../../core/progress/progress';
 import { serializeScore } from '../../core/score/json';
 import { useApp } from '../store';
@@ -31,9 +31,8 @@ export function Library() {
     void (async () => {
       const m = new Map<string, Map<number, number>>();
       for (const e of all) {
-        const ids = e.variants ? e.variants.map((v) => v.id) : [e.id];
         const merged = new Map<number, number>();
-        for (const id of ids) for (const [k, v] of await measureMastery(id)) merged.set(k, Math.max(merged.get(k) ?? 0, v));
+        for (const { id } of e.variants) for (const [k, v] of await measureMastery(id)) merged.set(k, Math.max(merged.get(k) ?? 0, v));
         if (merged.size) m.set(e.id, merged);
       }
       setMastery(m);
@@ -99,28 +98,24 @@ export function Library() {
                 <h3 style={{ marginBottom: 2 }}>{e.title}</h3>
                 <div className="muted small">{e.composer}</div>
               </div>
-              <span className="small" style={{ whiteSpace: 'nowrap' }} title={e.variants ? 'Difficulty of the easiest and hardest arrangement (1–10)' : 'Difficulty (1–10)'}>
+              <span className="small" style={{ whiteSpace: 'nowrap' }} title={e.variants.length > 1 ? 'Difficulty of the easiest and hardest arrangement (1–10)' : 'Difficulty (1–10)'}>
                 {e.maxDifficulty && e.maxDifficulty !== e.difficulty ? `${e.difficulty}–${e.maxDifficulty}` : e.difficulty}/10
               </span>
             </div>
             {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}
             <MasteryStrip measures={e.measures} mastery={mastery.get(e.id)} />
             <div className="row" style={{ marginTop: 10 }}>
-              {e.variants ? (
-                e.variants.map((v) => (
-                  <button key={v.id} className="btn small" onClick={() => void open(v.id)} title={`Difficulty ${v.difficulty}/10`}>
-                    {VARIANT_LABEL[v.variant]}
-                  </button>
-                ))
-              ) : (
+              {e.variants.map((v) => (
+                <button key={v.id} className="btn small" onClick={() => void open(v.id)} title={`Difficulty ${v.difficulty}/10`}>
+                  {v.label}
+                </button>
+              ))}
+              {!e.builtIn && (
                 <>
-                  <button className="btn small primary" onClick={() => void open(e.id)}>
-                    Practise
-                  </button>
                   <button
                     className="btn small"
                     onClick={async () => {
-                      const s = await loadScore(e.id);
+                      const s = await loadImport(e.id);
                       if (s) set({ pendingImport: s });
                     }}
                   >
@@ -129,7 +124,7 @@ export function Library() {
                   <button
                     className="btn small"
                     onClick={async () => {
-                      const s = await loadScore(e.id);
+                      const s = await loadImport(e.id);
                       if (s) downloadText(`${s.title.replace(/[^\w\- ]+/g, '')}.openkeys.json`, serializeScore(s));
                     }}
                   >

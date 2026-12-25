@@ -1,18 +1,25 @@
 import type { Score } from '../types';
 import type { TakeResult } from '../judge/types';
 import { getDb, type MeasureStatRecord, type ReviewRecord, type SessionRecord } from './db';
+import { importedRow, loadScore } from './library';
 import { DAY_MS, SM2_INITIAL, localDateKey, qualityFromAccuracy, sm2 } from './sm2';
 
 /** EMA weight of the newest take in per-measure mastery. */
 const MASTERY_ALPHA = 0.35;
 
+async function titleWithLevel(score: Score): Promise<string> {
+  const level = score.level ?? (await loadScore(score.id).catch(() => null))?.level;
+  return level ? `${score.title} (Level ${level})` : score.title;
+}
+
 /** Saves a finished take: session log, practice time, per-measure mastery, review items, lesson stars. */
 export async function recordTake(score: Score, take: TakeResult, opts: { lessonId?: string | null; minStarsToUnlock?: number } = {}): Promise<void> {
   const db = getDb();
   const now = Date.now();
+  const scoreTitle = await titleWithLevel(score);
   const session: SessionRecord = {
     scoreId: score.id,
-    scoreTitle: score.title,
+    scoreTitle,
     startedAt: take.startedAt || now,
     durationSec: take.durationSec,
     mode: take.mode,
@@ -48,7 +55,7 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
         const rec: ReviewRecord = {
           id,
           scoreId: score.id,
-          scoreTitle: score.title,
+          scoreTitle,
           startMeasure: t.startMeasure,
           endMeasure: t.endMeasure,
           tempoFactor: t.suggestedTempo,
@@ -63,8 +70,8 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
       const prev = await db.lessons.get(opts.lessonId);
       if (!prev || prev.stars < take.stars) await db.lessons.put({ lessonId: opts.lessonId, stars: take.stars, completedAt: take.stars >= (opts.minStarsToUnlock ?? 2) ? now : prev?.completedAt });
     }
-    const stored = await db.scores.get(score.id);
-    if (stored) await db.scores.update(score.id, { lastPlayedAt: now });
+    const stored = await importedRow(score.id);
+    if (stored) await db.scores.update(stored.id, { lastPlayedAt: now });
   });
   await kvLastPiece(score.id);
 }

@@ -1,13 +1,16 @@
-import type { Score } from '../types';
+import type { Level, Score } from '../types';
 import { BUILT_IN_SONGS, SONG_LICENSE, type BuiltInSong } from '../content/songs';
 import { parseAbc } from '../score/abc';
 import { parseMusicXml } from '../score/musicxml';
 import { estimateDifficulty } from '../score/difficulty';
+import { deriveLevels, levelId, parseLevelId } from '../score/levels';
 import { getDb, type StoredScore } from './db';
 
 export type Variant = 'R' | 'easy' | 'full';
 
-export const VARIANT_LABEL: Record<Variant, string> = { R: 'Right hand', easy: 'Easy (both hands)', full: 'Full' };
+const VARIANT_LABEL: Record<Variant, string> = { R: 'Right hand', easy: 'Easy (both hands)', full: 'Full' };
+
+const ALL_LEVELS: Level[] = [1, 2, 3, 4, 5];
 
 const cache = new Map<string, Score>();
 
@@ -46,7 +49,7 @@ export interface LibraryEntry {
   /** The hardest arrangement, when there are several. */
   maxDifficulty?: number;
   pieceId?: string;
-  variants?: { variant: Variant; label?: string; id: string; difficulty: number }[];
+  variants: { id: string; label: string; difficulty: number }[];
   notesMoved?: boolean;
   blurb?: string;
   addedAt?: number;
@@ -65,11 +68,16 @@ function difficultyOf(score: Score): number {
   return v;
 }
 
+function difficultyRange(variants: LibraryEntry['variants']): { difficulty: number; maxDifficulty: number } {
+  const ratings = variants.map((v) => v.difficulty);
+  return { difficulty: Math.min(...ratings), maxDifficulty: Math.max(...ratings) };
+}
+
 export function builtInEntries(): LibraryEntry[] {
   return BUILT_IN_SONGS.map((song) => {
     const variants = builtInVariants(song).map((variant) => {
       const s = builtInScore(song, variant);
-      return { variant, id: s.id, difficulty: difficultyOf(s) };
+      return { id: s.id, label: VARIANT_LABEL[variant], difficulty: difficultyOf(s) };
     });
     const easy = builtInScore(song, 'easy');
     return {
@@ -77,8 +85,7 @@ export function builtInEntries(): LibraryEntry[] {
       title: song.title,
       composer: song.composer,
       builtIn: true,
-      difficulty: Math.min(...variants.map((v) => v.difficulty)),
-      maxDifficulty: Math.max(...variants.map((v) => v.difficulty)),
+      ...difficultyRange(variants),
       pieceId: song.id,
       variants,
       blurb: song.blurb,
@@ -87,22 +94,44 @@ export function builtInEntries(): LibraryEntry[] {
   });
 }
 
-export async function importedEntries(): Promise<LibraryEntry[]> {
-  const rows = await getDb().scores.where('builtIn').equals(0).toArray();
-  return rows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    composer: r.composer,
-    builtIn: false,
-    difficulty: r.difficulty,
-    addedAt: r.addedAt,
-    lastPlayedAt: r.lastPlayedAt,
-    measures: r.score.measures.length,
-  }));
+function importedArrangements(row: StoredScore): Pick<LibraryEntry, 'variants' | 'notesMoved'> {
+  try {
+    const levels = deriveLevels(row.score);
+    return {
+      variants: levels.map((s) => ({ id: s.id, label: s.variant!, difficulty: estimateDifficulty(s).level })),
+      notesMoved: levels.some((s) => s.level === 2),
+    };
+  } catch {
+    return { variants: [{ id: row.id, label: 'Practise', difficulty: row.difficulty }] };
+  }
 }
 
-export async function loadImport(_id: string): Promise<Score | null> {
-  return null;
+export async function importedEntries(): Promise<LibraryEntry[]> {
+  const rows = await getDb().scores.where('builtIn').equals(0).toArray();
+  return rows.map((r) => {
+    const arrangements = importedArrangements(r);
+    return {
+      id: r.id,
+      title: r.title,
+      composer: r.composer,
+      builtIn: false,
+      ...arrangements,
+      ...difficultyRange(arrangements.variants),
+      addedAt: r.addedAt,
+      lastPlayedAt: r.lastPlayedAt,
+      measures: r.score.measures.length,
+    };
+  });
+}
+
+export async function importedRow(id: string): Promise<StoredScore | undefined> {
+  const scores = getDb().scores;
+  const parsed = parseLevelId(id);
+  return (await scores.get(id)) ?? (parsed ? await scores.get(parsed.baseId) : undefined);
+}
+
+export async function loadImport(id: string): Promise<Score | null> {
+  return (await getDb().scores.get(id))?.score ?? null;
 }
 
 export async function saveImportedScore(score: Score): Promise<void> {
@@ -122,11 +151,20 @@ export async function saveImportedScore(score: Score): Promise<void> {
 
 export async function deleteImportedScore(id: string): Promise<void> {
   const db = getDb();
+  const ids = [id, ...ALL_LEVELS.map((level) => levelId(id, level))];
   await db.transaction('rw', [db.scores, db.measureStats, db.reviews], async () => {
     await db.scores.delete(id);
-    await db.measureStats.where('scoreId').equals(id).delete();
-    await db.reviews.where('scoreId').equals(id).delete();
+    await db.measureStats.where('scoreId').anyOf(ids).delete();
+    await db.reviews.where('scoreId').anyOf(ids).delete();
   });
+}
+
+function hardestLevelUpTo(score: Score, wanted: Level): Score {
+  try {
+    return deriveLevels(score).findLast((s) => s.level! <= wanted)!;
+  } catch {
+    return score;
+  }
 }
 
 /** Any score by id: built-in (parsed on demand) or imported. */
@@ -136,6 +174,6 @@ export async function loadScore(id: string): Promise<Score | null> {
     const song = BUILT_IN_SONGS.find((s) => s.id === m[1]);
     return song ? builtInScore(song, m[2] as Variant) : null;
   }
-  const row = await getDb().scores.get(id);
-  return row?.score ?? null;
+  const row = await importedRow(id);
+  return row ? hardestLevelUpTo(row.score, parseLevelId(id)?.level ?? 5) : null;
 }
