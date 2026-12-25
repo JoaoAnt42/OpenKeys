@@ -1,5 +1,9 @@
 # OpenKeys
 
+> This is a fork of [OpenKeys](https://github.com/PaulJoshi/OpenKeys) by [Paul Joshi](https://github.com/PaulJoshi), who built the app.
+> I'm adding my own features here, starting with a versus mode where people take turns on the same piece.
+> [openkeys.live](https://openkeys.live) runs Paul's version, without the changes in this fork.
+
 **A free, open-source piano teacher that runs entirely in your browser.** OpenKeys plays a piece with a real
 grand-piano sound, listens to you play it (through the **microphone** or a **MIDI keyboard**), judges what you
 played (notes, timing, held length and dynamics), and teaches with immediate, specific, encouraging feedback.
