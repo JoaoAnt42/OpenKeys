@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import type { Hand, Level, Score, ScoreNote } from '../src/core/types';
-import { openApp, type OK } from './helpers';
+import { openApp, playMoments, toolbar, type OK } from './helpers';
 
 type Struck = [startBeat: number, hand: Hand, midi: number];
 
@@ -36,7 +36,6 @@ const card = (page: Page, title: string) => page.locator('.card', { has: page.ge
 const levelButtons = (page: Page, title: string) => card(page, title).getByRole('button', { name: /^Level/ });
 const openLevel = (page: Page, title: string, level: Level) => card(page, title).getByRole('button', { name: `Level ${level}`, exact: true }).click();
 const summary = (page: Page) => page.getByRole('dialog', { name: 'Import summary' });
-const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Practice controls' });
 const toLibrary = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Library', exact: true }).click();
 
 async function toToday(page: Page) {
@@ -66,6 +65,13 @@ async function importPiece(page: Page, score: Score) {
   await expect(card(page, score.title)).toBeVisible();
 }
 
+async function exportedScore(page: Page, title: string) {
+  const download = page.waitForEvent('download');
+  await card(page, title).getByRole('button', { name: 'Export' }).click();
+  const file = await readFile(await (await download).path(), 'utf8');
+  return (JSON.parse(file) as { score: Score }).score;
+}
+
 async function openedScore(page: Page) {
   await expect(toolbar(page)).toBeVisible();
   return page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().score as Score);
@@ -79,14 +85,7 @@ async function expectOpened(page: Page, level: Level, hands: 'Right' | 'Both') {
 async function takeWithMistakes(page: Page, moments: number[][]) {
   await toolbar(page).getByRole('button', { name: 'Start', exact: true }).click();
   await expect(toolbar(page).getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
-  await page.evaluate((moments) => {
-    const { runtime } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
-    const send = (kind: string, midi: number, velocity: number) => runtime.bus.push({ kind, midi, time: runtime.engine.now(), velocity, confidence: 1, source: 'virtual' });
-    for (const midis of moments) {
-      for (const midi of midis) send('noteOn', midi, 0.6);
-      for (const midi of midis) send('noteOff', midi, 0);
-    }
-  }, moments);
+  await playMoments(page, moments);
   await toolbar(page).getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Take results' })).toBeVisible();
 }
@@ -165,9 +164,7 @@ test('Export and Edit still use the full piece after an easier level was opened'
   expect((await openedScore(page)).level).toBe(2);
   await toLibrary(page);
 
-  const download = page.waitForEvent('download');
-  await card(page, SIX_KEYS.title).getByRole('button', { name: 'Export' }).click();
-  const { score } = JSON.parse(await readFile(await (await download).path(), 'utf8')) as { score: Score };
+  const score = await exportedScore(page, SIX_KEYS.title);
   expect(score.id).toBe(SIX_KEYS.id);
   expect(score.notes).toEqual(SIX_KEYS.notes);
   expect(score).not.toHaveProperty('level');
@@ -180,4 +177,9 @@ test('Export and Edit still use the full piece after an easier level was opened'
   await nav(page, 'Today').click();
   await nav(page, 'Library').click();
   await expect(levelButtons(page, SIX_KEYS.title)).toHaveText(ALL_LEVELS);
+
+  const saved = await exportedScore(page, SIX_KEYS.title);
+  expect(saved.notes).toEqual(SIX_KEYS.notes);
+  expect(saved).not.toHaveProperty('level');
+  expect(saved).not.toHaveProperty('variant');
 });

@@ -1,46 +1,16 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import type { Hand, Level, Score, ScoreNote } from '../../src/core/types';
+import type { Hand, Level, Score } from '../../src/core/types';
 import { deriveLevels } from '../../src/core/score/levels';
 import { assignHandsBySplit } from '../../src/core/score/hands';
 import { estimateDifficulty } from '../../src/core/score/difficulty';
 import { exportMusicXml } from '../../src/core/score/export-musicxml';
 import { parseMusicXml } from '../../src/core/score/musicxml';
-import { buildMeasures, measureAtBeat } from '../../src/core/score/tempo';
 import { mapMomentsToSteps, momentAt } from '../../src/ui/practice/sheetmap';
 import { readFixture } from '../helpers';
-import { chords } from '../synth';
+import { chords, piece, type Written } from '../synth';
 
-type Written = [startBeat: number, durationBeats: number, midi: number, extra?: Partial<ScoreNote>];
 type Struck = [startBeat: number, hand: Hand, midi: number];
-
-function piece(right: Written[], left: Written[] = [], unknown: Written[] = []): Score {
-  const written = [
-    ...right.map((w) => ({ w, hand: 'R' as Hand })),
-    ...left.map((w) => ({ w, hand: 'L' as Hand })),
-    ...unknown.map((w) => ({ w, hand: 'unknown' as Hand })),
-  ].sort((a, b) => a.w[0] - b.w[0] || a.w[2] - b.w[2]);
-  const timeSignatures = [{ beat: 0, numerator: 4, denominator: 4 }];
-  const measures = buildMeasures(timeSignatures, Math.max(...written.map(({ w }) => w[0] + w[1])));
-  return {
-    id: 'midi-song',
-    title: 'Song',
-    source: 'midi',
-    tempoMap: [{ beat: 0, bpm: 120 }],
-    timeSignatures,
-    keySignatures: [{ beat: 0, fifths: 0, mode: 'major' }],
-    measures,
-    notes: written.map(({ w: [startBeat, durationBeats, midi, extra], hand }, i) => ({
-      id: `n${i}`,
-      midi,
-      startBeat,
-      durationBeats,
-      hand,
-      measure: measureAtBeat({ measures }, startBeat + 1e-6),
-      ...extra,
-    })),
-  };
-}
 
 function bigChords(): Score {
   return piece(
@@ -149,13 +119,13 @@ describe('levels of an imported piece', () => {
 
     const fiveKeys = deriveLevels(
       piece(
-        [[0, 1, 60], [1, 1, 64], [2, 1, 67], [3, 1, 71], [4, 1, 74], [5, 1, 67], [6, 1, 64], [7, 1, 60]],
+        [[0, 1, 60], [1, 1, 64], [2, 1, 67], [3, 1, 71], [4, 1, 72], [5, 1, 67], [6, 1, 64], [7, 1, 60]],
         [[0, 4, 48], [4, 4, 43]],
       ),
     );
     expect(offered(fiveKeys)).toEqual([1, 3]);
     expect(struck(levelOf(fiveKeys, 1))).toEqual(
-      inHand('R', [[0, 60], [1, 64], [2, 67], [3, 71], [4, 74], [5, 67], [6, 64], [7, 60]]),
+      inHand('R', [[0, 60], [1, 64], [2, 67], [3, 71], [4, 72], [5, 67], [6, 64], [7, 60]]),
     );
     expect(levelOf(fiveKeys, 3).id).toBe('midi-song');
   });
@@ -307,5 +277,198 @@ describe('levels of an imported piece', () => {
       expect(derived[derived.length - 1].id, name).toBe(song.id);
       expect(song, name).toEqual(before);
     }
+  });
+
+  it('moves a melody of 5 keys that spans more than an octave, and leaves one that fits an octave', () => {
+    const tune = (fifth: number): Written[] => [60, 62, 64, 65, fifth, 64, 60].map((midi, beat) => [beat, 1, midi]);
+    const line = (fifth: number) => inHand('R', [60, 62, 64, 65, fifth, 64, 60].map((midi, beat) => [beat, midi]));
+    const cases = [
+      { span: 14, written: 74, levels: [1, 2], fitted: 62 },
+      { span: 13, written: 73, levels: [1, 2], fitted: 67 },
+      { span: 12, written: 72, levels: [1], fitted: 72 },
+    ];
+    for (const { span, written, levels, fitted } of cases) {
+      const derived = deriveLevels(piece(tune(written)));
+
+      expect(offered(derived), `span ${span}`).toEqual(levels);
+      expect(struck(levelOf(derived, 1)), `span ${span}`).toEqual(line(fitted));
+      expect(struck(derived[derived.length - 1]), `span ${span}`).toEqual(line(written));
+    }
+  });
+
+  it('keeps a fast written run whole, while notes that start before the middle of the first one stay a chord', () => {
+    const run = [60, 62, 64, 65, 67, 69, 71, 72];
+    const inThirtySeconds = run.map((midi, i): Written => [i / 8, 0.125, midi]);
+    for (const [name, length] of [['written', 0.125], ['overlapping', 0.2]] as const) {
+      const song = { ...piece(run.map((midi, i) => [i / 8, length, midi])), tempoMap: [{ beat: 0, bpm: 132 }] };
+
+      const levels = deriveLevels(song);
+
+      expect(offered(levels), name).toEqual([1, 2]);
+      expect(timed(levelOf(levels, 2)).map(([beat, , midi]) => [beat, midi]), name).toEqual(
+        inThirtySeconds.map(([beat, , midi]) => [beat, midi]),
+      );
+    }
+
+    const rolled = deriveLevels(
+      piece([[0, 1, 72], [0.02, 0.04, 74], [0.08, 0.9, 76], [1, 1, 77], [2, 1, 79], [3, 1, 81], [4, 1, 83], [5, 1, 84]]),
+    );
+    expect(struck(levelOf(rolled, 2))).toEqual(inHand('R', [[0.08, 76], [1, 77], [2, 79], [3, 81], [4, 83], [5, 84]]));
+  });
+
+  it('gives hairpins the same hand as the notes when a piece is treated as one hand', () => {
+    const notes = (from: number, count: number): Written[] =>
+      Array.from({ length: count }, (_, i) => [from + i, 1, 60 + from + i]);
+    const hairpins = (first: Hand, second: Hand) => [
+      { type: 'crescendo' as const, startBeat: 0, endBeat: 2, hand: first },
+      { type: 'diminuendo' as const, startBeat: 4, endBeat: 6, hand: second },
+    ];
+    const cases = [
+      { name: 'right majority', right: notes(0, 6), left: notes(6, 2), hands: ['R', 'R'] as const },
+      { name: 'left majority', right: notes(0, 2), left: notes(2, 6), hands: ['L', 'L'] as const },
+      { name: 'tie', right: notes(0, 4), left: notes(4, 4), hands: ['R', 'R'] as const },
+      { name: 'two hands', right: notes(0, 8), left: [[0, 8, 36] as Written], hands: ['L', 'R'] as const },
+    ];
+    for (const { name, right, left, hands } of cases) {
+      const song = { ...piece(right, left), hairpins: hairpins('L', 'R') };
+      const before = structuredClone(song);
+
+      const derived = deriveLevels(song);
+
+      for (const level of derived) expect(level.hairpins, `${name}, level ${level.level}`).toEqual(hairpins(hands[0], hands[1]));
+      expect(song, name).toEqual(before);
+    }
+  });
+
+  it('times the 60 ms chord window from the first note, at the written tempo', () => {
+    const song = piece([
+      [0, 1, 72], [0.06, 0.94, 76],
+      [2, 1, 72], [2.07, 0.93, 76],
+      [4, 1, 72], [4.04, 0.96, 74], [4.08, 0.92, 76],
+      [6, 1, 77], [7, 1, 79], [8, 1, 81],
+      [12, 1, 72], [12.2, 0.8, 76],
+    ]);
+
+    const levels = deriveLevels({ ...song, tempoMap: [{ beat: 0, bpm: 60 }, { beat: 12, bpm: 240 }] });
+
+    expect(struck(levelOf(levels, 2))).toEqual(
+      inHand('R', [[0.06, 76], [2, 72], [2.07, 76], [4.04, 74], [4.08, 76], [6, 77], [7, 79], [8, 81], [12.2, 76]]),
+    );
+  });
+
+  it('drops or replaces only the notes that meet every stray condition, in the melody and the bass', () => {
+    const levels = deriveLevels(
+      piece(
+        [
+          [0, 1, 72],
+          [1, 0.625, 72], [1.625, 0.375, 96],
+          [2, 0.75, 72], [2.75, 0.25, 84],
+          [3, 0.75, 71], [3.75, 0.25, 84],
+          [4, 0.75, 72], [4.75, 0.25, 100],
+          [5, 1, 59],
+          [6, 0.75, 72], [6.75, 0.25, 85],
+          [7, 1, 72],
+          [8, 0.75, 76], [8.75, 0.25, 74], [8.75, 0.25, 79], [8.75, 0.25, 100],
+          [9, 1, 77],
+        ],
+        [
+          [0, 2, 48],
+          [2, 0.75, 48], [2.75, 0.25, 28],
+          [3, 1, 48],
+          [4, 0.75, 48], [4.75, 0.25, 29], [4.75, 0.25, 43], [4.75, 0.25, 45],
+          [5, 1, 50],
+          [6, 2, 48],
+        ],
+      ),
+    );
+
+    const melody = inHand('R', [
+      [0, 72], [1, 72], [1.625, 96], [2, 72], [2.75, 84], [3, 71], [3.75, 84], [4, 72], [4.75, 100],
+      [5, 59], [6, 72], [7, 72], [8, 76], [8.75, 79], [9, 77],
+    ]);
+    expect(struck(levelOf(levels, 2))).toEqual(melody);
+    expect(struck(levelOf(levels, 3)).filter(([, hand]) => hand === 'L')).toEqual(
+      inHand('L', [[0, 48], [2, 48], [3, 48], [4, 48], [4.75, 43], [5, 50], [6, 48]]),
+    );
+  });
+
+  it('fits level 1 on the keys that change the tune least, breaking ties in order', () => {
+    const cases = [
+      { rule: 'a scale other than C', fifths: 0, tune: [62, 62, 64, 66, 67, 69, 71], fitted: [62, 62, 64, 66, 67, 69, 69] },
+      { rule: 'octave moves over a shorter distance', fifths: 0, tune: [72, 64, 74, 62, 83, 84], fitted: [72, 76, 74, 74, 71, 72] },
+      { rule: 'the written key, C, and the lower of two keys', fifths: 0, tune: [62, 64, 65, 66, 67, 69], fitted: [62, 64, 65, 65, 67, 69] },
+      { rule: 'the written key, G, and the lower of two keys', fifths: 1, tune: [62, 64, 65, 66, 67, 69], fitted: [62, 64, 64, 66, 67, 69] },
+      { rule: 'the lowest position', fifths: 0, tune: [60, 62, 64, 65, 67, 69], fitted: [60, 62, 64, 65, 67, 67] },
+    ];
+    for (const { rule, fifths, tune, fitted } of cases) {
+      const song = piece(tune.map((midi, beat) => [beat, 1, midi, { finger: 1 }]));
+
+      const one = levelOf(deriveLevels({ ...song, keySignatures: [{ beat: 0, fifths, mode: 'major' }] }), 1);
+
+      expect(struck(one), rule).toEqual(inHand('R', fitted.map((midi, beat) => [beat, midi])));
+      expect(one.notes.filter((n) => n.finger !== undefined), rule).toEqual([]);
+    }
+  });
+
+  it('leaves a note out of level 2 only under a held note 3 or more semitones above it', () => {
+    const levels = deriveLevels(
+      piece([
+        [0, 2, 74], [1, 0.5, 72],
+        [2, 2, 79], [3, 1, 76],
+        [4, 1, 81], [4.5, 1, 72],
+        [6, 1, 69], [7, 1, 67],
+      ]),
+    );
+
+    expect(timed(levelOf(levels, 2))).toEqual([
+      [0, 1, 74], [1, 0.5, 72], [2, 2, 79], [4, 0.5, 81], [4.5, 1, 72], [6, 1, 69], [7, 1, 67],
+    ]);
+  });
+
+  it('treats a piece as the hand with the most notes, or the right on a tie', () => {
+    const tune = [48, 50, 52, 53, 55, 57, 60, 62].map((midi, beat): Written => [beat, 1, midi]);
+    const cases = [
+      { name: 'left majority', song: piece(tune.slice(6), tune.slice(0, 6)), hand: 'L' as const },
+      { name: 'tie', song: piece(tune.slice(4), tune.slice(0, 4)), hand: 'R' as const },
+      { name: 'tie with unknown notes', song: piece([], tune.slice(0, 4), tune.slice(4)), hand: 'R' as const },
+    ];
+    for (const { name, song, hand } of cases) {
+      const levels = deriveLevels(song);
+
+      expect(offered(levels), name).toEqual([1, 2]);
+      expect(struck(levelOf(levels, 2)), name).toEqual(inHand(hand, tune.map(([beat, , midi]) => [beat, midi])));
+      expect(levelOf(levels, 1).notes.map((n) => n.hand), name).toEqual(tune.map(() => hand));
+    }
+  });
+
+  it('takes the melody from unknown-hand notes, and from grace notes only when there is nothing else', () => {
+    const tune = [72, 74, 76, 77, 79, 81].map((midi, beat): Written => [beat, 1, midi]);
+
+    const unknown = deriveLevels(piece([], [[0, 4, 48], [4, 2, 43]], tune));
+
+    expect(offered(unknown)).toEqual([1, 2, 3]);
+    expect(timed(levelOf(unknown, 2))).toEqual(tune);
+
+    const graces = deriveLevels(piece(tune.map(([beat, , midi]): Written => [beat, 0.125, midi, { grace: true }])));
+
+    expect(offered(graces)).toEqual([1, 2]);
+    expect(timed(levelOf(graces, 1)).map(([, , midi]) => midi)).toEqual([72, 74, 76, 77, 79, 79]);
+    expect(timed(levelOf(graces, 2)).map(([, , midi]) => midi)).toEqual([72, 74, 76, 77, 79, 81]);
+  });
+
+  it('does not count a tied continuation as a struck note', () => {
+    const levels = deriveLevels(
+      piece(
+        [
+          [0, 1, 72], [1, 1, 72, { tiedFromPrevious: true }],
+          [2, 1, 74], [3, 1, 76], [4, 1, 77], [5, 1, 79], [6, 1, 81],
+        ],
+        [[0, 4, 48], [4, 3, 43]],
+      ),
+    );
+
+    expect(offered(levels)).toEqual([1, 2, 3]);
+    expect(levelOf(levels, 3).id).toBe('midi-song');
+    expect(struck(levelOf(levels, 2))).toEqual(inHand('R', [[0, 72], [2, 74], [3, 76], [4, 77], [5, 79], [6, 81]]));
   });
 });

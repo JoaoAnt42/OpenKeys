@@ -1,14 +1,16 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Hand, Level, Score } from '../src/core/types';
+import type { Level, Score } from '../src/core/types';
 import { OpenKeysDB, setDb, getDb, kvGet, type StoredScore } from '../src/core/progress/db';
 import { BUILT_IN_SONGS } from '../src/core/content/songs';
-import { builtInScore, deleteImportedScore, importedEntries, loadScore, saveImportedScore } from '../src/core/progress/library';
+import { builtInScore, deleteImportedScore, importedEntries, loadScore, saveImportedScore, type LibraryEntry } from '../src/core/progress/library';
 import { importBackup, measureMastery, recordTake } from '../src/core/progress/progress';
-import { buildMeasures } from '../src/core/score/tempo';
+import { deriveLevels } from '../src/core/score/levels';
+import { estimateDifficulty } from '../src/core/score/difficulty';
 import { summarizeTake } from '../src/core/judge/scoring';
+import { piece, type Written } from './synth';
 
-type Written = [startBeat: number, durationBeats: number, midi: number];
+vi.mock('../src/core/score/levels', { spy: true });
 
 const MELODY: Written[] = [72, 74, 76, 77, 79, 81].map((midi, beat) => [beat, 1, midi]);
 const BASS_UP_TO_4_NOTES: Written[] = [[0, 4, 36], [0, 4, 40], [0, 4, 43], [0, 4, 48], [4, 2, 43]];
@@ -23,26 +25,8 @@ const LEVELS = [
   ['midi-song', 5],
 ];
 
-function song({ id = 'midi-song', title = 'Song', left = BASS_UP_TO_4_NOTES } = {}): Score {
-  const timeSignatures = [{ beat: 0, numerator: 4, denominator: 4 }];
-  const inHand = (hand: Hand) => ([startBeat, durationBeats, midi]: Written) => ({
-    id: `${hand}${startBeat}-${midi}`,
-    midi,
-    startBeat,
-    durationBeats,
-    hand,
-    measure: Math.floor(startBeat / 4),
-  });
-  return {
-    id,
-    title,
-    source: 'midi',
-    tempoMap: [{ beat: 0, bpm: 120 }],
-    timeSignatures,
-    keySignatures: [{ beat: 0, fifths: 0, mode: 'major' }],
-    measures: buildMeasures(timeSignatures, 6),
-    notes: [...MELODY.map(inHand('R')), ...left.map(inHand('L'))].sort((a, b) => a.startBeat - b.startBeat || a.midi - b.midi),
-  };
+function song({ id = 'midi-song', title = 'Song', melody = MELODY, left = BASS_UP_TO_4_NOTES, bpm = 120 } = {}): Score {
+  return { ...piece(melody, left), id, title, tempoMap: [{ beat: 0, bpm }] };
 }
 
 const asLevel = (id: string, level: Level): Score => ({ ...song(), id, level });
@@ -50,6 +34,13 @@ const asLevel = (id: string, level: Level): Score => ({ ...song(), id, level });
 const olderRow = (score: Score): StoredScore => ({ id: score.id, title: score.title, builtIn: 0, addedAt: 1000, lastPlayedAt: 1000, difficulty: 3, score });
 
 const statsRow = (scoreId: string) => ({ scoreId, measure: 0, attempts: 3, mastery: 0.8, lastAccuracy: 0.9, updatedAt: 1000 });
+
+const backupOf = (...scores: StoredScore[]) => JSON.stringify({ format: 'openkeys-backup', scores });
+
+const ratingsOf = (score: Score) => deriveLevels(score).map((level) => estimateDifficulty(level).level);
+
+const shown = (entries: LibraryEntry[]) =>
+  entries.map((e) => ({ ids: e.variants.map((v) => v.id), ratings: e.variants.map((v) => v.difficulty), moved: e.notesMoved }));
 
 const reviewRow = (scoreId: string) => ({
   id: `${scoreId}:0-0`,
@@ -104,7 +95,7 @@ describe('progress of difficulty levels', () => {
     const entries = await importedEntries();
 
     expect(entries.map((e) => e.id)).toEqual(['midi-song']);
-    expect(entries[0].variants?.map((v) => [v.id, v.label])).toEqual(LEVELS.map(([id, level]) => [id, `Level ${level}`]));
+    expect(entries[0].variants.map((v) => [v.id, v.label])).toEqual(LEVELS.map(([id, level]) => [id, `Level ${level}`]));
     const loaded = await Promise.all(LEVEL_IDS.map((id) => load(id)));
     expect(loaded.map((s) => [s.id, s.level])).toEqual(LEVELS);
   });
@@ -115,10 +106,10 @@ describe('progress of difficulty levels', () => {
 
     const [entry] = await importedEntries();
 
-    const hardest = entry.variants?.[entry.variants.length - 1];
+    const hardest = entry.variants[entry.variants.length - 1];
     expect(hardest).toMatchObject({ id: 'midi-song', label: 'Level 5' });
     expect(await loadScore('midi-song')).toMatchObject({ level: 5 });
-    expect([...(await measureMastery(hardest!.id))]).toEqual([[0, 0.8]]);
+    expect([...(await measureMastery(hardest.id))]).toEqual([[0, 0.8]]);
   });
 
   it('opens the practised level again from Continue and from its review', async () => {
@@ -181,20 +172,97 @@ describe('progress of difficulty levels', () => {
     const [review] = await getDb().reviews.toArray();
     expect(review.scoreId).toBe('midi-song~L4');
     expect(await loadScore(review.scoreId)).toMatchObject({ id: 'midi-song', level: 2 });
+
+    await saveImportedScore(song({ melody: [...MELODY, [1.875, 0.125, 77, { grace: true }]], left: [[0, 4, 36], [4, 2, 43]] }));
+
+    expect(await loadScore(review.scoreId)).toMatchObject({ id: 'midi-song~L3', level: 3 });
   });
 
   it('still lists and opens a piece whose levels cannot be worked out, without affecting the others', async () => {
     const sound = song({ id: 'broken', title: 'Broken' });
     const broken = { ...sound, notes: [...sound.notes, null] };
     await saveImportedScore(song());
-    await importBackup(JSON.stringify({ format: 'openkeys-backup', scores: [{ ...olderRow(sound), score: broken }] }));
+    await importBackup(backupOf({ ...olderRow(sound), score: broken as unknown as Score }));
 
     const entries = (await importedEntries()).sort((a, b) => a.id.localeCompare(b.id));
 
-    expect(entries.map((e) => [e.id, e.variants?.map((v) => v.id) ?? [e.id]])).toEqual([
+    expect(entries.map((e) => [e.id, e.variants.map((v) => v.id)])).toEqual([
       ['broken', ['broken']],
       ['midi-song', LEVEL_IDS],
     ]);
     expect(await loadScore('broken')).toEqual(broken);
+  });
+
+  it('lists the other pieces when a restored row has no measures or no score', async () => {
+    const { measures: _measures, ...unmeasured } = song({ id: 'no-measures' });
+    await saveImportedScore(song({ id: 'sound' }));
+    await importBackup(
+      backupOf(
+        { ...olderRow(song({ id: 'no-measures' })), score: unmeasured as Score },
+        { ...olderRow(song({ id: 'no-score' })), score: undefined as unknown as Score },
+      ),
+    );
+
+    const listed = importedEntries().then((entries) =>
+      entries.sort((a, b) => a.id.localeCompare(b.id)).map((e) => [e.id, e.measures, e.variants.map((v) => v.id)]),
+    );
+
+    await expect(listed).resolves.toEqual([
+      ['no-measures', 0, ['no-measures']],
+      ['no-score', 0, ['no-score']],
+      ['sound', 2, ['sound~L1', 'sound~L2', 'sound~L3', 'sound~L4', 'sound']],
+    ]);
+    expect(await loadScore('no-measures')).toEqual(unmeasured);
+  });
+
+  it('opens a stored piece whose own id looks like a level id in full, and keeps it when the other piece is deleted', async () => {
+    const lookalike = song({ id: 'song~L2', title: 'Lookalike' });
+    await saveImportedScore(song({ id: 'song', left: [] }));
+    await saveImportedScore(lookalike);
+
+    expect(await loadScore('song~L2')).toEqual({ ...lookalike, level: 5, variant: 'Level 5' });
+
+    await deleteImportedScore('song');
+
+    expect((await getDb().scores.toArray()).map((r) => r.id)).toEqual(['song~L2']);
+    expect(await loadScore('song~L2')).toEqual({ ...lookalike, level: 5, variant: 'Level 5' });
+  });
+
+  it('remembers the levels of a piece until it is saved, deleted or restored', async () => {
+    const first = song({ id: 'cached' });
+    const edited = song({ id: 'cached', melody: [72, 74, 76, 77, 79, 77].map((midi, beat) => [beat, 1, midi]) });
+    const restored = song({ id: 'cached', bpm: 240 });
+    const allFive = ['cached~L1', 'cached~L2', 'cached~L3', 'cached~L4', 'cached'];
+    const firstShown = [{ ids: allFive, ratings: ratingsOf(first), moved: true }];
+    const editedShown = [{ ids: ['cached~L1', 'cached~L3', 'cached~L4', 'cached'], ratings: ratingsOf(edited), moved: false }];
+    const restoredShown = [{ ids: allFive, ratings: ratingsOf(restored), moved: true }];
+    expect(ratingsOf(restored)).not.toEqual(ratingsOf(first));
+
+    await saveImportedScore(first);
+    expect(shown(await importedEntries())).toEqual(firstShown);
+    vi.mocked(deriveLevels).mockClear();
+    expect(shown(await importedEntries())).toEqual(firstShown);
+    expect(deriveLevels).not.toHaveBeenCalled();
+
+    await saveImportedScore(edited);
+    expect(shown(await importedEntries())).toEqual(editedShown);
+
+    await importBackup(backupOf(olderRow(restored)));
+    expect(shown(await importedEntries())).toEqual(restoredShown);
+
+    await deleteImportedScore('cached');
+    expect(await importedEntries()).toEqual([]);
+    await getDb().scores.put(olderRow(edited));
+    expect(shown(await importedEntries())).toEqual(editedShown);
+  });
+
+  it('rates an imported piece by the range over its levels', async () => {
+    await getDb().scores.put({ ...olderRow(song({ id: 'ranged' })), difficulty: 10 });
+
+    const [entry] = await importedEntries();
+
+    const ratings = entry.variants.map((v) => v.difficulty);
+    expect(Math.min(...ratings)).toBeLessThan(Math.max(...ratings));
+    expect([entry.difficulty, entry.maxDifficulty]).toEqual([Math.min(...ratings), Math.max(...ratings)]);
   });
 });
