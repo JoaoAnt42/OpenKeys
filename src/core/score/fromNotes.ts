@@ -14,18 +14,23 @@ export interface TimedNote {
 
 /**
  * Turns played/transcribed notes into a Score: estimates the tempo from inter-onset intervals
- * (or uses `bpm`), quantises to a 16th grid, and splits hands at middle C.
+ * (or uses `bpm`), quantises to a 16th grid, and splits hands at middle C. With `beats` (beat times
+ * in seconds) notes are placed between those instead, and the tempo follows them.
  */
-export function notesToScore(notes: TimedNote[], opts: { title?: string; bpm?: number; splitPoint?: number } = {}): Score {
+export function notesToScore(
+  notes: TimedNote[],
+  opts: { title?: string; bpm?: number; splitPoint?: number; beats?: number[]; tags?: string[] } = {},
+): Score {
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   const t0 = sorted[0]?.start ?? 0;
-  const bpm = opts.bpm ?? estimateBpm(sorted.map((n) => n.start));
-  const spb = 60 / bpm;
-  const q = (b: number) => Math.round(b * 4) / 4;
+  const grid =
+    opts.beats && opts.beats.length > 1
+      ? trackedGrid(opts.beats, t0)
+      : steadyGrid(opts.bpm ?? estimateBpm(sorted.map((n) => n.start)), t0);
   const raw = sorted.map((n) => ({
     midi: n.midi,
-    startBeat: q((n.start - t0) / spb),
-    durationBeats: Math.max(0.25, q(n.duration / spb)),
+    startBeat: quantise(grid.position(n.start)) - grid.origin,
+    durationBeats: Math.max(0.25, quantise(grid.length(n))),
     hand: 'unknown' as const as 'L' | 'R' | 'unknown',
     velocity: n.velocity,
   }));
@@ -37,11 +42,48 @@ export function notesToScore(notes: TimedNote[], opts: { title?: string; bpm?: n
     id: makeId('take'),
     title: opts.title ?? 'My recording',
     source: 'json',
-    tempoMap: [{ beat: 0, bpm: Math.round(bpm) }],
+    tempoMap: grid.tempoMap,
     timeSignatures,
     keySignatures: [{ beat: 0, fifths: 0, mode: 'major' }],
     measures,
     notes: raw.map((n, i) => ({ ...n, id: `n${i}`, measure: measureAtBeat({ measures }, n.startBeat + 1e-6) })),
+    tags: opts.tags,
+  };
+}
+
+const quantise = (beat: number) => Math.round(beat * 4) / 4;
+
+function steadyGrid(bpm: number, t0: number) {
+  const spb = 60 / bpm;
+  return {
+    origin: 0,
+    position: (sec: number) => (sec - t0) / spb,
+    length: (n: TimedNote) => n.duration / spb,
+    tempoMap: [{ beat: 0, bpm: Math.round(bpm) }],
+  };
+}
+
+function trackedGrid(beats: number[], t0: number) {
+  const gaps = beats.slice(1).map((b, i) => b - beats[i]);
+  const gapAt = (i: number) => Math.min(Math.max(i, 0), gaps.length - 1);
+  const position = (sec: number) => {
+    let lo = 0;
+    let hi = gaps.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (beats[mid] <= sec) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + (sec - beats[lo]) / gaps[lo];
+  };
+  const origin = Math.floor(quantise(position(t0)));
+  const tempoMap = Array.from({ length: Math.max(1, gaps.length - origin) }, (_, beat) => ({ beat, bpm: 60 / gaps[gapAt(origin + beat)] }));
+  tempoMap[0].bpm = Math.round(60 / [...gaps].sort((a, b) => a - b)[gaps.length >> 1]);
+  return {
+    origin,
+    position,
+    length: (n: TimedNote) => position(n.start + n.duration) - position(n.start),
+    tempoMap,
   };
 }
 
