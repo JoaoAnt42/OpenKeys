@@ -39,6 +39,7 @@ let modelUrl: string;
 beforeAll(async () => {
   await tf.setBackend('cpu');
   server = createServer((req, res) => {
+    res.setHeader('Connection', 'close');
     readFile(join(MODEL_DIR, basename(req.url ?? ''))).then(
       (body) => res.end(body),
       () => res.writeHead(404).end(),
