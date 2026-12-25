@@ -22,6 +22,8 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
   *Loop drill* (tempo rises 5 % after each clean pass). Hands separately or together; the app can play the other hand.
 - **Versus**: people take turns on the same piece in *Wait* or *Play along*, then the app ranks them by their notes
   score. Nothing is saved.
+- **Difficulty levels**: imported pieces get up to five, from a 5-key melody to the piece as written, each with its
+  own progress.
 - **Feedback**: notes coloured in place on the sheet music (with ✓ ← → ✕ ○ ? shapes, never colour alone), red
   "ghost" noteheads showing what you actually played, a falling-notes view, results with stars, a bar-by-bar
   heatmap, your **top trouble spots** with a one-click "Practise this" loop, and pattern-level coaching such as

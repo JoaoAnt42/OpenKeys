@@ -7,13 +7,13 @@ import type { ReviewRecord } from '../../core/progress/db';
 import { kvGet } from '../../core/progress/db';
 import { loadScore } from '../../core/progress/library';
 import { progressOverview } from '../../core/progress/stats';
+import { openPractice } from '../learn/open';
 import { Icon } from '../components/Icon';
 
 export function Today() {
   const s = useApp((x) => x.settings);
   const go = useApp((x) => x.go);
   const set = useApp((x) => x.set);
-  const setScore = useApp((x) => x.setScore);
   const update = useApp((x) => x.updateSettings);
   const [next, setNext] = useState<number | null>(null);
   const [nextStars, setNextStars] = useState(0);
@@ -44,8 +44,7 @@ export function Today() {
     const sc = await loadScore(r.scoreId);
     if (!sc) return;
     set({ pendingDrill: { start: r.startMeasure, end: r.endMeasure, tempo: r.tempoFactor, reviewId: r.id } });
-    setScore(sc);
-    go('practice');
+    openPractice(sc);
   };
 
   const lesson = next !== null ? COURSE[next] : null;
@@ -130,10 +129,7 @@ export function Today() {
               style={{ marginTop: 10 }}
               onClick={async () => {
                 const sc = await loadScore(last.id);
-                if (sc) {
-                  setScore(sc);
-                  go('practice');
-                }
+                if (sc) openPractice(sc);
               }}
             >
               Pick up where you left off

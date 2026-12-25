@@ -1,5 +1,6 @@
-import type { NoteEvent, Score, ScoreNote } from '../src/core/types';
+import type { Hand, NoteEvent, Score, ScoreNote } from '../src/core/types';
 import { parseAbc } from '../src/core/score/abc';
+import { buildMeasures, measureAtBeat } from '../src/core/score/tempo';
 
 export const ODE_RH_ABC = `X:1
 T:Ode to Joy (right hand)
@@ -22,6 +23,36 @@ V:1
 V:2 clef=bass
 C, D, E, C, |]
 `;
+
+export type Written = [startBeat: number, durationBeats: number, midi: number, extra?: Partial<ScoreNote>];
+
+export function piece(right: Written[], left: Written[] = [], unknown: Written[] = []): Score {
+  const written = [
+    ...right.map((w) => ({ w, hand: 'R' as Hand })),
+    ...left.map((w) => ({ w, hand: 'L' as Hand })),
+    ...unknown.map((w) => ({ w, hand: 'unknown' as Hand })),
+  ].sort((a, b) => a.w[0] - b.w[0] || a.w[2] - b.w[2]);
+  const timeSignatures = [{ beat: 0, numerator: 4, denominator: 4 }];
+  const measures = buildMeasures(timeSignatures, Math.max(...written.map(({ w }) => w[0] + w[1])));
+  return {
+    id: 'midi-song',
+    title: 'Song',
+    source: 'midi',
+    tempoMap: [{ beat: 0, bpm: 120 }],
+    timeSignatures,
+    keySignatures: [{ beat: 0, fifths: 0, mode: 'major' }],
+    measures,
+    notes: written.map(({ w: [startBeat, durationBeats, midi, extra], hand }, i) => ({
+      id: `n${i}`,
+      midi,
+      startBeat,
+      durationBeats,
+      hand,
+      measure: measureAtBeat({ measures }, startBeat + 1e-6),
+      ...extra,
+    })),
+  };
+}
 
 export function odeRH(): Score {
   return parseAbc(ODE_RH_ABC);

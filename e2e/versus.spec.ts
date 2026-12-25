@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, openSong, type OK } from './helpers';
+import { openApp, openSong, playMoments, toolbar, type OK } from './helpers';
 
-const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Practice controls' });
 const control = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });
 const bothHands = (page: Page) => toolbar(page).getByRole('group', { name: 'Hands' }).getByRole('button', { name: 'Both' });
 const tempo = (page: Page) => toolbar(page).getByRole('slider', { name: 'Tempo percent' });
@@ -19,17 +18,7 @@ async function leftHandNotes(page: Page) {
   return notes;
 }
 
-async function play(page: Page, ...midis: number[]) {
-  for (const midi of midis) {
-    await page.evaluate(async (midi) => {
-      const { runtime } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
-      const send = (kind: string, velocity: number) => runtime.bus.push({ kind, midi, time: runtime.engine.now(), velocity, confidence: 1, source: 'virtual' });
-      send('noteOn', 0.6);
-      await new Promise((r) => setTimeout(r, 30));
-      send('noteOff', 0);
-    }, midi);
-  }
-}
+const play = (page: Page, ...midis: number[]) => playMoments(page, midis.map((midi) => [midi]), 30);
 
 const openVersus = (page: Page) => control(page, 'Versus').click({ timeout: 2000 });
 

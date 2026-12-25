@@ -5,30 +5,47 @@ import { timeSignatureAt } from './tempo';
 /**
  * Score to MusicXML, used to render scores that did not come from MusicXML (MIDI, ABC, JSON,
  * generated drills) in the sheet view. Display-only: onsets are quantised to a 16th/triplet
- * grid, overlapping notes in one staff are shortened, durations split with ties at barlines.
+ * grid (32nd and 16th-triplet for scores from MusicXML), overlapping notes in one staff are
+ * shortened, durations split with ties at barlines.
  * Performance order is written linearly (no repeat signs), so sheet beat == performance beat.
  */
 
-const DIV = 12; // divisions per quarter: 16ths = 3, triplet eighths = 4
-const TYPES: { units: number; type: string; dots: number; tuplet?: boolean }[] = [
-  { units: 48, type: 'whole', dots: 0 },
-  { units: 36, type: 'half', dots: 1 },
-  { units: 24, type: 'half', dots: 0 },
-  { units: 18, type: 'quarter', dots: 1 },
-  { units: 16, type: 'half', dots: 0, tuplet: true },
-  { units: 12, type: 'quarter', dots: 0 },
-  { units: 9, type: 'eighth', dots: 1 },
-  { units: 8, type: 'quarter', dots: 0, tuplet: true },
-  { units: 6, type: 'eighth', dots: 0 },
-  { units: 4, type: 'eighth', dots: 0, tuplet: true },
-  { units: 3, type: '16th', dots: 0 },
-  { units: 2, type: '16th', dots: 0, tuplet: true },
-  { units: 1, type: '32nd', dots: 0, tuplet: true },
+const FINE_DIV = 24;
+const COARSE_DIV = 12;
+
+interface NoteType {
+  units: number;
+  type: string;
+  dots: number;
+  tuplet?: boolean;
+}
+
+const TYPES: NoteType[] = [
+  { units: 96, type: 'whole', dots: 0 },
+  { units: 72, type: 'half', dots: 1 },
+  { units: 48, type: 'half', dots: 0 },
+  { units: 36, type: 'quarter', dots: 1 },
+  { units: 32, type: 'half', dots: 0, tuplet: true },
+  { units: 24, type: 'quarter', dots: 0 },
+  { units: 18, type: 'eighth', dots: 1 },
+  { units: 16, type: 'quarter', dots: 0, tuplet: true },
+  { units: 12, type: 'eighth', dots: 0 },
+  { units: 9, type: '16th', dots: 1 },
+  { units: 8, type: 'eighth', dots: 0, tuplet: true },
+  { units: 6, type: '16th', dots: 0 },
+  { units: 4, type: '16th', dots: 0, tuplet: true },
+  { units: 3, type: '32nd', dots: 0 },
+  { units: 2, type: '32nd', dots: 0, tuplet: true },
+  { units: 1, type: '64th', dots: 0, tuplet: true },
 ];
 
-function q(beat: number): number {
-  // nearest of the 16th grid (3 units) and the triplet grid (4 units)
-  const u = beat * DIV;
+function typesAt(div: number): NoteType[] {
+  return TYPES.map((t) => ({ ...t, units: (t.units * div) / FINE_DIV })).filter((t) => Number.isInteger(t.units));
+}
+
+function q(beat: number, div: number): number {
+  // nearest of the straight grid (3 units) and the triplet grid (4 units)
+  const u = beat * div;
   const a = Math.round(u / 3) * 3;
   const b = Math.round(u / 4) * 4;
   return Math.abs(a - u) <= Math.abs(b - u) + 1e-9 ? a : b;
@@ -66,9 +83,11 @@ export function exportMusicXml(score: Score, opts: { title?: boolean } = {}): st
   if (hands.length === 0) hands.push('R');
   const staffOf = (n: ScoreNote) => (hands.length === 1 ? 1 : n.hand === 'L' ? 2 : 1);
   const flats = (score.keySignatures[0]?.fifths ?? 0) < 0;
+  const div = score.source === 'musicxml' ? FINE_DIV : COARSE_DIV;
+  const types = typesAt(div);
 
-  const measureStarts = score.measures.map((m) => q(m.startBeat));
-  const measureEnds = score.measures.map((m) => q(m.startBeat + m.lengthBeats));
+  const measureStarts = score.measures.map((m) => q(m.startBeat, div));
+  const measureEnds = score.measures.map((m) => q(m.startBeat + m.lengthBeats, div));
 
   // Build segments per staff.
   const perStaff: Seg[][] = hands.map(() => []);
@@ -76,7 +95,7 @@ export function exportMusicXml(score: Score, opts: { title?: boolean } = {}): st
     const notes = score.notes.filter((n) => staffOf(n) === si + 1).sort((a, b) => a.startBeat - b.startBeat);
     const groups = new Map<number, ScoreNote[]>();
     for (const n of notes) {
-      const s = q(n.startBeat);
+      const s = q(n.startBeat, div);
       const g = groups.get(s);
       if (g) {
         if (!g.some((x) => x.midi === n.midi)) g.push(n);
@@ -88,7 +107,7 @@ export function exportMusicXml(score: Score, opts: { title?: boolean } = {}): st
     starts.forEach((s, i) => {
       const g = groups.get(s)!;
       const next = i + 1 < starts.length ? starts[i + 1] : Infinity;
-      let end = Math.min(...g.map((n) => Math.max(s + 1, q(n.startBeat + n.durationBeats))), next);
+      let end = Math.min(...g.map((n) => Math.max(s + 1, q(n.startBeat + n.durationBeats, div))), next);
       if (end <= s) end = s + 1;
       if (s > cursor) segs.push({ start: cursor, dur: s - cursor, notes: [] });
       segs.push({ start: s, dur: end - s, notes: g });
@@ -115,7 +134,7 @@ export function exportMusicXml(score: Score, opts: { title?: boolean } = {}): st
     let key = score.keySignatures[0]?.fifths ?? 0;
     for (const k of score.keySignatures) if (k.beat <= m.startBeat + 1e-6) key = k.fifths;
     let attrs = '';
-    if (mi === 0) attrs += `<divisions>${DIV}</divisions>`;
+    if (mi === 0) attrs += `<divisions>${div}</divisions>`;
     if (key !== lastKey) attrs += `<key><fifths>${key}</fifths></key>`;
     // Pickup measures keep the prevailing time signature.
     if (tsKey !== lastTs) attrs += `<time><beats>${ts.numerator}</beats><beat-type>${ts.denominator}</beat-type></time>`;
@@ -140,10 +159,10 @@ export function exportMusicXml(score: Score, opts: { title?: boolean } = {}): st
         if (b <= a) continue;
         const tieIn = seg.notes.length > 0 && a > seg.start;
         const tieOut = seg.notes.length > 0 && b < seg.start + seg.dur;
-        body += writeSegment(seg.notes, b - a, si + 1, twoStaves, flats, tieIn, tieOut, a === seg.start);
+        body += writeSegment(seg.notes, decompose(b - a, types), si + 1, twoStaves, flats, tieIn, tieOut, a === seg.start);
       }
     });
-    parts.push(`<measure number="${m.number ?? mi + 1}"${mi === 0 && me - ms < Math.round(((ts.numerator * 4) / ts.denominator) * DIV) ? ' implicit="yes"' : ''}>${body}</measure>`);
+    parts.push(`<measure number="${m.number ?? mi + 1}"${mi === 0 && me - ms < Math.round(((ts.numerator * 4) / ts.denominator) * div) ? ' implicit="yes"' : ''}>${body}</measure>`);
   });
 
   const title = opts.title === false ? '' : `<work><work-title>${esc(score.title)}</work-title></work>`;
@@ -152,11 +171,12 @@ export function exportMusicXml(score: Score, opts: { title?: boolean } = {}): st
 <score-partwise version="3.1">${title}${composer}<part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${parts.join('')}</part></score-partwise>`;
 }
 
-function decompose(units: number): (typeof TYPES)[number][] {
-  const out: (typeof TYPES)[number][] = [];
+function decompose(units: number, types: NoteType[]): NoteType[] {
+  const usable = units % 3 === 0 ? types.filter((t) => !t.tuplet) : types;
+  const out: NoteType[] = [];
   let left = units;
   while (left > 0) {
-    const t = TYPES.find((x) => x.units <= left) ?? TYPES[TYPES.length - 1];
+    const t = usable.find((x) => x.units <= left)!;
     out.push(t);
     left -= t.units;
   }
@@ -165,7 +185,7 @@ function decompose(units: number): (typeof TYPES)[number][] {
 
 function writeSegment(
   notes: ScoreNote[],
-  units: number,
+  pieces: NoteType[],
   staff: number,
   twoStaves: boolean,
   flats: boolean,
@@ -173,7 +193,6 @@ function writeSegment(
   tieOut: boolean,
   firstPiece: boolean,
 ): string {
-  const pieces = decompose(units);
   let xml = '';
   pieces.forEach((p, pi) => {
     const tStop = tieIn || pi > 0;

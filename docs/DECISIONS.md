@@ -164,3 +164,7 @@ frustrating feedback**. This file records those choices and why.
     added many notes nobody played and froze the page for seconds after the progress reached 100 %. Overtones and
     notes still ringing are cleaned up. The tempo map follows the player beat by beat, because one steady tempo
     loses the beat on a real take. The learner sets the beats per bar (4 by default): a wrong guess is easy to miss.
+45. **Imported pieces get up to five levels, computed from the one saved piece.** Each level keeps its own progress
+    under its own id, and the level equal to the import keeps the import's id, so earlier progress stays with it.
+    The melody is the top line, and hands that never sound together count as one. A level equal to the one below
+    isn't offered.
