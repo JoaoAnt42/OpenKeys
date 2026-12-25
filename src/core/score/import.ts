@@ -56,6 +56,6 @@ export async function importScoreFile(name: string, data: ArrayBuffer, opts: Imp
     case 'json':
       return parseOpenKeysJson(new TextDecoder().decode(bytes));
     default:
-      throw new ImportError(`Unsupported file "${name}". Use MusicXML (.musicxml/.xml/.mxl), MIDI (.mid), ABC (.abc) or .openkeys.json.`);
+      throw new ImportError(`Unsupported file "${name}". Use MusicXML (.musicxml/.xml/.mxl), MIDI (.mid), ABC (.abc), .openkeys.json, or audio such as MP3 or WAV.`);
   }
 }

@@ -13,7 +13,7 @@ export interface TranscribedNote {
   velocity: number;
 }
 
-const MODEL_RATE = 22050;
+export const MODEL_RATE = 22050;
 const FFT_HOP = 256;
 const WINDOW_SAMPLES = 2 * MODEL_RATE - FFT_HOP;
 const TRIM_FRAMES = 15;
@@ -73,9 +73,19 @@ async function yieldToPage(signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) throw new DOMException('Transcription aborted', 'AbortError');
 }
 
+export class ModelLoadError extends Error {}
+
+async function loadModel(modelUrl: string) {
+  try {
+    const [tf, bp] = await Promise.all([import('@tensorflow/tfjs'), import('@spotify/basic-pitch')]);
+    return { tf, bp, model: await tf.loadGraphModel(modelUrl) };
+  } catch (cause) {
+    throw new ModelLoadError('The note model could not be loaded.', { cause });
+  }
+}
+
 export async function transcribeSong(samples: Float32Array, modelUrl: string, opts: { onProgress?: (p: number) => void; signal?: AbortSignal }): Promise<TranscribedNote[]> {
-  const [tf, bp] = await Promise.all([import('@tensorflow/tfjs'), import('@spotify/basic-pitch')]);
-  const model = await tf.loadGraphModel(modelUrl);
+  const { tf, bp, model } = await loadModel(modelUrl);
   try {
     const frames: number[][] = [];
     const onsets: number[][] = [];

@@ -157,3 +157,7 @@ frustrating feedback**. This file records those choices and why.
     practice view shows whole octaves around the piece (or the practised hand if the piece is too wide).
 42. **Library difficulty is a range**, from the easiest arrangement to the hardest, and sorting uses the easiest:
     a song is as approachable as its simplest version.
+43. **A recording becomes a piece, not a raw transcript.** Basic Pitch runs without its melodia step, which
+    added many notes nobody played and froze the page for seconds after the progress reached 100 %. Overtones and
+    notes still ringing are cleaned up. The tempo map follows the player beat by beat, because one steady tempo
+    loses the beat on a real take. The learner sets the beats per bar (4 by default): a wrong guess is easy to miss.

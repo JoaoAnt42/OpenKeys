@@ -1,11 +1,21 @@
 import { importScoreFile, ImportError } from '../core/score/import';
+import { AUDIO_ACCEPT, importAudio, isAudioFile } from './audioImport';
 import { useApp } from './store';
 
 /** Imports dropped/picked files; the first valid score opens the import summary dialog. */
 export async function importFiles(files: FileList | File[]): Promise<void> {
   const list = Array.from(files);
-  const { toast, set, settings } = useApp.getState();
+  const { toast, set, settings, transcribing } = useApp.getState();
+  if (transcribing) {
+    toast(`Still working out the notes in "${transcribing.name}". Wait or cancel first.`, 'warn');
+    return;
+  }
   for (const f of list) {
+    if (isAudioFile(f)) {
+      if (useApp.getState().pendingImport) toast('Save or cancel the open import first.', 'warn');
+      else await importAudio(f);
+      return;
+    }
     try {
       const buf = await f.arrayBuffer();
       const score = await importScoreFile(f.name, buf, { splitPoint: settings.splitPoint });
@@ -21,7 +31,7 @@ export async function importFiles(files: FileList | File[]): Promise<void> {
 export function pickFiles(): void {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.musicxml,.xml,.mxl,.mid,.midi,.abc,.json,.openkeys.json';
+  input.accept = `.musicxml,.xml,.mxl,.mid,.midi,.abc,.json,.openkeys.json,${AUDIO_ACCEPT}`;
   input.multiple = false;
   input.onchange = () => {
     if (input.files?.length) void importFiles(input.files);
