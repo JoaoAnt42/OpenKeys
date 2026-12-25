@@ -5,6 +5,7 @@ import { registerPwa } from './pwa';
 import { FreePlay } from './screens/FreePlay';
 import { Toasts } from './components/Toasts';
 import { ImportSummary } from './components/ImportSummary';
+import { TranscribeProgress } from './components/TranscribeProgress';
 import { importFiles } from './importer';
 import { CalibrationWizard } from './calibration/CalibrationWizard';
 import { DevPanel } from './dev/DevPanel';
@@ -201,6 +202,7 @@ export function App() {
       </main>
       <Toasts />
       {pendingImport && <ImportSummary key={pendingImport.id} initial={pendingImport} existing={false} />}
+      <TranscribeProgress />
       {dragging && <div className="drag-overlay">Drop to import</div>}
       {debug && <DevPanel />}
       {quickCheckOpen && <QuickCheck onClose={() => setApp({ quickCheckOpen: false })} />}

@@ -1,6 +1,7 @@
 import { Midi } from '@tonejs/midi';
-import type { Score } from '../types';
-import { buildMeasures, measureAtBeat } from './tempo';
+import type { Score, TimeSignature } from '../types';
+import { median } from '../music';
+import { buildMeasures, measureAtBeat, TempoMap } from './tempo';
 import { assignHandsBySplit } from './hands';
 import { makeId } from './ids';
 
@@ -12,36 +13,74 @@ export interface TimedNote {
   velocity?: number;
 }
 
+export const loudness = (n: TimedNote) => n.velocity ?? 0.7;
+
 /**
  * Turns played/transcribed notes into a Score: estimates the tempo from inter-onset intervals
- * (or uses `bpm`), quantises to a 16th grid, and splits hands at middle C.
+ * (or uses `bpm`), quantises to a 16th grid, and splits hands at middle C. With `beats` (beat times
+ * in seconds) notes are placed between those instead, and the tempo follows them.
  */
-export function notesToScore(notes: TimedNote[], opts: { title?: string; bpm?: number; splitPoint?: number } = {}): Score {
+export function notesToScore(
+  notes: TimedNote[],
+  opts: { title?: string; bpm?: number; splitPoint?: number; beats?: number[]; tags?: string[] } = {},
+): Score {
   const sorted = [...notes].sort((a, b) => a.start - b.start);
   const t0 = sorted[0]?.start ?? 0;
-  const bpm = opts.bpm ?? estimateBpm(sorted.map((n) => n.start));
-  const spb = 60 / bpm;
-  const q = (b: number) => Math.round(b * 4) / 4;
+  const grid =
+    opts.beats && opts.beats.length > 1
+      ? trackedGrid(opts.beats, t0)
+      : steadyGrid(opts.bpm ?? estimateBpm(sorted.map((n) => n.start)), t0);
   const raw = sorted.map((n) => ({
     midi: n.midi,
-    startBeat: q((n.start - t0) / spb),
-    durationBeats: Math.max(0.25, q(n.duration / spb)),
+    startBeat: quantise(grid.position(n.start)) - grid.origin,
+    durationBeats: Math.max(0.25, quantise(grid.length(n))),
     hand: 'unknown' as const as 'L' | 'R' | 'unknown',
     velocity: n.velocity,
   }));
   assignHandsBySplit(raw, opts.splitPoint ?? 60);
-  const timeSignatures = [{ beat: 0, numerator: 4, denominator: 4 }];
-  const end = Math.max(1, ...raw.map((n) => n.startBeat + n.durationBeats));
-  const measures = buildMeasures(timeSignatures, end);
   return {
     id: makeId('take'),
     title: opts.title ?? 'My recording',
     source: 'json',
-    tempoMap: [{ beat: 0, bpm: Math.round(bpm) }],
-    timeSignatures,
+    tempoMap: grid.tempoMap,
     keySignatures: [{ beat: 0, fifths: 0, mode: 'major' }],
-    measures,
-    notes: raw.map((n, i) => ({ ...n, id: `n${i}`, measure: measureAtBeat({ measures }, n.startBeat + 1e-6) })),
+    ...inBars(raw.map((n, i) => ({ ...n, id: `n${i}` })), { beat: 0, numerator: 4, denominator: 4 }),
+    tags: opts.tags,
+  };
+}
+
+/** Lays notes out in bars of one time signature. */
+export function inBars<T extends { startBeat: number; durationBeats: number }>(notes: T[], timeSignature: TimeSignature) {
+  const timeSignatures = [timeSignature];
+  const measures = buildMeasures(timeSignatures, notes.reduce((end, n) => Math.max(end, n.startBeat + n.durationBeats), 1));
+  return { timeSignatures, measures, notes: notes.map((n) => ({ ...n, measure: measureAtBeat({ measures }, n.startBeat + 1e-6) })) };
+}
+
+const quantise = (beat: number) => Math.round(beat * 4) / 4;
+
+function steadyGrid(bpm: number, t0: number) {
+  const spb = 60 / bpm;
+  return {
+    origin: 0,
+    position: (sec: number) => (sec - t0) / spb,
+    length: (n: TimedNote) => n.duration / spb,
+    tempoMap: [{ beat: 0, bpm: Math.round(bpm) }],
+  };
+}
+
+function trackedGrid(beats: number[], t0: number) {
+  const gaps = beats.slice(1).map((b, i) => b - beats[i]);
+  const played = (from: number) => gaps.slice(from).map((gap, beat) => ({ beat, bpm: 60 / gap }));
+  const tempo = new TempoMap(played(0));
+  const position = (sec: number) => tempo.secToBeat(sec - beats[0]);
+  const origin = Math.floor(quantise(position(t0)));
+  const tempoMap = played(origin);
+  tempoMap[0].bpm = Math.round(60 / median(gaps));
+  return {
+    origin,
+    position,
+    length: (n: TimedNote) => position(n.start + n.duration) - position(n.start),
+    tempoMap,
   };
 }
 

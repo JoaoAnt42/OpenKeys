@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import type { Hand, Level, Score, ScoreNote } from '../src/core/types';
-import { openApp, playMoments, toolbar, type OK } from './helpers';
+import { nav, openLibrary, playMoments, toolbar, type OK } from './helpers';
 
 type Struck = [startBeat: number, hand: Hand, midi: number];
 
@@ -31,7 +31,6 @@ const FIVE_KEYS = piece('five-keys', 'Five keys', [72, 74, 76, 77, 79, 77, 72], 
 const ALL_LEVELS = ['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5'];
 const MOVED_NOTES = 'Level 1 moves some notes to fit 5 keys.';
 
-const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true });
 const card = (page: Page, title: string) => page.locator('.card', { has: page.getByRole('heading', { name: title, exact: true }) });
 const levelButtons = (page: Page, title: string) => card(page, title).getByRole('button', { name: /^Level/ });
 const openLevel = (page: Page, title: string, level: Level) => card(page, title).getByRole('button', { name: `Level ${level}`, exact: true }).click();
@@ -41,11 +40,6 @@ const toLibrary = (page: Page) => page.getByRole('main').getByRole('button', { n
 async function toToday(page: Page) {
   await toLibrary(page);
   await nav(page, 'Today').click();
-}
-
-async function openLibrary(page: Page) {
-  await openApp(page);
-  await nav(page, 'Library').click();
 }
 
 async function saveInDialog(page: Page) {

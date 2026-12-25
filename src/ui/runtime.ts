@@ -21,6 +21,7 @@ import { velocityCurve } from '../core/calibration/compute';
 const QUIETEST_BELOW_DB = 32;
 
 export const SAMPLE_BASE = `${import.meta.env.BASE_URL}samples/piano/`;
+export const NOTE_MODEL_URL = `${import.meta.env.BASE_URL}models/basic-pitch/model.json`;
 
 /** Clock that works before the AudioContext exists (falls back to performance.now()). */
 const proxyClock: AudioClock = {

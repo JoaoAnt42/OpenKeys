@@ -39,3 +39,10 @@ export async function playMoments(page: Page, moments: number[][], holdMs = 0) {
     );
   }
 }
+
+export const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
+
+export async function openLibrary(page: Page) {
+  await openApp(page);
+  await nav(page, 'Library').click();
+}
