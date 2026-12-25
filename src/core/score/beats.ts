@@ -1,4 +1,4 @@
-import { estimateBpm, type TimedNote } from './fromNotes';
+import { estimateBpm, loudness, type TimedNote } from './fromNotes';
 
 const FRAMES_PER_SEC = 100;
 const MIN_BPM = 55;
@@ -8,7 +8,6 @@ const TIGHTNESS = 20;
 
 /** Beat times in seconds, from the first onset to past the last one, following changes of tempo. */
 export function trackBeats(notes: TimedNote[]): number[] {
-  if (notes.length === 0) return [];
   const onsets = notes.map((n) => n.start).sort((a, b) => a - b);
   const first = onsets[0];
   const last = onsets[onsets.length - 1];
@@ -29,7 +28,7 @@ function cover(beats: number[], period: number, first: number, last: number): nu
 function onsetStrength(notes: TimedNote[], first: number, last: number): Float64Array {
   const strength = new Float64Array(Math.round((last - first + 1) * FRAMES_PER_SEC));
   for (const n of notes) {
-    const weight = (n.velocity ?? 0.7) * (1 + Math.max(0, 60 - n.midi) / 24);
+    const weight = loudness(n) * (1 + Math.max(0, 60 - n.midi) / 24);
     const centre = Math.round((n.start - first) * FRAMES_PER_SEC);
     for (let k = -4; k <= 4; k++) {
       const i = centre + k;

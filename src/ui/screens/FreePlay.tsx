@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store';
-import { runtime } from '../runtime';
+import { NOTE_MODEL_URL, runtime } from '../runtime';
 import { PianoKeyboard } from '../components/PianoKeyboard';
 import { InputMeter } from '../components/InputMeter';
 import { InputStatus } from '../components/InputStatus';
@@ -13,8 +13,6 @@ import { liveKeys } from '../live';
 import { notesToMidiFile, notesToScore, type TimedNote } from '../../core/score/fromNotes';
 import type { TranscribedNote } from '../../core/input/mic/transcribe';
 import { Icon } from '../components/Icon';
-
-const MODEL_URL = `${import.meta.env.BASE_URL}models/basic-pitch/model.json`;
 
 /** Free play: no score; detected notes shown live with a piano roll; takes can be transcribed. */
 export function FreePlay() {
@@ -139,7 +137,7 @@ export function FreePlay() {
     setTranscribing(0);
     try {
       const { transcribe } = await import('../../core/input/mic/transcribe');
-      const notes = await transcribe(take.audio, take.rate, MODEL_URL, (p) => setTranscribing(p));
+      const notes = await transcribe(take.audio, take.rate, NOTE_MODEL_URL, (p) => setTranscribing(p));
       setTranscribed(notes);
     } catch (e) {
       toast(`Transcription failed: ${(e as Error).message}`, 'bad');

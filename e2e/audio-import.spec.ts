@@ -1,12 +1,16 @@
 import { test, expect, type Page } from '@playwright/test';
+import midiPackage from '@tonejs/midi';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { rng, SR, synthPiano } from '../tests/audio/synth';
 import { writeWav } from '../tests/audio/wav';
 import type { Score } from '../src/core/types';
+import { nav, openLibrary } from './library';
 
 type OK = {
   useApp: { getState: () => { settingsLoaded: boolean; screen: string; score: Score | null; updateSettings: (p: object) => void; go: (s: string) => void } };
 };
+
+const { Midi } = midiPackage;
 
 test.use({ serviceWorkers: 'block' });
 
@@ -31,17 +35,9 @@ function file(name: string, data: string | Uint8Array): string {
   return path;
 }
 
-const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
 const working = (page: Page) => page.getByRole('dialog', { name: 'Working out the notes' });
 const summary = (page: Page) => page.getByRole('dialog', { name: 'Import summary' });
 const toasts = (page: Page) => page.locator('.toasts');
-
-async function openLibrary(page: Page) {
-  await page.goto('/');
-  await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
-  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ onboarded: true, countInBars: 0, metronome: false }));
-  await nav(page, 'Library').click();
-}
 
 async function pick(page: Page, path: string) {
   const chooser = page.waitForEvent('filechooser');
@@ -49,16 +45,23 @@ async function pick(page: Page, path: string) {
   await (await chooser).setFiles(path);
 }
 
-async function drop(page: Page, path: string, type: string) {
+async function drop(page: Page, ...files: { path: string; type: string }[]) {
   const dataTransfer = await page.evaluateHandle(
-    ({ name, type, base64 }) => {
+    (files) => {
       const dt = new DataTransfer();
-      dt.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name, { type }));
+      for (const { name, type, base64 } of files) dt.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name, { type }));
       return dt;
     },
-    { name: path.split(/[\\/]/).pop()!, type, base64: readFileSync(path).toString('base64') },
+    files.map(({ path, type }) => ({ name: path.split(/[\\/]/).pop()!, type, base64: readFileSync(path).toString('base64') })),
   );
   await page.dispatchEvent('body', 'drop', { dataTransfer });
+}
+
+function midiFile(name: string): string {
+  const midi = new Midi();
+  const track = midi.addTrack();
+  [60, 64, 67].forEach((m, i) => track.addNote({ midi: m, time: i * 0.5, duration: 0.5 }));
+  return file(name, midi.toArray());
 }
 
 async function holdModel(page: Page) {
@@ -161,7 +164,7 @@ test('audio import: a file dropped during the work is refused and the work carri
   const release = await holdModel(page);
   await pick(page, clip());
   await expect(working(page)).toBeVisible();
-  await drop(page, file('tune.abc', ABC), 'text/vnd.abc');
+  await drop(page, { path: file('tune.abc', ABC), type: 'text/vnd.abc' });
   await expect(toasts(page)).toContainText('Still working out the notes in "clip.wav". Wait or cancel first.');
   await expect(working(page)).toBeVisible();
   await expect(summary(page)).toHaveCount(0);
@@ -185,17 +188,33 @@ test('audio import: a recording dropped while a summary is open is refused', asy
   await pick(page, file('tune.abc', ABC));
   const heading = summary(page).getByRole('heading', { level: 2 });
   await expect(heading).toHaveText('Imported: Little tune');
-  await drop(page, clip(), 'audio/wav');
+  await drop(page, { path: clip(), type: 'audio/wav' });
   await expect(toasts(page)).toContainText('Save or cancel the open import first.');
   await expect(working(page)).toHaveCount(0);
   await expect(heading).toHaveText('Imported: Little tune');
 });
 
-test('audio import: a recording over 15 minutes is refused', async ({ page }) => {
+test('audio import: a recording over 15 minutes is refused before it is decoded', async ({ page }) => {
+  await page.addInitScript(() => {
+    OfflineAudioContext.prototype.decodeAudioData = () => Promise.reject(new Error('decoded'));
+  });
   await openLibrary(page);
   await pick(page, wavFile('long.wav', new Float32Array(905 * 8000), 8000));
   await expect(toasts(page)).toContainText('"long.wav" is longer than 15 minutes, the limit for recordings.', { timeout: 30_000 });
   await expect(working(page)).toBeHidden();
   await expect(summary(page)).toHaveCount(0);
   await expectNothingSaved(page);
+});
+
+test('audio import: a MIDI file is still imported as a score', async ({ page }) => {
+  await openLibrary(page);
+  await drop(page, { path: midiFile('piece.mid'), type: 'audio/midi' });
+  await expect(summary(page).getByRole('heading', { level: 2 })).toContainText('piece');
+});
+
+test('audio import: an unreadable recording does not stop the score dropped with it', async ({ page }) => {
+  await openLibrary(page);
+  await drop(page, { path: file('broken.mp3', new Uint8Array(4096)), type: 'audio/mpeg' }, { path: midiFile('piece.mid'), type: 'audio/midi' });
+  await expect(toasts(page)).toContainText('Could not read "broken.mp3". Try MP3 or WAV.');
+  await expect(summary(page).getByRole('heading', { level: 2 })).toContainText('piece');
 });

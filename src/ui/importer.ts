@@ -12,9 +12,12 @@ export async function importFiles(files: FileList | File[]): Promise<void> {
   }
   for (const f of list) {
     if (isAudioFile(f)) {
-      if (useApp.getState().pendingImport) toast('Save or cancel the open import first.', 'warn');
-      else await importAudio(f);
-      return;
+      if (useApp.getState().pendingImport) {
+        toast('Save or cancel the open import first.', 'warn');
+        return;
+      }
+      if (await importAudio(f)) return;
+      continue;
     }
     try {
       const buf = await f.arrayBuffer();

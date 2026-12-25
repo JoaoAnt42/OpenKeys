@@ -6,7 +6,7 @@ import { BasicPitch, noteFramesToTime, outputToNotesPoly } from '@spotify/basic-
 import * as tf from '@tensorflow/tfjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { transcribeSong } from '../../src/core/input/mic/transcribe';
-import { SR, synthPiano } from '../audio/synth';
+import { addReverb, SR, synthPiano } from '../audio/synth';
 
 const MODEL_RATE = 22050;
 const FRAME_SECONDS = 256 / MODEL_RATE;
@@ -21,7 +21,7 @@ function toModelRate(x: Float32Array): Float32Array {
 }
 
 const audio = toModelRate(
-  synthPiano(
+  addReverb(synthPiano(
     [
       { midi: 60, start: 0.2, dur: 0.5 },
       { midi: 64, start: 0.8, dur: 0.5 },
@@ -30,7 +30,7 @@ const audio = toModelRate(
       { midi: 72, start: 2.0, dur: 0.7 },
     ],
     3,
-  ),
+  ), 1.5, 0.6),
 );
 
 let server: Server;
@@ -73,17 +73,21 @@ function byPitchThenStart(a: { midi: number; start: number }, b: { midi: number;
 }
 
 describe('transcribeSong', () => {
-  it('returns the same notes as BasicPitch.evaluateModel without inferred onsets or the melodia trick', async () => {
+  it('returns the same notes as BasicPitch.evaluateModel without the melodia trick', async () => {
     const reference = await referenceNotes();
     expect(reference.length).toBeGreaterThan(0);
 
-    const notes = (await transcribeSong(audio, modelUrl, {})).sort(byPitchThenStart);
+    const progress: number[] = [];
+    const notes = (await transcribeSong(audio, modelUrl, { onProgress: (p) => progress.push(p) })).sort(byPitchThenStart);
 
     expect(notes.map((n) => n.midi)).toEqual(reference.map((n) => n.midi));
     notes.forEach((n, i) => {
       expect(Math.abs(n.start - reference[i].start)).toBeLessThanOrEqual(FRAME_SECONDS);
       expect(Math.abs(n.duration - reference[i].duration)).toBeLessThanOrEqual(FRAME_SECONDS);
     });
+    expect(progress.length).toBeGreaterThan(2);
+    expect(progress).toEqual([...new Set(progress)].sort((a, b) => a - b));
+    expect(progress[progress.length - 1]).toBe(1);
   });
 
   it('leaves no tensors behind after a finished or an aborted run', async () => {
@@ -93,8 +97,16 @@ describe('transcribeSong', () => {
 
     const controller = new AbortController();
     const beforeAborted = tf.memory().numTensors;
-    const aborted = transcribeSong(audio, modelUrl, { signal: controller.signal, onProgress: () => controller.abort() });
+    let windowsStarted = 0;
+    const aborted = transcribeSong(audio, modelUrl, {
+      signal: controller.signal,
+      onProgress: () => {
+        windowsStarted++;
+        controller.abort();
+      },
+    });
     await expect(aborted).rejects.toMatchObject({ name: 'AbortError' });
+    expect(windowsStarted).toBe(1);
     expect(tf.memory().numTensors).toBe(beforeAborted);
   });
 });

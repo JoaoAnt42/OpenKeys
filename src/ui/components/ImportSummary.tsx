@@ -8,6 +8,7 @@ import { midiToName } from '../../core/music';
 import { saveImportedScore } from '../../core/progress/library';
 import { useApp } from '../store';
 import { runtime } from '../runtime';
+import { practiceLive } from '../practice/live';
 import { Icon } from './Icon';
 
 /**
@@ -56,6 +57,7 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
 
   const listen = async () => {
     if (playback.current) return stopListening();
+    if (practiceLive.running) return toast('Stop your practice take first.', 'warn');
     let cancelled = false;
     playback.current = () => {
       cancelled = true;

@@ -1,6 +1,7 @@
 import { Midi } from '@tonejs/midi';
-import type { Score } from '../types';
-import { buildMeasures, measureAtBeat } from './tempo';
+import type { Score, TimeSignature } from '../types';
+import { median } from '../music';
+import { buildMeasures, measureAtBeat, TempoMap } from './tempo';
 import { assignHandsBySplit } from './hands';
 import { makeId } from './ids';
 
@@ -11,6 +12,8 @@ export interface TimedNote {
   duration: number;
   velocity?: number;
 }
+
+export const loudness = (n: TimedNote) => n.velocity ?? 0.7;
 
 /**
  * Turns played/transcribed notes into a Score: estimates the tempo from inter-onset intervals
@@ -35,20 +38,22 @@ export function notesToScore(
     velocity: n.velocity,
   }));
   assignHandsBySplit(raw, opts.splitPoint ?? 60);
-  const timeSignatures = [{ beat: 0, numerator: 4, denominator: 4 }];
-  const end = Math.max(1, ...raw.map((n) => n.startBeat + n.durationBeats));
-  const measures = buildMeasures(timeSignatures, end);
   return {
     id: makeId('take'),
     title: opts.title ?? 'My recording',
     source: 'json',
     tempoMap: grid.tempoMap,
-    timeSignatures,
     keySignatures: [{ beat: 0, fifths: 0, mode: 'major' }],
-    measures,
-    notes: raw.map((n, i) => ({ ...n, id: `n${i}`, measure: measureAtBeat({ measures }, n.startBeat + 1e-6) })),
+    ...inBars(raw.map((n, i) => ({ ...n, id: `n${i}` })), { beat: 0, numerator: 4, denominator: 4 }),
     tags: opts.tags,
   };
+}
+
+/** Lays notes out in bars of one time signature. */
+export function inBars<T extends { startBeat: number; durationBeats: number }>(notes: T[], timeSignature: TimeSignature) {
+  const timeSignatures = [timeSignature];
+  const measures = buildMeasures(timeSignatures, notes.reduce((end, n) => Math.max(end, n.startBeat + n.durationBeats), 1));
+  return { timeSignatures, measures, notes: notes.map((n) => ({ ...n, measure: measureAtBeat({ measures }, n.startBeat + 1e-6) })) };
 }
 
 const quantise = (beat: number) => Math.round(beat * 4) / 4;
@@ -65,20 +70,12 @@ function steadyGrid(bpm: number, t0: number) {
 
 function trackedGrid(beats: number[], t0: number) {
   const gaps = beats.slice(1).map((b, i) => b - beats[i]);
-  const gapAt = (i: number) => Math.min(Math.max(i, 0), gaps.length - 1);
-  const position = (sec: number) => {
-    let lo = 0;
-    let hi = gaps.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (beats[mid] <= sec) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo + (sec - beats[lo]) / gaps[lo];
-  };
+  const played = (from: number) => gaps.slice(from).map((gap, beat) => ({ beat, bpm: 60 / gap }));
+  const tempo = new TempoMap(played(0));
+  const position = (sec: number) => tempo.secToBeat(sec - beats[0]);
   const origin = Math.floor(quantise(position(t0)));
-  const tempoMap = Array.from({ length: Math.max(1, gaps.length - origin) }, (_, beat) => ({ beat, bpm: 60 / gaps[gapAt(origin + beat)] }));
-  tempoMap[0].bpm = Math.round(60 / [...gaps].sort((a, b) => a - b)[gaps.length >> 1]);
+  const tempoMap = played(origin);
+  tempoMap[0].bpm = Math.round(60 / median(gaps));
   return {
     origin,
     position,
