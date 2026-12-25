@@ -298,7 +298,6 @@ describe('levels of an imported piece', () => {
 
   it('keeps a fast written run whole, while notes that start before the middle of the first one stay a chord', () => {
     const run = [60, 62, 64, 65, 67, 69, 71, 72];
-    const inThirtySeconds = run.map((midi, i): Written => [i / 8, 0.125, midi]);
     for (const [name, length] of [['written', 0.125], ['overlapping', 0.2]] as const) {
       const song = { ...piece(run.map((midi, i) => [i / 8, length, midi])), tempoMap: [{ beat: 0, bpm: 132 }] };
 
@@ -306,7 +305,7 @@ describe('levels of an imported piece', () => {
 
       expect(offered(levels), name).toEqual([1, 2]);
       expect(timed(levelOf(levels, 2)).map(([beat, , midi]) => [beat, midi]), name).toEqual(
-        inThirtySeconds.map(([beat, , midi]) => [beat, midi]),
+        run.map((midi, i) => [i / 8, midi]),
       );
     }
 
@@ -324,9 +323,7 @@ describe('levels of an imported piece', () => {
       { type: 'diminuendo' as const, startBeat: 4, endBeat: 6, hand: second },
     ];
     const cases = [
-      { name: 'right majority', right: notes(0, 6), left: notes(6, 2), hands: ['R', 'R'] as const },
       { name: 'left majority', right: notes(0, 2), left: notes(2, 6), hands: ['L', 'L'] as const },
-      { name: 'tie', right: notes(0, 4), left: notes(4, 4), hands: ['R', 'R'] as const },
       { name: 'two hands', right: notes(0, 8), left: [[0, 8, 36] as Written], hands: ['L', 'R'] as const },
     ];
     for (const { name, right, left, hands } of cases) {

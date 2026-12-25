@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Score } from '../../src/core/types';
+import { BUILT_IN_SONGS } from '../../src/core/content/songs';
+import { builtInScore } from '../../src/core/progress/library';
 import { exportMusicXml } from '../../src/core/score/export-musicxml';
 import { parseMusicXml } from '../../src/core/score/musicxml';
 import { deriveLevels } from '../../src/core/score/levels';
@@ -44,7 +45,7 @@ describe('sheet of a score with fast notes', () => {
   });
 
   it('draws level 2 of Für Elise one note at a time', () => {
-    const song = parseMusicXml(readFileSync('src/core/content/scores/fur-elise-full.musicxml', 'utf8'));
+    const song = builtInScore(BUILT_IN_SONGS.find((x) => x.id === 'furElise')!, 'full');
     const two = deriveLevels(song).find((l) => l.level === 2)!;
     expect(new Set(two.notes.map((n) => n.startBeat)).size).toBe(two.notes.length);
 

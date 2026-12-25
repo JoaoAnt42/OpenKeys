@@ -176,7 +176,7 @@ function decompose(units: number, types: NoteType[]): NoteType[] {
   const out: NoteType[] = [];
   let left = units;
   while (left > 0) {
-    const t = usable.find((x) => x.units <= left) ?? usable[usable.length - 1];
+    const t = usable.find((x) => x.units <= left)!;
     out.push(t);
     left -= t.units;
   }

@@ -32,6 +32,7 @@ export function parseLevelId(id: string): { baseId: string; level: Level } | nul
 const sideOf = (note: ScoreNote): Side => (note.hand === 'L' ? 'L' : 'R');
 const isStruck = (note: ScoreNote) => !note.tiedFromPrevious;
 const endBeat = (note: ScoreNote) => note.startBeat + note.durationBeats;
+const middleBeat = (note: ScoreNote) => note.startBeat + note.durationBeats / 2;
 const byStartThenPitch = (a: ScoreNote, b: ScoreNote) => a.startBeat - b.startBeat || a.midi - b.midi;
 
 function inOneHandIfNeverTogether(score: Score): Score {
@@ -51,7 +52,7 @@ function soundTogether(left: ScoreNote[], right: ScoreNote[]): boolean {
 }
 
 function hasMiddleInside(notes: ScoreNote[], others: ScoreNote[]): boolean {
-  const middles = notes.map((n) => n.startBeat + n.durationBeats / 2).sort((a, b) => a - b);
+  const middles = notes.map(middleBeat).sort((a, b) => a - b);
   const byStart = [...others].sort(byStartThenPitch);
   let next = 0;
   let soundingUntil = -Infinity;
@@ -106,7 +107,7 @@ function chordsOf(notes: ScoreNote[], side: Side, tempo: TempoMap): Chord[] {
 
 function struckTogether(first: ScoreNote, note: ScoreNote, tempo: TempoMap): boolean {
   const apartSec = tempo.beatToSec(note.startBeat) - tempo.beatToSec(first.startBeat);
-  return apartSec <= CHORD_WINDOW_SEC + EPS && note.startBeat < first.startBeat + first.durationBeats / 2 - EPS;
+  return apartSec <= CHORD_WINDOW_SEC + EPS && note.startBeat < middleBeat(first) - EPS;
 }
 
 function uncovered(topDownChords: Chord[]): Chord[] {
