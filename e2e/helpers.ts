@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 export type OK = {
   runtime: { bus: { push: (e: object) => void }; engine: { now: () => number; player: { timeline: { timeAt: (b: number) => number } } } };
-  useApp: { getState: () => { settingsLoaded: boolean; updateSettings: (p: object) => void; score: { notes: { midi: number; startBeat: number; hand: string }[] } } };
+  useApp: { getState: () => { settingsLoaded: boolean; updateSettings: (p: object) => void; score: { tempoMap: { bpm: number }[]; notes: { midi: number; startBeat: number; hand: string }[] } } };
 };
 
 export async function openApp(page: Page) {

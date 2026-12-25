@@ -26,7 +26,7 @@ function expectStatus(game: Game, status: GameStatus): void {
   if (game.status !== status) throw new Error(`expected a game in ${status}, got ${game.status}`);
 }
 
-function isFinished(result: TakeResult | null): boolean {
+export function isFinished(result: TakeResult | null): result is TakeResult {
   return result?.completed === true;
 }
 
@@ -67,14 +67,13 @@ export function ranking(game: Game): Standing[] {
     finished: isFinished(result),
     notesPct: result ? Math.round(result.accuracy * 100) : 0,
     tieBreak: !result ? 0 : result.mode === 'playalong' ? Math.round(result.timing * 100) : Math.round(result.playedSec * 10) / 10,
-    lowerWins: result?.mode !== 'playalong',
   }));
-  const compare = (a: (typeof rows)[number], b: (typeof rows)[number]) =>
-    b.notesPct - a.notesPct || (a.lowerWins ? a.tieBreak - b.tieBreak : b.tieBreak - a.tieBreak);
+  const direction = game.turns.some(({ result }) => result?.mode === 'playalong') ? -1 : 1;
+  const compare = (a: (typeof rows)[number], b: (typeof rows)[number]) => b.notesPct - a.notesPct || direction * (a.tieBreak - b.tieBreak);
   const finished = rows.filter((row) => row.finished).sort(compare);
   const unfinished = rows.filter((row) => !row.finished);
-  return [...finished, ...unfinished].map((row) => {
-    const { lowerWins: _, ...standing } = row;
-    return { place: row.finished ? finished.findIndex((other) => compare(other, row) === 0) + 1 : null, ...standing };
-  });
+  return [...finished, ...unfinished].map((row) => ({
+    place: row.finished ? finished.findIndex((other) => compare(other, row) === 0) + 1 : null,
+    ...row,
+  }));
 }

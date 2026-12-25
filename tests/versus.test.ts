@@ -77,8 +77,8 @@ describe('versus game', () => {
     ['wait', { playedSec: 12.04 }, { playedSec: 11.96 }],
     ['playalong', { timing: 0.801 }, { timing: 0.799 }],
   ])('shares first place in %s when the shown score and tie-break match', (mode, first, second) => {
-    const game = playAll(['Ana', 'Bo'], [take({ mode, accuracy: 0.901, ...first }), take({ mode, accuracy: 0.899, ...second })]);
-    expect(ranking(game).map((row) => row.place)).toEqual([1, 1]);
+    const game = playAll(['Ana', 'Bo', 'Cy'], [take({ mode, accuracy: 0.901, ...first }), take({ mode, accuracy: 0.899, ...second }), take({ mode, accuracy: 0.5 })]);
+    expect(ranking(game).map((row) => row.place)).toEqual([1, 1, 3]);
   });
 
   it('treats a turn with no judged note as unfinished', () => {

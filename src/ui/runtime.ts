@@ -29,6 +29,11 @@ const proxyClock: AudioClock = {
   audioToPerf: (s) => getEngine()?.audioToPerf(s) ?? s * 1000,
 };
 
+const openSoundCheck = () => {
+  const { versusOpen, set } = useApp.getState();
+  if (!versusOpen) set({ quickCheckOpen: true });
+};
+
 /**
  * The app runtime: owns the audio engine and the input plugins, merges inputs into one
  * InputBus, and drives monitoring sound and live key highlights. Framework-free; React
@@ -179,12 +184,12 @@ class Runtime {
       const cal = this.calibration.noiseFloorDb;
       if (!quietWarned && mic.detector.tooQuiet >= 5) {
         quietWarned = true;
-        useApp.getState().toast('Your keyboard is much quieter than at the sound check, so its notes are ignored. Turn it up, or run the check again.', 'warn', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
+        useApp.getState().toast('Your keyboard is much quieter than at the sound check, so its notes are ignored. Turn it up, or run the check again.', 'warn', { label: 'Sound check', run: openSoundCheck });
       }
       // The analyzer caps its floor 12 dB above the calibrated one, so warn just below that.
       if (!warned && cal !== undefined && st.floorDb > cal + 10) {
         warned = true;
-        useApp.getState().toast('It sounds a lot noisier than when you calibrated.', 'warn', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
+        useApp.getState().toast('It sounds a lot noisier than when you calibrated.', 'warn', { label: 'Sound check', run: openSoundCheck });
       }
     });
     await mic.start();
@@ -192,7 +197,7 @@ class Runtime {
     if (mic.status === 'running') {
       await this.reloadCalibration();
       // No sound check on this microphone yet, or only a calibration from before it existed: offer it.
-      if (!this.calibration.sound) useApp.getState().toast(`No sound check yet for this microphone (${mic.warnings?.label || 'default'}). It takes 15 seconds and sets OpenKeys to your room and keyboard.`, 'info', { label: 'Sound check', run: () => useApp.getState().set({ quickCheckOpen: true }) });
+      if (!this.calibration.sound) useApp.getState().toast(`No sound check yet for this microphone (${mic.warnings?.label || 'default'}). It takes 15 seconds and sets OpenKeys to your room and keyboard.`, 'info', { label: 'Sound check', run: openSoundCheck });
     }
     return mic;
   }

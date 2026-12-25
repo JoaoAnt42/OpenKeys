@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { canRetry, createGame, nextPlayer, ranking, retryTurn, type Game } from '../../core/versus';
+import { canRetry, createGame, isFinished, nextPlayer, ranking, retryTurn, type Game } from '../../core/versus';
 import type { PracticeMode } from '../../core/types';
+import { Icon } from '../components/Icon';
 import { pct } from './ResultsPanel';
 
 interface Props {
@@ -19,9 +20,9 @@ export function VersusDialog({ game, ...props }: Props) {
         {game === 'setup' ? (
           <Setup {...props} />
         ) : game.status === 'ready' ? (
-          <Ready key={game.turn} game={game} {...props} />
+          <Ready game={game} {...props} />
         ) : game.status === 'turnDone' ? (
-          <TurnDone key={game.turn} game={game} {...props} />
+          <TurnDone game={game} {...props} />
         ) : (
           <Ranking game={game} {...props} />
         )}
@@ -62,10 +63,17 @@ function Setup({ onGame, onClose }: Omit<Props, 'game'>) {
     >
       <h2>Versus</h2>
       {names.map((name, i) => (
-        <label key={i} className="field">
-          Player {i + 1}
-          <input type="text" value={name} autoFocus={i === 0} autoComplete="off" onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
-        </label>
+        <div key={i} className="row" style={{ alignItems: 'flex-end', flexWrap: 'nowrap' }}>
+          <label className="field grow">
+            Player {i + 1}
+            <input type="text" value={name} autoFocus={i === 0} autoComplete="off" onChange={(e) => setNames(names.map((x, j) => (j === i ? e.target.value : x)))} />
+          </label>
+          {i >= 2 && (
+            <button type="button" className="icon-btn soft" onClick={() => setNames(names.filter((_, j) => j !== i))} aria-label={`Remove player ${i + 1}`}>
+              <Icon name="x" size={18} />
+            </button>
+          )}
+        </div>
       ))}
       <div className="row">
         <button type="submit" className="btn primary" disabled={!valid}>
@@ -101,7 +109,7 @@ function TurnDone({ game, onGame, onClose }: ViewProps) {
   return (
     <>
       <h2>{game.names[game.turn]}</h2>
-      {result?.completed ? (
+      {isFinished(result) ? (
         <p>
           <span className="big-number">{pct(result.accuracy)}</span> <span className="muted">Notes</span>
         </p>
@@ -110,11 +118,11 @@ function TurnDone({ game, onGame, onClose }: ViewProps) {
       )}
       <div className="row">
         {retry && (
-          <button key="retry" className="btn primary" onClick={() => onGame(retryTurn(game))} autoFocus>
+          <button className="btn primary" onClick={() => onGame(retryTurn(game))} autoFocus>
             Try again
           </button>
         )}
-        <button key="next" className={`btn${retry ? '' : ' primary'}`} onClick={() => onGame(nextPlayer(game))} autoFocus={!retry}>
+        <button className={`btn${retry ? '' : ' primary'}`} onClick={() => onGame(nextPlayer(game))} autoFocus={!retry}>
           {last ? 'See ranking' : 'Next player'}
         </button>
         <QuitButton onClick={onClose} />

@@ -97,7 +97,9 @@ function Practice({ score }: { score: Score }) {
   const setGame = useCallback((next: Game | 'setup' | null) => {
     gameRef.current = next;
     setGameState(next);
+    useApp.getState().set({ versusOpen: next !== null });
   }, []);
+  useEffect(() => () => useApp.getState().set({ versusOpen: false }), []);
   const micMode = settings.inputSource === 'mic';
   const r = noteRange(score.notes);
   const width = useWindowWidth();
@@ -251,10 +253,11 @@ function Practice({ score }: { score: Score }) {
   };
 
   const startTurn = async () => {
+    const opened = gameRef.current;
     setStartingTurn(true);
     try {
       await start();
-      if (!gameRef.current) practice.stop(false);
+      if (gameRef.current !== opened) practice.stop(false);
     } finally {
       setStartingTurn(false);
     }
@@ -337,7 +340,7 @@ function Practice({ score }: { score: Score }) {
   const progressRange = game ? null : range;
 
   return (
-    <div className={`practice${running ? ' playing' : ''}${game ? ' versus' : ''}`}>
+    <div className={`practice${running ? ' playing' : ''}`}>
       <div className="toolbar" role="toolbar" aria-label="Practice controls">
         <button className="icon-btn soft nav-handle" onClick={() => useApp.getState().set({ navOpen: true })} aria-label="Show menu" title="Show menu">
           <Icon name="menu" size={18} />
@@ -353,7 +356,7 @@ function Practice({ score }: { score: Score }) {
             </button>
           </>
         ) : (
-          <button className="btn small" onClick={openGame} disabled={locked || anyPitch || (mode !== 'wait' && mode !== 'playalong')}>
+          !running && <button className="btn small" onClick={openGame} disabled={locked || anyPitch || (mode !== 'wait' && mode !== 'playalong')}>
             Versus
           </button>
         )}
@@ -395,10 +398,10 @@ function Practice({ score }: { score: Score }) {
           </button>
           <div ref={pulseRef} className="pulse-dot" aria-hidden="true" title="Beat" />
         </div>
-        {range && (
+        {range && !game && (
           <span className="pill">
             Loop bars {measureNo(range.startMeasure)}–{measureNo(range.endMeasure)}
-            <button className="btn ghost small" onClick={clearLoop} disabled={locked} aria-label="Clear loop">
+            <button className="btn ghost small" onClick={clearLoop} disabled={running} aria-label="Clear loop">
               <Icon name="x" size={14} />
             </button>
           </span>

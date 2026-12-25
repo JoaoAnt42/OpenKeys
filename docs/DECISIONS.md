@@ -159,5 +159,4 @@ frustrating feedback**. This file records those choices and why.
     a song is as approachable as its simplest version.
 43. **Versus is turns over Wait and Play along, not another mode.** Players share one piano and play the whole
     piece in order with the settings chosen beforehand, which stay locked until the ranking is closed. A turn
-    saves no progress and the game lives only on the practice screen. Unlike a normal take, a turn keeps the
-    locked options on the toolbar, greyed out.
+    saves no progress and the game lives only on the practice screen.

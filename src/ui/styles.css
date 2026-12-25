@@ -1145,18 +1145,13 @@ input[type='range'],
  * During a take the toolbar shows only what was chosen (the metronome icon only when it is on);
  * the rest can't be changed anyway.
  */
-.practice.playing:not(.versus) .toolbar .group button:disabled:not([aria-pressed='true']) {
+.practice.playing .toolbar .group button:disabled:not([aria-pressed='true']) {
   display: none;
 }
 
-.practice.playing:not(.versus) .toolbar .group button[aria-pressed='true']:disabled {
+.practice.playing .toolbar .group button[aria-pressed='true']:disabled {
   background: transparent;
   color: var(--text-primary);
-}
-
-.practice.playing.versus .toolbar {
-  flex-wrap: wrap;
-  row-gap: 6px;
 }
 
 .meter {

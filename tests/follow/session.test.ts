@@ -148,7 +148,7 @@ describe('PracticeSession', () => {
     press(h, a.midi, 0.2);
     h.step(9);
     const first = h.now();
-    press(h, a.midi);
+    press(h, a.midi, h.s.config.confidenceThreshold);
     h.step(first + 2);
     const last = h.now();
     press(h, b.midi);

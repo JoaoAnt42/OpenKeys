@@ -74,11 +74,14 @@ const storedProgress = (page: Page) =>
     return { sessions, daily, measureStats, reviews, lessons, lastPiece, sightLevel };
   });
 
-async function expectLocked(page: Page, shown: { hands: string; tempo: string }) {
+async function expectLocked(page: Page, shown: { hands: string; tempo: string }, playing = false) {
   await blur(page);
   for (const key of ['Shift+H', 'Equal', 'Minus', 'Minus', 'ArrowRight', 'Shift+L']) await page.keyboard.press(key);
-  for (const name of ['Listen', 'Wait', 'Play along', 'Follow me', 'Loop drill', 'Left', 'Right']) await expect(control(page, name)).toBeDisabled();
-  await expect(bothHands(page)).toBeDisabled();
+  for (const name of ['Wait', shown.hands]) await expect(control(page, name)).toBeDisabled();
+  for (const option of [...['Listen', 'Play along', 'Follow me', 'Loop drill', 'Right'].map((name) => control(page, name)), bothHands(page)]) {
+    if (playing) await expect(option).toBeHidden();
+    else await expect(option).toBeDisabled();
+  }
   await expect(tempo(page)).toBeDisabled();
   for (const name of ['Computer keys', 'MIDI keyboard', 'Microphone']) await expect(page.getByRole('radio', { name })).toBeDisabled();
   await expect(control(page, 'Wait')).toHaveAttribute('aria-pressed', 'true');
@@ -128,9 +131,14 @@ test('versus: players take turns and are ranked by notes, a stopped turn cannot 
   await inVersus(page, 'Next player').click();
 
   await startTurn(page, 'Cy');
+  await control(page, 'Stop').click();
+  await expect(versus(page)).toContainText('Unfinished');
+  await inVersus(page, 'Try again').click();
+  await startTurn(page, 'Cy');
   await play(page, ...notes.slice(0, 3));
   await control(page, 'Stop').click();
   await expect(versus(page)).toContainText('Unfinished');
+  await expect(inVersus(page, 'Try again')).toHaveCount(0);
   await expect(takeResults(page)).toHaveCount(0);
   await inVersus(page, 'See ranking').click();
 
@@ -138,8 +146,8 @@ test('versus: players take turns and are ranked by notes, a stopped turn cannot 
   await expect(rows).toHaveCount(4);
   await expect(rows.nth(0)).toContainText('Notes');
   await expect(rows.nth(0)).toContainText('Time');
-  await expect(rows.nth(1).locator('th, td')).toHaveText(['1', 'Bo', '100%', /\d/]);
-  await expect(rows.nth(2).locator('th, td')).toHaveText(['2', 'Ana', '88%', /\d/]);
+  await expect(rows.nth(1).locator('th, td')).toHaveText(['1', 'Bo', '100%', /^\d+\.\d s$/]);
+  await expect(rows.nth(2).locator('th, td')).toHaveText(['2', 'Ana', '88%', /^\d+\.\d s$/]);
   await expect(rows.nth(3)).toContainText('Cy');
   await expect(rows.nth(3)).toContainText('Unfinished');
   await inVersus(page, 'Done').click();
@@ -161,6 +169,7 @@ test('versus: every turn covers the whole piece with the settings chosen before,
     await expect(control(page, 'Left')).toHaveAttribute('aria-pressed', 'true');
     await expect(toolbar(page).locator('.tempo-value')).toHaveText('80%');
     await expect(page.locator('.piece-name')).toContainText('Mary Had a Little Lamb · Easy');
+    await expect(toolbar(page)).not.toContainText('Loop bars');
   };
 
   await openVersus(page);
@@ -180,6 +189,8 @@ test('versus: every turn covers the whole piece with the settings chosen before,
     await expectChosenSettings();
     await inVersus(page, next).click();
   }
+  await inVersus(page, 'Done').click();
+  await expect(toolbar(page)).toContainText('Loop bars 4–5');
 });
 
 test('versus: mode, hands, tempo, bars and input stay locked until the ranking closes, and Space starts nothing', async ({ page }) => {
@@ -200,8 +211,14 @@ test('versus: mode, hands, tempo, bars and input stay locked until the ranking c
 
   await expectLocked(page, shown);
   await startTurn(page, 'Ana');
-  await expectLocked(page, shown);
+  await expectLocked(page, shown, true);
   await clickFirstNoteOnSheet(page);
+  await page.evaluate(() => {
+    const { runtime, useApp } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
+    useApp.getState().updateSettings({ restartKey: 21 });
+    runtime.bus.push({ kind: 'noteOn', midi: 21, time: runtime.engine.now(), velocity: 0.6, confidence: 1, source: 'midi' });
+  });
+  await page.waitForTimeout(150);
   await expect(control(page, 'Stop')).toBeVisible();
   await play(page, ...notes);
   await expect(inVersus(page, 'Next player')).toBeVisible();
@@ -228,6 +245,12 @@ test('versus: quitting at any point brings the normal controls back', async ({ p
   const before = await storedProgress(page);
 
   await openVersus(page);
+  await inVersus(page, 'Add player').click();
+  await versus(page).getByRole('textbox', { name: 'Player 1' }).fill('Ana');
+  await versus(page).getByRole('textbox', { name: 'Player 2' }).fill('Bo');
+  await expect(inVersus(page, 'Start game')).toBeDisabled();
+  await inVersus(page, 'Remove player 3').click();
+  await expect(inVersus(page, 'Start game')).toBeEnabled();
   await inVersus(page, 'Quit game').click();
   await expectNormalControls(page);
 
@@ -254,6 +277,7 @@ test('versus: quitting at any point brings the normal controls back', async ({ p
   await blur(page);
   await page.keyboard.press('Space');
   await expect(control(page, 'Stop')).toBeVisible();
+  await expect(control(page, 'Versus')).toHaveCount(0);
   await page.keyboard.press('Space');
   await expect(control(page, 'Start')).toBeVisible();
 });
@@ -270,7 +294,59 @@ test('versus: a turn on a sight-reading piece keeps the saved sight-reading leve
   await openVersus(page);
   await enterNames(page, 'Ana', 'Bo');
   await startTurn(page, 'Ana');
+  const speed = await page.evaluate(() => {
+    const { runtime, useApp } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
+    const { timeline } = runtime.engine.player;
+    return 60 / useApp.getState().score.tempoMap[0].bpm / (timeline.timeAt(1) - timeline.timeAt(0));
+  });
+  expect(speed).toBeCloseTo(1.5, 3);
   await expect(inVersus(page, 'Next player')).toBeVisible({ timeout: 30_000 });
   await expect(versus(page)).toContainText('0%');
   expect((await storedProgress(page)).sightLevel).toEqual(sightLevel);
+  await inVersus(page, 'Next player').click();
+  await startTurn(page, 'Bo');
+  await inVersus(page, 'See ranking').click({ timeout: 30_000 });
+  const rows = versus(page).getByRole('row');
+  await expect(rows.nth(0)).toContainText('Timing');
+  await expect(rows.nth(1).locator('td')).toHaveText(['1', 'Ana', '0%', /^\d+%$/]);
+  await expect(rows.nth(2).locator('td')).toHaveText(['1', 'Bo', '0%', /^\d+%$/]);
+});
+
+test('versus: the button is off where a game makes no sense, and the toolbar fits around it', async ({ page }) => {
+  await openMary(page);
+  for (const mode of ['Listen', 'Follow me', 'Loop drill']) {
+    await control(page, mode).click();
+    await expect(control(page, 'Versus')).toBeDisabled();
+  }
+  await control(page, 'Wait').click();
+  for (const width of [1440, 1366, 1365, 1206, 1205, 1120, 1119, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(control(page, 'Versus')).toBeVisible();
+    expect(await toolbar(page).evaluate((el) => el.scrollWidth - el.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await openApp(page);
+  await page.getByRole('button', { name: 'Drills' }).first().click();
+  await page.getByRole('button', { name: 'Rhythm', exact: true }).click();
+  await page.locator('.btn.primary').last().click();
+  await expect(page.getByText('Rhythm drill: any key counts')).toBeVisible();
+  await expect(control(page, 'Versus')).toBeDisabled();
+});
+
+test('versus: the sound check and the microphone set-up stay closed during a turn', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
+  });
+  await openMary(page);
+  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'mic' }));
+  await expect(page.getByRole('button', { name: 'Set up' })).toBeEnabled();
+  await openVersus(page);
+  await enterNames(page, 'Ana', 'Bo');
+  await startTurn(page, 'Ana');
+  await expect(page.getByRole('button', { name: 'Set up' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Turn on the microphone' }).click();
+  await page.locator('.toast').getByRole('button', { name: 'Sound check' }).click();
+  await expect(page.locator('.toast', { hasText: 'No sound check yet' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Sound check' })).toHaveCount(0);
+  await expect(control(page, 'Stop')).toBeVisible();
 });
