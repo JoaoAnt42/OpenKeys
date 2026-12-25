@@ -46,8 +46,8 @@ export interface LibraryEntry {
   builtIn: boolean;
   /** 1-10; for songs with several arrangements, the easiest one. */
   difficulty: number;
-  /** The hardest arrangement, when there are several. */
-  maxDifficulty?: number;
+  /** The hardest arrangement; the same as `difficulty` when there is only one. */
+  maxDifficulty: number;
   pieceId?: string;
   variants: { id: string; label: string; difficulty: number }[];
   notesMoved?: boolean;
@@ -94,13 +94,25 @@ export function builtInEntries(): LibraryEntry[] {
   });
 }
 
-function importedArrangements(row: StoredScore): Pick<LibraryEntry, 'variants' | 'notesMoved'> {
+type Arrangements = Pick<LibraryEntry, 'variants' | 'notesMoved'>;
+
+const arrangementCache = new Map<string, Arrangements>();
+
+export function forgetArrangements(id: string): void {
+  arrangementCache.delete(id);
+}
+
+function importedArrangements(row: StoredScore): Arrangements {
+  const hit = arrangementCache.get(row.id);
+  if (hit) return hit;
   try {
     const levels = deriveLevels(row.score);
-    return {
+    const arrangements = {
       variants: levels.map((s) => ({ id: s.id, label: s.variant!, difficulty: estimateDifficulty(s).level })),
       notesMoved: levels.some((s) => s.level === 2),
     };
+    arrangementCache.set(row.id, arrangements);
+    return arrangements;
   } catch {
     return { variants: [{ id: row.id, label: 'Practise', difficulty: row.difficulty }] };
   }
@@ -119,7 +131,7 @@ export async function importedEntries(): Promise<LibraryEntry[]> {
       ...difficultyRange(arrangements.variants),
       addedAt: r.addedAt,
       lastPlayedAt: r.lastPlayedAt,
-      measures: r.score.measures.length,
+      measures: r.score?.measures?.length ?? 0,
     };
   });
 }
@@ -147,6 +159,7 @@ export async function saveImportedScore(score: Score): Promise<void> {
   const prev = await getDb().scores.get(score.id);
   if (prev) rec.addedAt = prev.addedAt;
   await getDb().scores.put(rec);
+  forgetArrangements(score.id);
 }
 
 export async function deleteImportedScore(id: string): Promise<void> {
@@ -157,6 +170,7 @@ export async function deleteImportedScore(id: string): Promise<void> {
     await db.measureStats.where('scoreId').anyOf(ids).delete();
     await db.reviews.where('scoreId').anyOf(ids).delete();
   });
+  forgetArrangements(id);
 }
 
 function hardestLevelUpTo(score: Score, wanted: Level): Score {
@@ -175,5 +189,6 @@ export async function loadScore(id: string): Promise<Score | null> {
     return song ? builtInScore(song, m[2] as Variant) : null;
   }
   const row = await importedRow(id);
-  return row ? hardestLevelUpTo(row.score, parseLevelId(id)?.level ?? 5) : null;
+  if (!row) return null;
+  return hardestLevelUpTo(row.score, row.id === id ? 5 : parseLevelId(id)!.level);
 }

@@ -1,4 +1,4 @@
-import type { Level, Score, ScoreNote } from '../types';
+import type { Hand, Level, Score, ScoreNote } from '../types';
 import { MIDI_MAX, MIDI_MIN, pitchClass, scalePitchClasses } from '../music';
 import { TempoMap } from './tempo';
 
@@ -39,7 +39,8 @@ function inOneHandIfNeverTogether(score: Score): Score {
   const right = score.notes.filter((n) => sideOf(n) === 'R');
   if (soundTogether(left, right)) return score;
   const hand: Side = left.length > right.length ? 'L' : 'R';
-  return { ...score, notes: score.notes.map((n) => (n.hand === hand ? n : { ...n, hand })) };
+  const inHand = <T extends { hand: Hand }>(item: T): T => (item.hand === hand ? item : { ...item, hand });
+  return { ...score, notes: score.notes.map(inHand), hairpins: score.hairpins?.map(inHand) };
 }
 
 function soundTogether(left: ScoreNote[], right: ScoreNote[]): boolean {
@@ -95,16 +96,17 @@ function chordsOf(notes: ScoreNote[], side: Side, tempo: TempoMap): Chord[] {
     .sort((a, b) => byStartThenPitch(a, b) || b.durationBeats - a.durationBeats);
   const distinct = sorted.filter((n, i) => i === 0 || byStartThenPitch(sorted[i - 1], n) !== 0);
   const chords: Chord[] = [];
-  let openedAt = -Infinity;
   for (const note of distinct) {
-    const at = tempo.beatToSec(note.startBeat);
-    if (at - openedAt > CHORD_WINDOW_SEC + EPS) {
-      chords.push([]);
-      openedAt = at;
-    }
+    const first = chords.at(-1)?.[0];
+    if (!first || !struckTogether(first, note, tempo)) chords.push([]);
     chords[chords.length - 1].push(note);
   }
   return chords.map((chord) => chord.sort((a, b) => a.midi - b.midi));
+}
+
+function struckTogether(first: ScoreNote, note: ScoreNote, tempo: TempoMap): boolean {
+  const apartSec = tempo.beatToSec(note.startBeat) - tempo.beatToSec(first.startBeat);
+  return apartSec <= CHORD_WINDOW_SEC + EPS && note.startBeat < first.startBeat + first.durationBeats / 2 - EPS;
 }
 
 function uncovered(topDownChords: Chord[]): Chord[] {
@@ -156,7 +158,8 @@ function underOneHand(melody: ScoreNote[], fifths: number): ScoreNote[] {
   const unfingered = melody.map(({ finger: _finger, ...note }) => note);
   const counts = new Map<number, number>();
   for (const { midi } of melody) counts.set(midi, (counts.get(midi) ?? 0) + 1);
-  if (counts.size <= HAND_KEYS) return unfingered;
+  const keys = [...counts.keys()];
+  if (keys.length <= HAND_KEYS && Math.max(...keys) - Math.min(...keys) <= OCTAVE) return unfingered;
   const position = bestPosition(counts, new Set(scalePitchClasses(fifths)));
   return unfingered.map((note) => ({ ...note, midi: keyFor(note.midi, position) }));
 }

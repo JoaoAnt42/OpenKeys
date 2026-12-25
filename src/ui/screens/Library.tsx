@@ -43,7 +43,7 @@ export function Library() {
     .filter((e) => filter === 'all' || (filter === 'built-in') === e.builtIn)
     .filter((e) => e.difficulty <= maxDiff)
     .filter((e) => !query || `${e.title} ${e.composer ?? ''}`.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => (sort === 'difficulty' ? a.difficulty - b.difficulty || (a.maxDifficulty ?? a.difficulty) - (b.maxDifficulty ?? b.difficulty) : sort === 'title' ? a.title.localeCompare(b.title) : (b.lastPlayedAt ?? b.addedAt ?? 0) - (a.lastPlayedAt ?? a.addedAt ?? 0)));
+    .sort((a, b) => (sort === 'difficulty' ? a.difficulty - b.difficulty || a.maxDifficulty - b.maxDifficulty : sort === 'title' ? a.title.localeCompare(b.title) : (b.lastPlayedAt ?? b.addedAt ?? 0) - (a.lastPlayedAt ?? a.addedAt ?? 0)));
 
   const open = async (id: string) => {
     const s = await loadScore(id);
@@ -98,7 +98,7 @@ export function Library() {
                 <div className="muted small">{e.composer}</div>
               </div>
               <span className="small" style={{ whiteSpace: 'nowrap' }} title={e.variants.length > 1 ? 'Difficulty of the easiest and hardest arrangement (1–10)' : 'Difficulty (1–10)'}>
-                {e.maxDifficulty && e.maxDifficulty !== e.difficulty ? `${e.difficulty}–${e.maxDifficulty}` : e.difficulty}/10
+                {e.maxDifficulty !== e.difficulty ? `${e.difficulty}–${e.maxDifficulty}` : e.difficulty}/10
               </span>
             </div>
             {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}
