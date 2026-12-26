@@ -37,7 +37,7 @@ export interface SessionRecord {
   accuracy: number; // 0-1
   timing: number; // 0-1
   dynamics: number | null;
-  stars: number;
+  stars?: number;
   notesPlayed: number;
   /** Per-skill contributions for the skills view. */
   skills?: Partial<Record<'reading' | 'rhythm' | 'accuracy' | 'dynamics' | 'independence', number>>;
@@ -69,7 +69,7 @@ export interface ReviewRecord {
 
 export interface LessonRecord {
   lessonId: string;
-  stars: number;
+  stars?: number;
   completedAt?: number;
 }
 

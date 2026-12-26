@@ -12,8 +12,8 @@ async function titleWithLevel(score: Score): Promise<string> {
   return level ? `${score.title} (Level ${level})` : score.title;
 }
 
-/** Saves a finished take: session log, practice time, per-measure mastery, review items, lesson stars. */
-export async function recordTake(score: Score, take: TakeResult, opts: { lessonId?: string | null; minStarsToUnlock?: number } = {}): Promise<void> {
+/** Saves a finished take: session log, practice time, per-measure mastery, review items, lesson. */
+export async function recordTake(score: Score, take: TakeResult, opts: { lessonId?: string | null } = {}): Promise<void> {
   const db = getDb();
   const now = Date.now();
   const scoreTitle = await titleWithLevel(score);
@@ -29,7 +29,6 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
     accuracy: take.accuracy,
     timing: take.timing,
     dynamics: take.dynamics,
-    stars: take.stars,
     notesPlayed: take.notes.length,
     skills: skillContributions(score, take),
   };
@@ -66,10 +65,7 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
         await db.reviews.put(rec);
       }
     }
-    if (opts.lessonId) {
-      const prev = await db.lessons.get(opts.lessonId);
-      if (!prev || prev.stars < take.stars) await db.lessons.put({ lessonId: opts.lessonId, stars: take.stars, completedAt: take.stars >= (opts.minStarsToUnlock ?? 2) ? now : prev?.completedAt });
-    }
+    if (opts.lessonId && !(await db.lessons.get(opts.lessonId))) await db.lessons.put({ lessonId: opts.lessonId });
     const stored = await importedRow(score.id);
     if (stored) await db.scores.update(stored.id, { lastPlayedAt: now });
   });

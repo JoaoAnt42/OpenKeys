@@ -83,7 +83,7 @@ export function ProgressScreen() {
                       <td>{pct(s.accuracy)}</td>
                       <td>{s.mode === 'wait' ? '–' : pct(s.timing)}</td>
                       <td>
-                        <Stars earned={s.stars} size={16} />
+                        <Stars earned={s.stars ?? 0} size={16} />
                       </td>
                     </tr>
                   ))}

@@ -12,7 +12,7 @@ import { Icon, Stars } from '../components/Icon';
 
 export async function lessonStars(): Promise<Map<string, number>> {
   const rows = await getDb().lessons.toArray();
-  return new Map(rows.map((r) => [r.lessonId, r.stars]));
+  return new Map(rows.map((r) => [r.lessonId, r.stars ?? 0]));
 }
 
 /** Lesson complete = its piece at 2+ stars. Returns the index of the first lesson not complete. */

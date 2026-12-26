@@ -1,7 +1,7 @@
 import type { TakeResult } from '../../core/judge/types';
 import type { Score } from '../../core/types';
 import { VERDICT_STYLE } from './live';
-import { Icon, Stars } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { useEscape } from '../hooks';
 
 interface Props {
@@ -30,7 +30,7 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
   const counts = new Map<string, number>();
   for (const r of result.notes) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
   const headline =
-    result.stars === 3 ? 'Excellent' : result.stars === 2 ? 'Well played' : result.stars === 1 ? 'Good progress' : 'Slow it down and try again';
+    result.score >= 95 ? 'Excellent' : result.score >= 80 ? 'Well played' : result.score >= 60 ? 'Good progress' : 'Slow it down and try again';
   const heldAs = (verdict: 'short' | 'long') => result.notes.filter((r) => r.hold === verdict).length;
   const letGoEarly = heldAs('short');
   const heldTooLong = heldAs('long');
@@ -39,7 +39,6 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
     <div className="card results" role="dialog" aria-label="Take results">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap' }}>
         <div>
-          <Stars earned={result.stars} size={24} />
           <h2 style={{ margin: 0 }}>{headline}</h2>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close results">

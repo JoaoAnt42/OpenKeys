@@ -103,6 +103,7 @@ export class FollowMeFollower implements Follower {
 
   private record(ev: ScoreEvent, midi: number, time: number, confidence: number, velocity?: number): string {
     const n = ev.notes.find((x) => x.midi === midi)!;
+    if (this.results.has(n.id)) return n.id;
     let verdict: NoteResult['verdict'] = 'perfect';
     let offsetMs: number | undefined;
     if (this.last) {
