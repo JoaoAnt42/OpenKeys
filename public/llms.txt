@@ -11,14 +11,14 @@ People often look for OpenKeys as a free or open-source alternative to Yousician
 - Views: sheet music, falling notes, or both, with an on-screen keyboard.
 - Feedback: notes marked right or wrong in place, wrong notes shown as ghost noteheads, results with a bar-by-bar heatmap, top trouble spots with a one-click practice loop, and coaching such as per-hand timing.
 - Learning: a 7-lesson course, generated drills (scales and arpeggios in any key, chord progressions, sight-reading, rhythm, ear training, note reading), daily goal and streak, spaced review of trouble spots.
-- Music: 15 built-in public-domain pieces in graded versions (Ode to Joy, Für Elise, Gymnopédie No. 1, Prelude in C, Minuet in G, Canon in D and more); import MusicXML/MXL, MIDI and ABC; built-in ABC editor.
+- Music: 24 built-in public-domain pieces in graded versions (Ode to Joy, Für Elise, Gymnopédie No. 1, Prelude in C, Minuet in G, Canon in D and more); import MusicXML/MXL, MIDI and ABC; built-in ABC editor.
 - Free play with a live piano roll; record and transcribe to a score or MIDI, locally.
 - Installs as an app and works offline.
 
 ## Limits
 
 - Piano and keyboard only.
-- A small built-in library (15 pieces) compared with commercial apps; no licensed pop songs; no video lessons.
+- A small built-in library (24 pieces) compared with commercial apps; no licensed pop songs; no video lessons.
 
 ## Links
 

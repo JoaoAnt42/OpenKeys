@@ -104,6 +104,7 @@ export function Library() {
               </span>
             </div>
             {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}
+            {e.fullLicense && <p className="small muted" style={{ margin: '8px 0' }}>Full: {e.fullLicense}</p>}
             <MasteryStrip measures={e.measures} mastery={mastery.get(e.id)} />
             <BestScores variants={e.variants} best={best} />
             <div className="row" style={{ marginTop: 10 }}>

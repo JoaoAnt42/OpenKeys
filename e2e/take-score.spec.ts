@@ -161,3 +161,26 @@ test('the progress table shows a score per take, and a dash for takes saved befo
   await expect(scoreOf('New take')).toHaveText(/^77( \/ 100)?$/);
   await expect(scoreOf('Old take')).toHaveText('–');
 });
+
+test('the library shows where a Full version comes from, only on songs that have one from elsewhere', async ({ page }) => {
+  await openApp(page);
+  await goTo(page, 'library');
+
+  await expect(card(page, 'The Entertainer')).toContainText('Full: Public-domain composition and Mutopia Project edition');
+  await expect(card(page, 'Old MacDonald')).not.toContainText('Full:');
+});
+
+test('playing a note colours it on the sheet and leaves the note names as they were drawn', async ({ page }) => {
+  await openOdeRH(page);
+  const names = page.locator('.osmd-host + svg rect');
+  await expect(names.first()).toBeAttached();
+  await names.first().evaluate((el) => el.setAttribute('data-first-drawn', ''));
+  const coloured = page.locator('.osmd-host path[style*="fill"]');
+  const before = await coloured.count();
+
+  await page.getByRole('button', { name: /Start/ }).click();
+  await playMoments(page, (await melody(page, 'R')).slice(0, 1));
+
+  await expect.poll(() => coloured.count()).toBeGreaterThan(before);
+  await expect(page.locator('.osmd-host + svg rect[data-first-drawn]')).toHaveCount(1);
+});

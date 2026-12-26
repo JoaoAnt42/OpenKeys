@@ -15,7 +15,7 @@ const SCREENS = [
   { name: 'Progress', heading: 'Progress' },
   { name: 'Settings', heading: 'Settings' },
 ];
-const BUILT_IN_COUNT = 15;
+const BUILT_IN_COUNT = 24;
 const NO_MATCH = 'Nothing matches. Try clearing the search.';
 const COULD_NOT_OPEN = 'Could not open that piece.';
 const READS = ['get', 'getAll', 'getAllKeys', 'openCursor', 'openKeyCursor', 'count'];

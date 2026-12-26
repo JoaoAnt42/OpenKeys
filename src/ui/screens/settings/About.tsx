@@ -16,7 +16,7 @@ export function About() {
           <li>Tone.js (MIT), OpenSheetMusicDisplay (BSD-3-Clause) with VexFlow (MIT), abcjs (MIT), @tonejs/midi (MIT), JSZip (MIT), Dexie (Apache-2.0), React (MIT), Zustand (MIT), Workbox (MIT).</li>
           <li>Offline transcription: Basic Pitch by Spotify (Apache-2.0) on TensorFlow.js (Apache-2.0), running entirely on this device.</li>
           <li>Pitch detection: YIN (de Cheveigné & Kawahara, 2002) and MPM (McLeod & Wyvill, 2005), implemented from the papers; MPM follows the approach of the pitchy library (MIT).</li>
-          <li>Built-in songs are public-domain compositions arranged by the OpenKeys project (CC0).</li>
+          <li>Built-in songs are public-domain compositions arranged by the OpenKeys project (CC0), except the Full versions that show their own source in the Library, most of them from public-domain Mutopia Project editions.</li>
         </ul>
         <p className="small muted" style={{ margin: 0 }}>Full list in CREDITS.md.</p>
       </Section>

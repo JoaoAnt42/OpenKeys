@@ -44,8 +44,8 @@
 
 ## Music
 
-The built-in songs are public-domain compositions (Beethoven, Bach, Petzold, Satie, Pachelbel, Pierpont and
-traditional melodies) **arranged by the OpenKeys project** and released under CC0, with these exceptions:
+The built-in songs are public-domain compositions (Beethoven, Bach, Mozart, Chopin, Clementi, Burgmüller,
+Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional melodies) **arranged by the OpenKeys project** and released under CC0, with these exceptions:
 
 - **Für Elise, full version** (`src/core/content/scores/fur-elise-full.musicxml`): fingered arrangement by
   Verona ([pianolessenassen.nl/bladmuziek](https://pianolessenassen.nl/bladmuziek)), published on
@@ -56,3 +56,16 @@ traditional melodies) **arranged by the OpenKeys project** and released under CC
   typeset by Evin Robertson from the original (Mutopia-2014/12/14-37), placed in the public domain. OpenKeys wrote
   it out in full as in Satie's original, moved the left-hand chords to the bass staff, and added fingering,
   pedalling and a starting dynamic for the left hand; those additions are CC0.
+- **Six more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. OpenKeys
+  converted the notes, dynamics, articulation, pedalling and fingering to MusicXML, left out slurs and text markings,
+  and set the tempo. Two changes from the editions: a B flat in bar 85 of the waltz, as in bar 12, where the edition has
+  B natural, and the left-hand fingering of bar 7 of the Arabesque, which was upside down:
+
+  | Piece | File in `src/core/content/scores` | Edition | Typeset by |
+  | --- | --- | --- | --- |
+  | Musette in D, BWV Anh. 126 | `musette-in-d-full.musicxml` | [79](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=79) | Allen Garvin |
+  | Clementi, Sonatina Op. 36 No. 1, first movement | `clementi-sonatina-op36-1-full.musicxml` | [804](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=804) | Brian D. Rude |
+  | Burgmüller, Arabesque Op. 100 No. 2 | `burgmuller-arabesque-full.musicxml` | [203](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=203) | Bas Wassink |
+  | Chopin, Waltz Op. 64 No. 1 | `chopin-minute-waltz-full.musicxml` | [483](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=483) | Magnus Lewis-Smith |
+  | Mozart, Rondo alla Turca, K. 331 | `mozart-turkish-march-full.musicxml` | [108](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108) | Rune Zedeler and Chris Sawer |
+  | Joplin, The Entertainer | `joplin-entertainer-full.musicxml` | [263](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263) | Chris Sawer |
