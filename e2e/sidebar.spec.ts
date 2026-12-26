@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { ABC, drop, file, goTo, listenForNotes, nav, notesHeard, openApp, openSong, playMoments, setSettings, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
+import { ABC, addMusic, drop, file, goTo, listenForNotes, nav, notesHeard, openApp, openSong, playMoments, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
 import { phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -20,9 +20,7 @@ const NO_MATCH = 'Nothing matches. Try clearing the search.';
 const COULD_NOT_OPEN = 'Could not open that piece.';
 const READS = ['get', 'getAll', 'getAllKeys', 'openCursor', 'openKeyCursor', 'count'];
 
-const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Sidebar' });
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search pieces' });
-const addMusic = (page: Page) => sidebar(page).getByRole('button', { name: 'Add music' });
 const openButton = (page: Page) => sidebar(page).getByRole('button', { name: 'Open sidebar' });
 const closeButton = (page: Page) => sidebar(page).getByRole('button', { name: 'Close sidebar' });
 const pieces = (page: Page) => page.getByRole('navigation', { name: 'Pieces' });

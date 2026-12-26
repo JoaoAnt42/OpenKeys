@@ -110,6 +110,8 @@ export async function playMoments(page: Page, moments: number[][], holdMs = 0) {
   }
 }
 
+export const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Sidebar' });
+export const addMusic = (page: Page) => sidebar(page).getByRole('button', { name: 'Add music' });
 export const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name });
 
 export async function openLibrary(page: Page) {

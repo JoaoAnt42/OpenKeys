@@ -2,10 +2,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Score } from '../src/core/types';
 import { loadScore } from '../src/core/progress/library';
-import { openById } from '../src/ui/learn/open';
+import * as open from '../src/ui/learn/open';
 import { useApp } from '../src/ui/store';
 
 vi.mock('../src/core/progress/library', () => ({ loadScore: vi.fn() }));
+
+const { openById } = open;
+const backToPiece = () => (open as { backToPiece?: () => void }).backToPiece?.();
 
 const loads = new Map<string, () => void>();
 const finish = (id: string) => loads.get(id)!();
@@ -29,6 +32,16 @@ describe('openById with a slow load', () => {
 
     expect(openPiece()).toBe('second');
     expect(useApp.getState().screen).toBe('practice');
+  });
+
+  it('keeps the open piece when it is chosen again while another one loads', async () => {
+    useApp.setState({ screen: 'practice', score: { id: 'open', notes: [] } as unknown as Score });
+    const opened = openById('first');
+    backToPiece();
+    finish('first');
+    await opened;
+
+    expect(openPiece()).toBe('open');
   });
 
   it('does not pull the user back when the load ends after they went to another screen', async () => {

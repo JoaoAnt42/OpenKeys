@@ -1,11 +1,10 @@
 import { test, expect as baseExpect, type Page } from '@playwright/test';
-import { ABC, drop, file, nav, openApp, summary, toasts } from './helpers';
+import { ABC, drop, file, nav, openApp, sidebar, summary, toasts } from './helpers';
 
 const expect = baseExpect.configure({ timeout: 3000 });
 
 const LINK = 'https://youtu.be/success0001';
 
-const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Sidebar' });
 const sidebarButton = (page: Page, name: string) => sidebar(page).getByRole('button', { name, exact: true });
 const option = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const youtubeButton = (page: Page) => page.getByRole('button', { name: /YouTube/i });

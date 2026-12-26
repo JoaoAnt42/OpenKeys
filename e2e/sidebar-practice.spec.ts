@@ -1,14 +1,12 @@
 import { expect as baseExpect, test, type Page } from '@playwright/test';
-import { goTo, listenForNotes, notesHeard, openApp, setSettings, toolbar, toolbarButton as button, toolbarFaults, type OK } from './helpers';
+import { addMusic, goTo, listenForNotes, notesHeard, openApp, setSettings, sidebar, toolbar, toolbarButton as button, toolbarFaults, type OK } from './helpers';
 
 const expect = baseExpect.configure({ timeout: 3000 });
 
 const DESKTOP = { width: 1440, height: 800 };
 
-const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Sidebar' });
 const menu = (page: Page) => button(page, 'Menu');
 const closeSidebar = (page: Page) => sidebar(page).getByRole('button', { name: 'Close sidebar' });
-const addMusic = (page: Page) => sidebar(page).getByRole('button', { name: 'Add music' });
 const importFile = (page: Page) => page.getByRole('button', { name: 'Import a file' });
 const search = (page: Page) => sidebar(page).getByRole('searchbox', { name: 'Search pieces' });
 const piece = (page: Page, title: string) =>
