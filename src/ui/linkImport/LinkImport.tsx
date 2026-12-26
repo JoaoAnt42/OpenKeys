@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { useEscape } from '../hooks';
 import { refuseWhileBusy } from '../importer';
 import { importLink } from './importLink';
 import { videoId } from './link';
@@ -19,11 +20,7 @@ function LinkDialog({ onClose }: { onClose: () => void }) {
   const [link, setLink] = useState('');
   const [wrong, setWrong] = useState(false);
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [onClose]);
+  useEscape(true, onClose);
 
   const send = (e: FormEvent) => {
     e.preventDefault();
