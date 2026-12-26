@@ -226,7 +226,6 @@ h3 {
   display: flex;
   align-items: stretch;
   flex: 1;
-  justify-content: center;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -295,9 +294,6 @@ h3 {
 }
 
 @media (max-width: 1023px) {
-  .nav-links {
-    justify-content: flex-start;
-  }
   .page {
     padding: var(--space-section-tablet) var(--space-xl);
   }
@@ -319,7 +315,6 @@ h3 {
   }
   .nav-links {
     flex: 4;
-    gap: 0;
   }
   .nav-more {
     position: relative;

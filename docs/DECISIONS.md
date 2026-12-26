@@ -179,7 +179,8 @@ frustrating feedback**. This file records those choices and why.
     YouTube's terms, so the public build has none of it: the page code loads only in dev, and a test checks that no
     file in `dist` mentions it. The dev server stops when port 5173 is taken, because songs are saved per address.
 47. **Pieces and screens share one sidebar.** On a computer or tablet it replaces the top bar, so there is one
-    place to choose everything. From 1024 px it is docked and folds to a rail; from 600 to 1023 px it starts as
-    the rail and opens over the page. With a piece open in Practice it is closed, opens over the sheet so nothing
-    resizes, and is locked during a take or versus game, so neither is lost by accident. Phones keep their bar.
-    It is an exception to the design system's "Sticky header only; nothing else fixed".
+    place to choose everything. The screens stay in view at the bottom while the pieces scroll. From 1024 px it
+    is docked and folds to a rail; from 600 to 1023 px it starts as the rail and opens over the page. With a
+    piece open in Practice it is closed, opens over the sheet so nothing resizes, and is locked during a take
+    or versus game, so neither is lost by accident. Phones keep their bar. It is an exception to the design
+    system's "Sticky header only; nothing else fixed".

@@ -11,8 +11,14 @@ export function openPractice(score: Score, preset: { mode?: PracticeMode; hands?
   st.go('practice');
 }
 
+let lastChoice = 0;
+
 export async function openById(id: string): Promise<void> {
+  const choice = ++lastChoice;
+  const { screen, score: openScore } = useApp.getState();
   const score = await loadScore(id).catch(() => null);
+  const now = useApp.getState();
+  if (choice !== lastChoice || now.screen !== screen || now.score !== openScore) return;
   if (!score) return useApp.getState().toast('Could not open that piece.', 'bad');
   openPractice(score);
 }

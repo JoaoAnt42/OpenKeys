@@ -136,7 +136,7 @@ export async function kvGet<T>(key: string): Promise<T | undefined> {
 
 export async function kvSet(key: string, value: unknown): Promise<void> {
   const db = getDb();
-  await db.transaction('rw', db.kv, (tx) => {
+  await db.transaction('rw!', db.kv, (tx) => {
     const put = db.kv.put({ key, value });
     // A reload right after a choice drops a write that is still waiting to commit.
     tx.idbtrans.commit();

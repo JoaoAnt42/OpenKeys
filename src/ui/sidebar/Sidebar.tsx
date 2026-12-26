@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { liveQuery } from 'dexie';
-import { builtInEntries, matchesQuery, sidebarPieces, type SidebarPiece } from '../../core/progress/library';
+import { matchesQuery, sidebarPieces, type SidebarPiece } from '../../core/progress/library';
 import { useApp } from '../store';
 import { DOCKED_SIDEBAR, useDismiss, useMedia } from '../hooks';
 import { openById } from '../learn/open';
@@ -15,14 +15,13 @@ const GROUPS = [
   { key: 'builtIn', label: 'Built-in' },
 ] as const;
 
-const beforeTheFirstRead = (): Pieces => ({ recent: [], mine: [], builtIn: builtInEntries().map((e) => ({ ...e, openId: e.variants[0].id })) });
-
-function usePieces(): Pieces {
-  const [pieces, setPieces] = useState(beforeTheFirstRead);
+function usePieces(shown: boolean): Pieces | null {
+  const [pieces, setPieces] = useState<Pieces | null>(null);
   useEffect(() => {
+    if (!shown) return;
     const subscription = liveQuery(sidebarPieces).subscribe(setPieces);
     return () => subscription.unsubscribe();
-  }, []);
+  }, [shown]);
   return pieces;
 }
 
@@ -33,8 +32,8 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
   const updateSettings = useApp((s) => s.updateSettings);
   const navOpen = useApp((s) => s.navOpen);
   const set = useApp((s) => s.set);
+  const go = useApp((s) => s.go);
   const scoreId = useApp((s) => s.score?.id);
-  const pieces = usePieces();
   const [query, setQuery] = useState('');
   const ref = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -42,6 +41,7 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
   const closedByPress = useRef(false);
   const open = docked ? sidebarOpen : navOpen;
   const over = !docked && navOpen;
+  const pieces = usePieces(open);
   useDismiss(ref, over, (press) => {
     if ((press?.target as Element | undefined)?.closest('.nav-handle')) return;
     closedByPress.current = !!press;
@@ -67,28 +67,18 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
 
   if (immersive && !navOpen) return null;
 
-  const groups = GROUPS.map((g) => ({ ...g, list: pieces[g.key].filter((p) => matchesQuery(p, query)) })).filter((g) => g.list.length);
+  const groups = GROUPS.map((g) => ({ ...g, list: (pieces?.[g.key] ?? []).filter((p) => matchesQuery(p, query)) })).filter((g) => g.list.length);
   const isOpenPiece = (p: SidebarPiece) => p.id === scoreId || p.variants.some((v) => v.id === scoreId);
   const toggle = () => (docked ? updateSettings({ sidebarOpen: !open }) : set({ navOpen: !open }));
-  const overRail = over && !immersive;
-  const toggleLabel = open && !overRail ? 'Close sidebar' : 'Open sidebar';
-  const brand = <div className="brand">OpenKeys</div>;
+  const toggleLabel = open ? 'Close sidebar' : 'Open sidebar';
 
   return (
-    <aside ref={ref} className={`sidebar${open ? '' : ' rail'}${over ? ' over' : ''}`} aria-label="Sidebar">
+    <aside ref={ref} className={`sidebar${open ? '' : ' rail'}${over ? ' over' : ''}`} aria-label="Sidebar" tabIndex={-1}>
       <div className="sidebar-top">
-        {open && !overRail && brand}
+        {open && <div className="brand">OpenKeys</div>}
         <button ref={toggleRef} className="icon-btn" onClick={toggle} aria-expanded={open} aria-label={toggleLabel} title={toggleLabel}>
-          <Icon name={open && !overRail ? 'chevron-left' : 'menu'} />
+          <Icon name={open ? 'chevron-left' : 'menu'} />
         </button>
-        {overRail && (
-          <>
-            {brand}
-            <button className="icon-btn" onClick={toggle} aria-expanded="true" aria-label="Close sidebar" title="Close sidebar">
-              <Icon name="chevron-left" />
-            </button>
-          </>
-        )}
       </div>
       <AddMusic compact={!open} />
       {open && (
@@ -106,14 +96,14 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
                       {g.label}
                     </div>
                     {g.list.map((p) => (
-                      <button key={p.id} title={p.title} aria-current={isOpenPiece(p) ? 'true' : undefined} onClick={() => void openById(p.openId)}>
+                      <button key={p.id} title={p.title} aria-current={isOpenPiece(p) ? 'true' : undefined} onClick={() => (isOpenPiece(p) ? go('practice') : void openById(p.openId))}>
                         <span>{p.title}</span>
                       </button>
                     ))}
                   </div>
                 ))}
               </nav>
-              {!groups.length && <p className="sidebar-none">Nothing matches. Try clearing the search.</p>}
+              {pieces && !groups.length && <p className="sidebar-none">Nothing matches. Try clearing the search.</p>}
             </div>
             <nav className="sidebar-screens" aria-label="Main">
               {children}

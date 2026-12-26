@@ -1,7 +1,7 @@
 import type { Score } from '../types';
 import type { TakeResult } from '../judge/types';
-import { getDb, type MeasureStatRecord, type ReviewRecord, type SessionRecord, type StoredScore } from './db';
-import { forgetArrangements, importedRow, loadScore } from './library';
+import { getDb, type MeasureStatRecord, type ReviewRecord, type SessionRecord } from './db';
+import { importedRow, loadScore } from './library';
 import { DAY_MS, SM2_INITIAL, localDateKey, qualityFromAccuracy, sm2 } from './sm2';
 
 /** EMA weight of the newest take in per-measure mastery. */
@@ -163,6 +163,5 @@ export async function importBackup(json: string): Promise<{ sessions: number; sc
     await db.lessons.bulkPut(arr('lessons'));
     await db.daily.bulkPut(arr('daily'));
   });
-  arr<StoredScore>('scores').forEach((row) => forgetArrangements(row.id));
   return { sessions: arr('sessions').length, scores: arr('scores').length };
 }

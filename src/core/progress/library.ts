@@ -98,10 +98,6 @@ type Arrangements = Pick<LibraryEntry, 'variants' | 'notesMoved'>;
 
 const arrangementCache = new Map<string, { scoreJson: string; arrangements: Arrangements }>();
 
-export function forgetArrangements(id: string): void {
-  arrangementCache.delete(id);
-}
-
 function importedArrangements(row: StoredScore): Arrangements {
   const scoreJson = JSON.stringify(row.score);
   const hit = arrangementCache.get(row.id);
@@ -141,18 +137,10 @@ export type SidebarPiece = LibraryEntry & { openId: string };
 
 const RECENT_PIECES = 5;
 
-async function practisedIdsNewestFirst(): Promise<string[]> {
-  const ids = new Set<string>();
-  await getDb().sessions.orderBy('startedAt').reverse().each((session) => {
-    ids.add(session.scoreId);
-  });
-  return [...ids];
-}
-
 const openingEasiest = (entry: LibraryEntry): SidebarPiece => ({ ...entry, openId: entry.variants[0].id });
 
 export async function sidebarPieces(): Promise<{ recent: SidebarPiece[]; mine: SidebarPiece[]; builtIn: SidebarPiece[] }> {
-  const [practised, imported] = await Promise.all([practisedIdsNewestFirst().catch(() => []), importedEntries().catch(() => [])]);
+  const [oldestTakesFirst, imported] = await Promise.all([getDb().sessions.orderBy('startedAt').toArray().catch(() => []), importedEntries().catch(() => [])]);
   const mine = imported.map(openingEasiest);
   const builtIn = builtInEntries().map(openingEasiest);
   const pieces = [...builtIn, ...mine];
@@ -161,7 +149,7 @@ export async function sidebarPieces(): Promise<{ recent: SidebarPiece[]; mine: S
     ...pieces.map((piece) => [piece.id, piece] as const),
   ]);
   const oldestFirst = new Set<SidebarPiece>();
-  for (const id of practised.reverse()) {
+  for (const { scoreId: id } of oldestTakesFirst) {
     const level = parseLevelId(id);
     const piece = pieceOf.get(id) ?? (level && pieceOf.get(level.baseId));
     if (!piece) continue;
@@ -199,7 +187,6 @@ export async function saveImportedScore(score: Score): Promise<void> {
   const prev = await getDb().scores.get(score.id);
   if (prev) rec.addedAt = prev.addedAt;
   await getDb().scores.put(rec);
-  forgetArrangements(score.id);
 }
 
 export async function deleteImportedScore(id: string): Promise<void> {
@@ -210,7 +197,6 @@ export async function deleteImportedScore(id: string): Promise<void> {
     await db.measureStats.where('scoreId').anyOf(ids).delete();
     await db.reviews.where('scoreId').anyOf(ids).delete();
   });
-  forgetArrangements(id);
 }
 
 function hardestLevelUpTo(score: Score, wanted: Level): Score {

@@ -11,7 +11,11 @@ export function AddMusic({ compact }: { compact: boolean }) {
   const set = useApp((s) => s.set);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useDismiss(ref, open, () => setOpen(false));
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  useDismiss(ref, open, (press) => {
+    setOpen(false);
+    if (!press) buttonRef.current?.focus();
+  });
 
   const choose = (act: () => void) => () => {
     setOpen(false);
@@ -24,7 +28,7 @@ export function AddMusic({ compact }: { compact: boolean }) {
 
   return (
     <div className="add-music" ref={ref}>
-      <button className={compact ? 'icon-btn soft' : 'btn'} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Add music" title="Add music">
+      <button ref={buttonRef} className={compact ? 'icon-btn soft' : 'btn'} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Add music" title="Add music">
         <Icon name="plus" size={18} />
         {!compact && 'Add music'}
       </button>
