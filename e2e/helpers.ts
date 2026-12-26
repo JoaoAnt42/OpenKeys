@@ -7,7 +7,7 @@ import { writeWav } from '../tests/audio/wav';
 export type OK = {
   runtime: {
     bus: { push: (e: object) => void; events: { on: (listen: (e: { kind: string }) => void) => void } };
-    engine: { now: () => number; player: { timeline: { timeAt: (b: number) => number } } };
+    engine: { now: () => number; player: { playing: boolean; timeline: { timeAt: (b: number) => number } } };
   };
   useApp: {
     getState: () => {
@@ -122,6 +122,8 @@ export async function listenForNotes(page: Page) {
     });
   });
 }
+
+export const playing = (page: Page) => page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.engine?.player.playing ?? false);
 
 export const notesHeard = (page: Page) => page.evaluate(() => (window as unknown as { heard: number }).heard);
 

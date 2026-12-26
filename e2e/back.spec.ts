@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Page } from '@playwright/test';
-import { goTo, momentsOf, nav, openApp, openMore, openSong, playMoments, setSettings, stubSilentMic, takeResults, toolbarButton, toolbarSelect, type OK } from './helpers';
+import { goTo, momentsOf, nav, openApp, openMore, openSong, playing, playMoments, setSettings, stubSilentMic, takeResults, toolbarButton, toolbarSelect, type OK } from './helpers';
 import { LANDSCAPE, PORTRAIT, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -302,8 +302,7 @@ test('AC4: Back while the sound is still starting cancels the take', async ({ pa
   await back(page);
   await expect(library(page)).toBeVisible();
   await page.waitForTimeout(1500);
-  const playing = await page.evaluate(() => (globalThis as unknown as { __openkeys: { runtime: { engine: { player: { playing: boolean } } } } }).__openkeys.runtime.engine.player.playing);
-  expect(playing).toBe(false);
+  expect(await playing(page)).toBe(false);
 });
 
 test('a hash typed in the address bar does not break Back', async ({ page }) => {
