@@ -525,3 +525,13 @@ for (const [where, use, link] of [
     });
   });
 }
+
+for (const path of ['/', '/llms.txt', '/learn-piano-free/', '/alternatives/', '/yousician-alternative/', '/synthesia-alternative/', '/simply-piano-alternative/', '/flowkey-alternative/']) {
+  test(`source code links at ${path} go to the fork`, async ({ request }) => {
+    const response = await request.get(path);
+    expect(response.ok()).toBe(true);
+    const text = await response.text();
+    expect(text).toContain('github.com/JoaoAnt42/OpenKeys');
+    expect(text).not.toContain('github.com/PaulJoshi/OpenKeys');
+  });
+}
