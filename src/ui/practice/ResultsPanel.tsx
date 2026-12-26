@@ -1,7 +1,7 @@
-import type { HoldFault, TakeResult } from '../../core/judge/types';
+import type { HoldFault, PracticeReason, ScoreParts, TakeResult } from '../../core/judge/types';
 import type { Score } from '../../core/types';
 import { VERDICT_STYLE } from './live';
-import { Icon, Stars } from '../components/Icon';
+import { Icon } from '../components/Icon';
 import { useEscape } from '../hooks';
 
 interface Props {
@@ -24,13 +24,29 @@ export function heatColor(acc: number): { background: string; color: string } {
 }
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
+const wholePct = (x: number) => `${Math.floor(x * 100 + 1e-9)}%`;
+
+const PARTS: [keyof ScoreParts, string][] = [
+  ['notes', 'Notes'],
+  ['rhythm', 'Rhythm'],
+  ['transitions', 'Transitions'],
+  ['dynamics', 'Dynamics'],
+  ['holds', 'Held'],
+];
+
+const PRACTICE_REASON: Record<PracticeReason, string> = {
+  stopped: 'stopped before the end',
+  mode: "this mode doesn't count for your best",
+  part: 'not the whole piece',
+  slow: 'slower than written',
+};
 
 export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPractise, onReplay }: Props) {
   const measureNo = (i: number) => score.measures[i]?.number ?? i + 1;
   const counts = new Map<string, number>();
   for (const r of result.notes) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
   const headline =
-    result.stars === 3 ? 'Excellent' : result.stars === 2 ? 'Well played' : result.stars === 1 ? 'Good progress' : 'Slow it down and try again';
+    result.score >= 90 ? 'Excellent' : result.score >= 80 ? 'Well played' : result.score >= 60 ? 'Good progress' : 'Slow it down and try again';
   const heldAs = (verdict: HoldFault) => result.notes.filter((r) => r.hold === verdict).length;
   const letGoEarly = heldAs('short');
   const heldTooLong = heldAs('long');
@@ -39,18 +55,22 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
     <div className="card results" role="dialog" aria-label="Take results">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap' }}>
         <div>
-          <Stars earned={result.stars} size={24} />
           <h2 style={{ margin: 0 }}>{headline}</h2>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close results">
           <Icon name="x" />
         </button>
       </div>
-      <div className="row" style={{ gap: 28, margin: '16px 0' }}>
-        <Stat label="Notes" value={pct(result.accuracy)} />
-        {result.mode !== 'wait' && <Stat label="Timing" value={pct(result.timing)} />}
-        {result.hold !== null && <Stat label="Held" value={pct(result.hold)} />}
-        {result.dynamics !== null && <Stat label={micMode ? 'Dynamics (approx.)' : 'Dynamics'} value={pct(result.dynamics)} />}
+      <div style={{ margin: '16px 0' }}>
+        <div className="big-number">{result.score} / 100</div>
+        {result.practice.length > 0 && <div className="muted small">Practice: {result.practice.map((r) => PRACTICE_REASON[r]).join(', ')}</div>}
+      </div>
+      <div className="row" style={{ gap: '12px 28px', marginBottom: 16 }}>
+        {PARTS.map(([part, label]) => {
+          const value = result.parts[part];
+          if (value === null) return null;
+          return <Stat key={part} label={part === 'dynamics' && micMode ? `${label} (approx.)` : label} value={wholePct(value)} />;
+        })}
         <Stat label="Best streak" value={String(result.longestStreak)} />
         <Stat label="Tempo" value={pct(result.tempoFactor)} />
       </div>
@@ -65,6 +85,11 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
         {result.extraCount > 0 && <span className="pill"><Icon name={VERDICT_STYLE.extra.icon} size={14} style={{ color: VERDICT_STYLE.extra.color }} /> Extra {result.extraCount}</span>}
         {letGoEarly > 0 && <span className="pill"><Icon name="chevron-up" size={14} style={{ color: 'var(--warn)' }} /> Let go early {letGoEarly}</span>}
         {heldTooLong > 0 && <span className="pill"><Icon name="timer" size={14} style={{ color: 'var(--warn)' }} /> Held too long {heldTooLong}</span>}
+        {result.hesitations > 0 && (
+          <span className="pill">
+            <Icon name="clock" size={14} style={{ color: 'var(--warn)' }} /> {result.hesitations} hesitation{result.hesitations === 1 ? '' : 's'}
+          </span>
+        )}
       </div>
       {result.uncertainCount > 0 && (
         <div className="notice info small" style={{ marginBottom: 12 }}>
@@ -139,7 +164,7 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="big-number">{value}</div>
+      <div className="figure">{value}</div>
       <div className="muted small">{label}</div>
     </div>
   );

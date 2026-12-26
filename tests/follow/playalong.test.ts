@@ -4,7 +4,7 @@ import { TempoMap } from '../../src/core/score/tempo';
 import { summarizeTake } from '../../src/core/judge/scoring';
 import type { NoteEvent, Score } from '../../src/core/types';
 import type { FollowerFeedback } from '../../src/core/follow/types';
-import { odeRH, chords, perform } from '../synth';
+import { odeRH, chords, perform, piece } from '../synth';
 
 function run(score: Score, events: NoteEvent[], opts: { factor?: number; source?: 'mic' | 'virtual' } = {}) {
   const tm = new TempoMap(score.tempoMap, opts.factor ?? 1);
@@ -44,7 +44,7 @@ describe('play-along follower', () => {
     const { take } = run(score, perform(score.notes, timeAt));
     expect(take.accuracy).toBe(1);
     expect(take.notes.every((r) => r.verdict === 'perfect')).toBe(true);
-    expect(take.stars).toBe(3);
+    expect(take.score).toBe(100);
     expect(take.troubleSpots).toHaveLength(0);
   });
 
@@ -90,6 +90,25 @@ describe('play-along follower', () => {
     const { take } = run(score, perform(score.notes, timeAt, { offset: (_, i) => (i === 0 ? 0.25 : 0) }));
     expect(take.notes[1].verdict).toBe('perfect');
     expect(take.notes[0].verdict).toBe('late');
+  });
+
+  it('needs one press for a key both hands share at the same beat', () => {
+    const s = piece(
+      [
+        [0, 1, 60],
+        [1, 1, 64],
+      ],
+      [
+        [0, 1, 60],
+        [1, 1, 48],
+      ],
+    );
+    const onePressPerKey = perform(
+      s.notes.filter((n) => !(n.hand === 'L' && n.midi === 60)),
+      timeAt,
+    );
+    const { take } = run(s, onePressPerKey);
+    expect({ accuracy: take.accuracy, missed: take.missedCount }).toEqual({ accuracy: 1, missed: 0 });
   });
 
   it('widens windows at slower practice tempo', () => {

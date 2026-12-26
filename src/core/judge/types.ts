@@ -21,6 +21,7 @@ export interface NoteResult {
   playedMidi?: number;
   playedTime?: number;
   expectedTime?: number;
+  pass?: number;
   velocity?: number;
   hold?: HoldVerdict;
   dynamics?: DynamicsVerdict;
@@ -38,6 +39,17 @@ export interface ExtraNote {
   measure: number;
   confidence: number;
 }
+
+/** 0-1 each; null when the take cannot be judged on that part. */
+export interface ScoreParts {
+  notes: number;
+  rhythm: number | null;
+  transitions: number | null;
+  dynamics: number | null;
+  holds: number | null;
+}
+
+export type PracticeReason = 'stopped' | 'mode' | 'part' | 'slow';
 
 export interface TakeResult {
   scoreId: string;
@@ -61,7 +73,12 @@ export interface TakeResult {
   dynamics: number | null;
   /** 0-1: share of judged long notes held well, or null if none was judged. */
   hold: number | null;
-  stars: 0 | 1 | 2 | 3;
+  /** 0-100, rounded down. */
+  score: number;
+  parts: ScoreParts;
+  hesitations: number;
+  /** Why the take cannot be a best score; empty when it can. */
+  practice: PracticeReason[];
   /** measure index -> 0-1 accuracy (only measures with judged notes). */
   measureAccuracy: Map<number, number>;
   troubleSpots: TroubleSpot[];

@@ -80,7 +80,6 @@ const seedTakes = (page: Page, oldestFirst: string[]) =>
         accuracy: 1,
         timing: 1,
         dynamics: null,
-        stars: 3,
         notesPlayed: 10,
       }),
     );
@@ -272,7 +271,7 @@ test('a lesson piece chosen again in the sidebar keeps its arrangement and still
 
   await toolbarButton(page, 'Menu').click();
   await nav(page, 'Course').click();
-  await expect(lesson().getByRole('img', { name: /^[1-3] of 3 stars$/ })).toBeVisible();
+  await expect(lesson().getByText(/^\d{1,3} \/ 100$/)).toBeVisible();
 });
 
 test('AC2 a judged take puts the piece first in Recent without a reload, and a finished Listen run adds nothing', async ({ page }) => {

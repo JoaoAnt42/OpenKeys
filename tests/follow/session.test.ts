@@ -15,7 +15,7 @@ function press(h: ReturnType<typeof harness>, midi: number, confidence = 1) {
 }
 
 describe('PracticeSession', () => {
-  it('play-along: perfect take produces a 3-star result', () => {
+  it('play-along: perfect take produces a high score', () => {
     const h = harness({ mode: 'playalong' });
     let result = null as ReturnType<typeof h.s.stop>;
     h.s.finished.on((r) => (result = r));
@@ -31,7 +31,7 @@ describe('PracticeSession', () => {
     });
     expect(result).not.toBeNull();
     expect(result!.accuracy).toBe(1);
-    expect(result!.stars).toBe(3);
+    expect(result!.score).toBeGreaterThan(90);
     expect(h.s.state).toBe('finished');
   });
 

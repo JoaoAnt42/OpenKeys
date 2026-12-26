@@ -3,14 +3,14 @@ import type { Player } from './playback/player';
 import type { Follower, FollowerFeedback } from './follow/types';
 import { WaitFollower, type WaitOptions } from './follow/wait';
 import { PlayAlongFollower } from './follow/playalong';
-import { FollowMeFollower, FOLLOW_ME_WINDOW_TEMPO } from './follow/followme';
+import { FollowMeFollower } from './follow/followme';
 import { summarizeTake } from './judge/scoring';
 import { createHoldRules, HoldTracker, type HoldMark, type HoldRule, type HoldRules } from './judge/hold';
-import { HIT_VERDICTS, windowsFor } from './judge/windows';
-import type { NoteResult, ExtraNote, TakeResult } from './judge/types';
+import { FOLLOW_ME_WINDOW_TEMPO, HIT_VERDICTS, windowsFor } from './judge/windows';
+import type { NoteResult, ExtraNote, PracticeReason, TakeResult } from './judge/types';
 import type { TimingPreset } from './settings';
 import { TempoMap, scoreEndBeat } from './score/tempo';
-import { notesForHands, otherHandNotes } from './score/events';
+import { notesForHands, otherHandNotes, pressNotes } from './score/events';
 import { Emitter } from './emitter';
 
 export interface SessionConfig {
@@ -274,7 +274,9 @@ export class PracticeSession {
     if (!this.holds || !holds) return;
     this.holds.reached(this.noteBeats.get(press.noteId)!, press.from);
     const rule = holds.rules(press.noteId, holds.durationSec);
-    this.lastPress.set(press.noteId, { rule, pass: this.stats.pass - (f === this.prevFollower?.f ? 1 : 0) });
+    if (f.kind !== 'followme' || !this.lastPress.has(press.noteId)) {
+      this.lastPress.set(press.noteId, { rule, pass: this.stats.pass - (f === this.prevFollower?.f ? 1 : 0) });
+    }
     if (rule) this.holds.attach({ noteId: press.noteId, midi: press.midi, time: press.time, from: press.from, rule, timed: f.kind === 'playalong' });
   }
 
@@ -301,6 +303,9 @@ export class PracticeSession {
         case 'wrong':
           this.stats.wrongs++;
           this.stats.streak = 0;
+          break;
+        case 'relocate':
+          this.stats.wrongs -= fb.retractedWrongs;
           break;
         case 'advance':
           if (!this.struckPlayed) this.playOtherHand(fb.eventIndex - 1);
@@ -447,6 +452,29 @@ export class PracticeSession {
     }
   }
 
+  private reachedShare(results: NoteResult[]): number {
+    const total = pressNotes(this.judged).length;
+    return total ? new Set(results.map((r) => r.noteId)).size / total : 0;
+  }
+
+  private surplusWrongs(results: NoteResult[], looping: boolean): number {
+    const { mode } = this.config;
+    if (mode !== 'followme' && (mode !== 'wait' || looping)) return 0;
+    const wrongBeats = new Set(results.filter((r) => r.verdict === 'wrong').map((r) => r.startBeat));
+    return Math.max(0, this.stats.wrongs - wrongBeats.size);
+  }
+
+  private practiceReasons(reached: number, completed: boolean, looping: boolean): PracticeReason[] {
+    const { mode, range, hands, anyPitch } = this.config;
+    const passage = !!range && (range.startMeasure > 0 || range.endMeasure < this.score.measures.length - 1);
+    const reasons: PracticeReason[] = [];
+    if (reached < 1 || (!completed && !looping)) reasons.push('stopped');
+    if (mode === 'wait' || looping || anyPitch) reasons.push('mode');
+    if (passage || otherHandNotes(this.score, hands).length) reasons.push('part');
+    if (mode === 'playalong' && this.tempoFactor < 1) reasons.push('slow');
+    return reasons;
+  }
+
   private finished_ = false;
   private result: TakeResult | null = null;
 
@@ -460,30 +488,31 @@ export class PracticeSession {
     if (this.prevFollower) this.collect(this.prevFollower.f, now);
     this.prevFollower = null;
     // For loops, the take is judged on the last complete pass if there was one (plus the partial current pass otherwise).
-    if (this.follower) {
-      const isLoop = this.config.mode === 'loop' || this.config.loop;
-      if (isLoop && this.passes.length > 0 && this.lastCollected.length) {
-        // discard the partial pass
-      } else this.collect(this.follower, now);
-    }
+    const isLoop = this.config.mode === 'loop' || this.config.loop;
+    const lastPass = isLoop && this.lastCollected.length ? this.passes.at(-1) : undefined;
+    if (this.follower && !lastPass) this.collect(this.follower, now);
     this.setState('finished');
     if (this.config.mode === 'listen') return null;
-    const isLoop = this.config.mode === 'loop' || this.config.loop;
     const results = isLoop && this.lastCollected.length ? this.lastCollected : this.allResults;
     const extras = isLoop ? this.allExtras.filter((x) => results.length && x.time >= Math.min(...results.map((r) => r.playedTime ?? Infinity)) - 1) : this.allExtras;
-    if (results.length === 0) return null;
+    if (results.length === 0 && this.stats.wrongs === 0) return null;
     this.stampHolds(results);
+    const reached = this.reachedShare(results);
     this.result = summarizeTake(this.score, results, extras, {
       scoreId: this.score.id,
       mode: this.config.mode,
       hands: this.config.hands,
-      tempoFactor: this.tempoFactor,
+      tempoFactor: lastPass?.tempo ?? this.tempoFactor,
       source: this.config.source,
       startedAt: this.startPerf,
       durationSec: now - this.startedAt,
       completed,
       playedSec: Math.max(0, this.lastPlayedAt - this.firstPlayedAt),
       timingJudged: this.follower?.timingJudged ?? true,
+      preset: this.config.preset,
+      reached,
+      surplus: this.surplusWrongs(results, isLoop),
+      practice: this.practiceReasons(reached, completed, isLoop),
     });
     this.finished.emit(this.result);
     return this.result;

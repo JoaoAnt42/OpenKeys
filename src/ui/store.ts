@@ -17,7 +17,7 @@ interface AppState {
   settings: Settings;
   settingsLoaded: boolean;
   score: Score | null;
-  /** Lesson context for the current practice (to award stars). */
+  /** Lesson context for the current practice (to save its score). */
   lessonId: string | null;
   toasts: Toast[];
   audioReady: boolean;

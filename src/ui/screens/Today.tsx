@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../store';
 import { COURSE, lessonKey } from '../../core/learn/course';
-import { lessonStars, nextLessonIndex } from './Course';
+import { lessonRows, nextLessonIndex } from './Course';
 import { dueReviews } from '../../core/progress/progress';
 import type { ReviewRecord } from '../../core/progress/db';
 import { kvGet } from '../../core/progress/db';
@@ -16,17 +16,17 @@ export function Today() {
   const set = useApp((x) => x.set);
   const update = useApp((x) => x.updateSettings);
   const [next, setNext] = useState<number | null>(null);
-  const [nextStars, setNextStars] = useState(0);
+  const [nextScore, setNextScore] = useState<number | undefined>();
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [last, setLast] = useState<{ id: string; title: string } | null>(null);
   const [minutes, setMinutes] = useState(0);
   const [streak, setStreak] = useState(0);
 
   useEffect(() => {
-    void lessonStars().then((st) => {
-      const i = nextLessonIndex(st);
+    void lessonRows().then((rows) => {
+      const i = nextLessonIndex(rows);
       setNext(i);
-      setNextStars(st.get(lessonKey(COURSE[i].id, 'piece')) ?? 0);
+      setNextScore(rows.get(lessonKey(COURSE[i].id, 'piece'))?.score);
     });
     void dueReviews().then(setReviews);
     void kvGet<string>('lastPiece').then(async (id) => {
@@ -109,11 +109,11 @@ export function Today() {
         {lesson && (
           <section className="card">
             <h3>Next lesson</h3>
-            <div style={{ fontWeight: 500, fontSize: 'var(--type-heading-lg-size)', lineHeight: 'var(--type-heading-lg-lh)' }}>
+            <div className="figure">
               {lesson.number}. {lesson.title}
             </div>
             <div className="muted small" style={{ marginBottom: 10 }}>
-              {lesson.summary} {nextStars > 0 && `· ${nextStars} of 3 stars so far`}
+              {lesson.summary} {nextScore !== undefined && `· best ${nextScore} / 100 so far`}
             </div>
             <button className={`btn${s.onboarded ? ' primary' : ''}`} onClick={() => go('course')}>
               Continue the course

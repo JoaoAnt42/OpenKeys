@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { builtInEntries, importedEntries, loadImport, deleteImportedScore, matchesQuery, type LibraryEntry } from '../../core/progress/library';
-import { measureMastery } from '../../core/progress/progress';
+import { bestScores, measureMastery } from '../../core/progress/progress';
 import { serializeScore } from '../../core/score/json';
 import { useApp } from '../store';
 import { pickFiles, downloadText } from '../importer';
@@ -22,10 +22,12 @@ export function Library() {
   const [sort, setSort] = useState<Sort>('difficulty');
   const [maxDiff, setMaxDiff] = useState(10);
   const [mastery, setMastery] = useState<Map<string, Map<number, number>>>(new Map());
+  const [best, setBest] = useState<Map<string, number>>(new Map());
   const builtIns = useMemo(() => builtInEntries(), []);
 
   const refresh = () => void importedEntries().then(setImported).catch(() => setImported([]));
   useEffect(refresh, [pendingImport]);
+  useEffect(() => void bestScores().then(setBest), []);
 
   const all = useMemo(() => [...imported, ...builtIns], [imported, builtIns]);
   useEffect(() => {
@@ -103,6 +105,7 @@ export function Library() {
             </div>
             {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}
             <MasteryStrip measures={e.measures} mastery={mastery.get(e.id)} />
+            <BestScores variants={e.variants} best={best} />
             <div className="row" style={{ marginTop: 10 }}>
               {e.variants.map((v) => (
                 <button key={v.id} className="btn small" onClick={() => void openById(v.id)} title={`Difficulty ${v.difficulty}/10`}>
@@ -149,6 +152,12 @@ export function Library() {
       {list.length === 0 && <p className="muted">Nothing matches. Try clearing the search.</p>}
     </div>
   );
+}
+
+function BestScores({ variants, best }: { variants: LibraryEntry['variants']; best: Map<string, number> }) {
+  const scored = variants.filter((v) => best.has(v.id));
+  if (!scored.length) return null;
+  return <div className="small" style={{ marginTop: 8 }}>Best: {scored.map((v) => `${v.label} ${best.get(v.id)}`).join(' · ')}</div>;
 }
 
 export function MasteryStrip({ measures, mastery }: { measures: number; mastery?: Map<number, number> }) {

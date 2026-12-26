@@ -25,7 +25,7 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
 - **Difficulty levels**: imported pieces get up to five, from a 5-key melody to the piece as written, each with its
   own progress.
 - **Feedback**: notes coloured in place on the sheet music (with ✓ ← → ✕ ○ ? shapes, never colour alone), red
-  "ghost" noteheads showing what you actually played, a falling-notes view, results with stars, a bar-by-bar
+  "ghost" noteheads showing what you actually played, a falling-notes view, results with a score from 0 to 100, a bar-by-bar
   heatmap, your **top trouble spots** with a one-click "Practise this" loop, and pattern-level coaching such as
   *"Your left hand is consistently about 80 ms late"* or *"F♯ was played as F four times (check the key signature)"*.
 - **Honest microphone judging**: a small neural network, running on your device, hears which keys were just struck:

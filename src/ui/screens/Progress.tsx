@@ -4,7 +4,6 @@ import { useApp } from '../store';
 import { BarChart, TrendChart } from '../charts/Charts';
 import { exportBackup } from '../../core/progress/progress';
 import { downloadText } from '../importer';
-import { Stars } from '../components/Icon';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -70,7 +69,7 @@ export function ProgressScreen() {
                     <th>Tempo</th>
                     <th>Notes</th>
                     <th>Timing</th>
-                    <th>Stars</th>
+                    <th>Score</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -82,9 +81,7 @@ export function ProgressScreen() {
                       <td>{pct(s.tempoFactor)}</td>
                       <td>{pct(s.accuracy)}</td>
                       <td>{s.mode === 'wait' ? '–' : pct(s.timing)}</td>
-                      <td>
-                        <Stars earned={s.stars} size={16} />
-                      </td>
+                      <td>{s.score ?? '–'}</td>
                     </tr>
                   ))}
                 </tbody>

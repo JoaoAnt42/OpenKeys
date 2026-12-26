@@ -1,13 +1,20 @@
-import type { InputSource, Score } from '../types';
-import type { ExtraNote, NoteResult, TakeResult, TroubleSpot } from './types';
-import { HIT_VERDICTS, TIMING_WEIGHT } from './windows';
+import type { HandSelection, InputSource, Score } from '../types';
+import type { ExtraNote, NoteResult, PracticeReason, ScoreParts, TakeResult, TroubleSpot } from './types';
+import { FOLLOW_ME_WINDOW_TEMPO, HIT_VERDICTS, TIMING_WEIGHT, windowsFor } from './windows';
 import { coach } from './coaching';
 import { judgeDynamics, scoreHasDynamics } from './dynamics';
+import { judgeFlow } from './flow';
+import { notesForHands } from '../score/events';
+import { TempoMap } from '../score/tempo';
+import type { TimingPreset } from '../settings';
+
+const FULL_DYNAMICS = 0.9;
+const SLOWEST_NORMAL_PACE = 1 / 0.9;
 
 export interface TakeMeta {
   scoreId: string;
   mode: string;
-  hands: string;
+  hands: HandSelection;
   tempoFactor: number;
   source: InputSource;
   startedAt: number;
@@ -16,16 +23,20 @@ export interface TakeMeta {
   playedSec?: number;
   /** Wait mode does not judge timing. */
   timingJudged: boolean;
+  preset?: TimingPreset;
+  /** 0-1: share of the selected notes that were reached. */
+  reached?: number;
+  /** Wrong presses that no verdict or extra note accounts for. */
+  surplus?: number;
+  practice?: PracticeReason[];
 }
 
-export function starsFor(accuracy: number, timing: number | null): 0 | 1 | 2 | 3 {
-  if (accuracy >= 0.95 && (timing === null || timing >= 0.75)) return 3;
-  if (accuracy >= 0.85) return 2;
-  if (accuracy >= 0.6) return 1;
-  return 0;
+export function takeScore(parts: ScoreParts, reached: number): number {
+  const lost = 0.3 * (1 - (parts.rhythm ?? 1)) + 0.15 * (1 - (parts.transitions ?? 1)) + 0.1 * (1 - (parts.dynamics ?? 1)) + 0.05 * (1 - (parts.holds ?? 1));
+  return Math.floor(100 * reached * parts.notes * (1 - lost) + 1e-6);
 }
 
-/** Turns per-note verdicts into the after-take summary: scores, stars, heatmap, trouble spots, coaching. */
+/** Turns per-note verdicts into the after-take summary: scores, heatmap, trouble spots, coaching. */
 export function summarizeTake(score: Score, results: NoteResult[], extras: ExtraNote[], meta: TakeMeta): TakeResult {
   const judged = results.filter((r) => r.verdict !== 'uncertain');
   const hits = judged.filter((r) => HIT_VERDICTS.has(r.verdict));
@@ -65,6 +76,25 @@ export function summarizeTake(score: Score, results: NoteResult[], extras: Extra
   for (const [m, v] of perMeasure) measureAccuracy.set(m, v.total ? v.hit / v.total : 1);
 
   const held = results.filter((r) => r.hold);
+  const hold = held.length ? held.filter((r) => r.hold === 'ok').length / held.length : null;
+
+  const tempo = new TempoMap(score.tempoMap);
+  const windowTempo = meta.mode === 'followme' ? FOLLOW_ME_WINDOW_TEMPO : meta.tempoFactor;
+  const flow = judgeFlow(notesForHands(score, meta.hands), results, {
+    mode: meta.mode,
+    secAt: (beat) => tempo.beatToSec(beat),
+    windows: (n) => windowsFor({ preset: meta.preset ?? 'standard', tempoFactor: windowTempo, source: meta.source, grace: n.grace, arpeggiate: n.arpeggiate }),
+    tempoFactor: meta.tempoFactor,
+  });
+  const parts: ScoreParts = {
+    notes: judged.length ? hits.length / (denom + (meta.surplus ?? 0) * 0.5) : 0,
+    rhythm: flow.rhythm,
+    transitions: flow.transitions,
+    dynamics: dynamicsScore === null ? null : Math.min(1, dynamicsScore / FULL_DYNAMICS),
+    holds: hold,
+  };
+  const practice = [...(meta.practice ?? [])];
+  if (meta.mode === 'followme' && flow.pace !== null && flow.pace > SLOWEST_NORMAL_PACE) practice.push('slow');
 
   const troubleSpots = findTroubleSpots(score, results, extras, perMeasure, meta);
   const coaching = coach(score, results, { timingJudged: meta.timingJudged, dynamics: dynReport });
@@ -93,8 +123,11 @@ export function summarizeTake(score: Score, results: NoteResult[], extras: Extra
     accuracy,
     timing: timing ?? 1,
     dynamics: dynamicsScore,
-    hold: held.length ? held.filter((r) => r.hold === 'ok').length / held.length : null,
-    stars: starsFor(accuracy, meta.timingJudged ? timing : null),
+    hold,
+    score: takeScore(parts, meta.reached ?? 1),
+    parts,
+    hesitations: flow.hesitations,
+    practice,
     measureAccuracy,
     troubleSpots,
     coaching,
