@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp, type Screen } from './store';
 import { runtime } from './runtime';
 import { registerPwa } from './pwa';
+import { keepScreenOn } from './wakeLock';
+import { PHONE_LANDSCAPE, PHONE_PORTRAIT, useDismiss, useEscape, useMedia } from './hooks';
 import { FreePlay } from './screens/FreePlay';
 import { Toasts } from './components/Toasts';
 import { ImportSummary } from './components/ImportSummary';
@@ -12,16 +14,16 @@ import { DevPanel } from './dev/DevPanel';
 import { QuickCheck } from './calibration/QuickCheck';
 import { Icon } from './components/Icon';
 
-const NAV: { id: Screen; label: string }[] = [
+const NAV: { id: Screen; label: string; more?: boolean }[] = [
   { id: 'today', label: 'Today' },
   { id: 'library', label: 'Library' },
   { id: 'practice', label: 'Practice' },
-  { id: 'course', label: 'Course' },
-  { id: 'drills', label: 'Drills' },
+  { id: 'course', label: 'Course', more: true },
+  { id: 'drills', label: 'Drills', more: true },
   { id: 'free', label: 'Free play' },
-  { id: 'editor', label: 'Script editor' },
-  { id: 'progress', label: 'Progress' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'editor', label: 'Script editor', more: true },
+  { id: 'progress', label: 'Progress', more: true },
+  { id: 'settings', label: 'Settings', more: true },
 ];
 
 function isTyping(e: KeyboardEvent): boolean {
@@ -46,6 +48,13 @@ export function App() {
   const immersive = useApp((s) => s.screen === 'practice' && !!s.score);
   const navOpen = useApp((s) => s.navOpen);
   const navRef = useRef<HTMLElement>(null);
+  useEscape(immersive && navOpen, () => setApp({ navOpen: false }));
+  const portrait = useMedia(PHONE_PORTRAIT);
+  const landscape = useMedia(PHONE_LANDSCAPE);
+  const phone = portrait || landscape;
+  const [more, setMore] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useDismiss(moreRef, phone && more, () => setMore(false));
 
   useEffect(() => {
     void loadSettings();
@@ -58,6 +67,8 @@ export function App() {
     if (theme === 'system') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(keepScreenOn, []);
 
   // Global virtual-input keyboard handling.
   useEffect(() => {
@@ -107,7 +118,7 @@ export function App() {
       if (e.clientY <= 0) open(true);
     };
     const down = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' && !inNav(e.target) && !(e.target as Element | null)?.closest?.('.nav-handle')) open(false);
+      if ((portrait || e.pointerType !== 'mouse') && !inNav(e.target) && !(e.target as Element | null)?.closest?.('.nav-handle')) open(false);
     };
     let swipeY: number | null = null;
     const touchStart = (e: TouchEvent) => {
@@ -121,24 +132,21 @@ export function App() {
         open(true);
       }
     };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') open(false);
-    };
-    window.addEventListener('pointermove', move);
-    document.documentElement.addEventListener('mouseleave', leave);
+    if (!portrait) {
+      window.addEventListener('pointermove', move);
+      document.documentElement.addEventListener('mouseleave', leave);
+      window.addEventListener('touchstart', touchStart, { passive: true });
+      window.addEventListener('touchmove', touchMove, { passive: true });
+    }
     window.addEventListener('pointerdown', down);
-    window.addEventListener('touchstart', touchStart, { passive: true });
-    window.addEventListener('touchmove', touchMove, { passive: true });
-    window.addEventListener('keydown', key);
     return () => {
       window.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('mouseleave', leave);
       window.removeEventListener('pointerdown', down);
       window.removeEventListener('touchstart', touchStart);
       window.removeEventListener('touchmove', touchMove);
-      window.removeEventListener('keydown', key);
     };
-  }, [immersive, setApp]);
+  }, [immersive, portrait, setApp]);
 
   // Drag-and-drop import anywhere.
   useEffect(() => {
@@ -177,19 +185,36 @@ export function App() {
 
   const render = screens[screen] ?? (screen === 'free' ? () => <FreePlay /> : null);
 
+  const navButton = (n: (typeof NAV)[number]) => (
+    <button
+      key={n.id}
+      aria-current={screen === n.id ? 'page' : undefined}
+      onClick={() => {
+        setMore(false);
+        go(n.id);
+      }}
+    >
+      {n.label}
+    </button>
+  );
+
   return (
     <div className={`app${screen === 'practice' ? ' practicing' : ''}${immersive ? ' immersive' : ''}${immersive && navOpen ? ' nav-open' : ''}`}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="nav" ref={navRef}>
+      <header className="nav" key={portrait ? 'bottom' : 'top'} ref={navRef}>
         <div className="brand">OpenKeys</div>
-        <nav className="nav-links" aria-label="Main">
-          {NAV.map((n) => (
-            <button key={n.id} aria-current={screen === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
-              {n.label}
-            </button>
-          ))}
+        <nav aria-label="Main">
+          <div className="nav-links">{NAV.filter((n) => !phone || !n.more).map(navButton)}</div>
+          {phone && (
+            <div className="nav-more" ref={moreRef}>
+              <button aria-expanded={more} aria-current={NAV.some((n) => n.more && n.id === screen) ? 'page' : undefined} onClick={() => setMore(!more)}>
+                More
+              </button>
+              {more && <div className="nav-more-list">{NAV.filter((n) => n.more).map(navButton)}</div>}
+            </div>
+          )}
         </nav>
         <div className="nav-end">
           <a className="icon-btn" href="https://github.com/PaulJoshi/OpenKeys" target="_blank" rel="noreferrer" aria-label="OpenKeys on GitHub" title="Free and open source, MIT licensed">

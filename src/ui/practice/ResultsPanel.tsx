@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
 import type { TakeResult } from '../../core/judge/types';
 import type { Score } from '../../core/types';
 import { VERDICT_STYLE } from './live';
 import { Icon, Stars } from '../components/Icon';
+import { useEscape } from '../hooks';
 
 interface Props {
   score: Score;
@@ -31,13 +31,7 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
   for (const r of result.notes) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
   const headline =
     result.stars === 3 ? 'Excellent' : result.stars === 2 ? 'Well played' : result.stars === 1 ? 'Good progress' : 'Slow it down and try again';
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, []);
+  useEscape(true, onClose);
   return (
     <div className="card results" role="dialog" aria-label="Take results">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap' }}>

@@ -4,14 +4,46 @@ import { SR, synthPiano } from '../tests/audio/synth';
 import { writeWav } from '../tests/audio/wav';
 
 export type OK = {
-  runtime: { bus: { push: (e: object) => void }; engine: { now: () => number; player: { timeline: { timeAt: (b: number) => number } } } };
-  useApp: { getState: () => { settingsLoaded: boolean; updateSettings: (p: object) => void; score: { tempoMap: { bpm: number }[]; notes: { midi: number; startBeat: number; hand: string }[] } } };
+  runtime: {
+    bus: { push: (e: object) => void; events: { on: (listen: (e: { kind: string }) => void) => void } };
+    engine: { now: () => number; player: { timeline: { timeAt: (b: number) => number } } };
+  };
+  useApp: {
+    getState: () => {
+      settingsLoaded: boolean;
+      updateSettings: (p: object) => void;
+      set: (patch: object) => void;
+      go: (screen: string) => void;
+      toast: (text: string) => void;
+      score: { tempoMap: { bpm: number }[]; notes: { midi: number; startBeat: number; hand: string }[] };
+    };
+  };
 };
+
+export const setSettings = (page: Page, patch: object) =>
+  page.evaluate((p) => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings(p), patch);
+
+export const goTo = (page: Page, screen: string) =>
+  page.evaluate((s) => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().go(s), screen);
+
+export const stubSilentMic = (page: Page) =>
+  page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
+  });
+
+export function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/favicon|samples/.test(m.text())) errors.push(m.text());
+  });
+  return errors;
+}
 
 export async function openApp(page: Page) {
   await page.goto('/');
   await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
-  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'virtual', countInBars: 0, metronome: false }));
+  await setSettings(page, { inputSource: 'virtual', countInBars: 0, metronome: false });
 }
 
 export async function openSong(page: Page, title: string, variant: string) {
@@ -25,6 +57,8 @@ export async function openSong(page: Page, title: string, variant: string) {
 export const openOdeRH = (page: Page) => openSong(page, 'Ode to Joy', 'Right hand');
 
 export const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Practice controls' });
+export const toolbarButton = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });
+export const toolbarSelect = (page: Page, name: string) => toolbar(page).getByRole('combobox', { name, exact: true });
 
 export async function playMoments(page: Page, moments: number[][], holdMs = 0) {
   for (const midis of moments) {

@@ -1,5 +1,43 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useApp } from './store';
+
+export const PHONE_PORTRAIT = '(max-width: 599px)';
+export const PHONE_LANDSCAPE = '(max-height: 540px) and (orientation: landscape) and (pointer: coarse)';
+
+const layers: { current: () => void }[] = [];
+
+function closeTopLayer(e: KeyboardEvent) {
+  if (e.key === 'Escape') layers[layers.length - 1]?.current();
+}
+
+/** Escape closes `close` only while it is the layer opened last. */
+export function useEscape(open: boolean, close: () => void) {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!open) return;
+    if (!layers.length) window.addEventListener('keydown', closeTopLayer);
+    layers.push(closeRef);
+    return () => {
+      layers.splice(layers.indexOf(closeRef), 1);
+      if (!layers.length) window.removeEventListener('keydown', closeTopLayer);
+    };
+  }, [open]);
+}
+
+export function useDismiss(ref: RefObject<Element | null>, open: boolean, close: () => void) {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEscape(open, close);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) closeRef.current();
+    };
+    window.addEventListener('pointerdown', down);
+    return () => window.removeEventListener('pointerdown', down);
+  }, [ref, open]);
+}
 
 /** True when the effective theme is dark. */
 export function useDark(): boolean {

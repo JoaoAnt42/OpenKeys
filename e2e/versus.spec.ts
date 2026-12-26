@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, openSong, playMoments, toolbar, type OK } from './helpers';
+import { openApp, openSong, playMoments, setSettings, stubSilentMic, toolbar, toolbarButton as control, type OK } from './helpers';
 
-const control = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });
 const bothHands = (page: Page) => toolbar(page).getByRole('group', { name: 'Hands' }).getByRole('button', { name: 'Both' });
 const tempo = (page: Page) => toolbar(page).getByRole('slider', { name: 'Tempo percent' });
 const versus = (page: Page) => page.getByRole('dialog', { name: 'Versus' });
@@ -308,11 +307,17 @@ test('versus: the button is off where a game makes no sense, and the toolbar fit
     await expect(control(page, 'Versus')).toBeDisabled();
   }
   await control(page, 'Wait').click();
-  for (const width of [1440, 1366, 1365, 1206, 1205, 1120, 1119, 412]) {
+  const overflow = () => toolbar(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+  for (const width of [1440, 1366, 1365, 1206, 1205, 1120, 1119]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(control(page, 'Versus')).toBeVisible();
-    expect(await toolbar(page).evaluate((el) => el.scrollWidth - el.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
+    expect(await overflow(), `${width} px`).toBeLessThanOrEqual(0);
   }
+  await page.setViewportSize({ width: 412, height: 800 });
+  await expect(control(page, 'Options')).toBeVisible({ timeout: 3000 });
+  expect(await overflow(), '412 px').toBeLessThanOrEqual(0);
+  await control(page, 'Options').click();
+  await expect(page.getByRole('dialog', { name: 'Options', exact: true }).getByRole('button', { name: 'Versus', exact: true })).toBeVisible({ timeout: 3000 });
   await page.setViewportSize({ width: 1440, height: 800 });
   await openApp(page);
   await page.getByRole('button', { name: 'Drills' }).first().click();
@@ -323,11 +328,9 @@ test('versus: the button is off where a game makes no sense, and the toolbar fit
 });
 
 test('versus: the sound check and the microphone set-up stay closed during a turn', async ({ page }) => {
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
-  });
+  await stubSilentMic(page);
   await openMary(page);
-  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'mic' }));
+  await setSettings(page, { inputSource: 'mic' });
   await expect(page.getByRole('button', { name: 'Set up' })).toBeEnabled();
   await openVersus(page);
   await enterNames(page, 'Ana', 'Bo');
