@@ -1,6 +1,6 @@
 /**
  * The built-in course: short lessons, each an explanation card, two or three exercises and one
- * piece. The next lesson "unlocks" at 2 stars, but nothing is hard-locked.
+ * piece. A lesson is done at a score of 80 on its piece, but nothing is hard-locked.
  */
 export interface LessonCard {
   title: string;

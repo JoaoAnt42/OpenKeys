@@ -38,6 +38,9 @@ export interface SessionRecord {
   timing: number; // 0-1
   dynamics: number | null;
   stars?: number;
+  score?: number;
+  /** The take can be a best score. */
+  counts?: boolean;
   notesPlayed: number;
   /** Per-skill contributions for the skills view. */
   skills?: Partial<Record<'reading' | 'rhythm' | 'accuracy' | 'dynamics' | 'independence', number>>;
@@ -70,6 +73,7 @@ export interface ReviewRecord {
 export interface LessonRecord {
   lessonId: string;
   stars?: number;
+  score?: number;
   completedAt?: number;
 }
 

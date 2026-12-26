@@ -6,6 +6,7 @@ import { DAY_MS, SM2_INITIAL, localDateKey, qualityFromAccuracy, sm2 } from './s
 
 /** EMA weight of the newest take in per-measure mastery. */
 const MASTERY_ALPHA = 0.35;
+const LESSON_PASS_SCORE = 80;
 
 async function titleWithLevel(score: Score): Promise<string> {
   const level = score.level ?? (await loadScore(score.id).catch(() => null))?.level;
@@ -29,6 +30,8 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
     accuracy: take.accuracy,
     timing: take.timing,
     dynamics: take.dynamics,
+    score: take.score,
+    counts: take.practice.length === 0,
     notesPlayed: take.notes.length,
     skills: skillContributions(score, take),
   };
@@ -65,11 +68,18 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
         await db.reviews.put(rec);
       }
     }
-    if (opts.lessonId && !(await db.lessons.get(opts.lessonId))) await db.lessons.put({ lessonId: opts.lessonId });
+    if (opts.lessonId) await saveLesson(opts.lessonId, take, now);
     const stored = await importedRow(score.id);
     if (stored) await db.scores.update(stored.id, { lastPlayedAt: now });
   });
   await kvLastPiece(score.id);
+}
+
+async function saveLesson(lessonId: string, take: TakeResult, now: number) {
+  const { lessons } = getDb();
+  const prev = await lessons.get(lessonId);
+  const passed = take.score >= LESSON_PASS_SCORE && !take.practice.includes('stopped') && !take.practice.includes('part');
+  await lessons.put({ ...prev, lessonId, score: Math.max(prev?.score ?? 0, take.score), completedAt: prev?.completedAt ?? (passed ? now : undefined) });
 }
 
 async function kvLastPiece(scoreId: string) {
@@ -104,6 +114,15 @@ export async function dueReviews(now = Date.now()): Promise<ReviewRecord[]> {
 export async function measureMastery(scoreId: string): Promise<Map<number, number>> {
   const rows = await getDb().measureStats.where('scoreId').equals(scoreId).toArray();
   return new Map(rows.map((r) => [r.measure, r.mastery]));
+}
+
+/** Highest score per score id, over the takes that count. */
+export async function bestScores(): Promise<Map<string, number>> {
+  const best = new Map<string, number>();
+  await getDb().sessions.each((s) => {
+    if (s.counts && s.score !== undefined) best.set(s.scoreId, Math.max(best.get(s.scoreId) ?? 0, s.score));
+  });
+  return best;
 }
 
 /** Mean mastery over a piece's measures (unplayed measures count 0). */
