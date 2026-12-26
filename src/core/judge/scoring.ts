@@ -91,6 +91,7 @@ export function summarizeTake(score: Score, results: NoteResult[], extras: Extra
     accuracy,
     timing: timing ?? 1,
     dynamics: dynamicsScore,
+    hold: null,
     stars: starsFor(accuracy, meta.timingJudged ? timing : null),
     measureAccuracy,
     troubleSpots,

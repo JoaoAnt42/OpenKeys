@@ -18,6 +18,7 @@ class PracticeLive {
   secPerBeat = 0.5;
   marks = new Map<string, TimingVerdict>();
   wrongs: WrongMark[] = [];
+  holds = new Map<string, 'short' | 'long'>();
   /** Brief hit-line flashes: midi -> {kind, until (performance.now ms)} */
   flashes = new Map<number, { kind: 'hit' | 'wrong' | 'missed'; until: number }>();
   loop: { startBeat: number; endBeat: number } | null = null;

@@ -94,6 +94,7 @@ export class PracticeSession {
       now: () => number;
       onTick: (cb: () => void) => () => void;
       isHeld: (midi: number, now: number) => boolean;
+      pedalDown: () => boolean;
       /** Plays notes right away (wait/follow-me accompaniment). */
       playNow: (notes: { midi: number; velocity?: number; durationSec: number }[]) => void;
     },

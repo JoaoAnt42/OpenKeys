@@ -1,5 +1,6 @@
 import type { NoteEvent, ScoreEvent, ScoreNote } from '../types';
 import type { ExtraNote, NoteResult } from '../judge/types';
+import type { HoldRules } from '../judge/hold';
 import { buildMoments, buildScoreEvents } from '../score/events';
 import type { Follower, FollowerFeedback } from './types';
 
@@ -12,6 +13,7 @@ export interface WaitOptions {
   minConfidence: number;
   /** Repeat from the first event after the last (loop drill in wait mode). */
   loop: boolean;
+  hold?: { rules: HoldRules; secPerBeat: (beat: number) => number };
 }
 
 /**

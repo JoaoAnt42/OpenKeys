@@ -46,6 +46,7 @@ function harness(cfg: Partial<SessionConfig>, score = odeRH()) {
     now: () => t,
     onTick: (cb) => ticks.onTick(cb),
     isHeld: () => false,
+    pedalDown: () => false,
     playNow: (notes) => played.push(...notes.map((n) => n.midi)),
   });
   const step = (until: number, onTime?: (t: number) => void) => {

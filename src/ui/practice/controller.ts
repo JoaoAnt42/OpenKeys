@@ -123,6 +123,7 @@ class PracticeController {
         return micMode && !!last && now - last.time < 1.2;
       },
       playNow: (notes) => engine.player.playNow(notes),
+      pedalDown: () => runtime.bus.sustain,
     });
     this.session = session;
     const tm = new TempoMap(score.tempoMap, config.tempoFactor);
