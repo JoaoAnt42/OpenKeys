@@ -5,7 +5,7 @@ import { songById } from '../../src/core/content/songs';
 import { builtInEntries, builtInScore, builtInVariants } from '../../src/core/progress/library';
 import { lastBar } from '../helpers';
 
-const ABC_SONGS = ['oldMacDonald', 'silentNight', 'brahmsLullaby'];
+const ABC_SONGS = ['oldMacDonald', 'silentNight', 'largo'];
 const MUTOPIA_PAGES = { musetteD: 79, clementiSonatina: 804, arabesque: 203, minuteWaltz: 483, turkishMarch: 108, entertainer: 263 };
 const MUTOPIA_SONGS = Object.keys(MUTOPIA_PAGES);
 const NEW_SONGS = [...ABC_SONGS, ...MUTOPIA_SONGS];

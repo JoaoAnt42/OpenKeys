@@ -1,5 +1,11 @@
+import arabesqueFullXml from './scores/burgmuller-arabesque-full.musicxml?raw';
+import minuteWaltzFullXml from './scores/chopin-minute-waltz-full.musicxml?raw';
+import clementiFullXml from './scores/clementi-sonatina-op36-1-full.musicxml?raw';
 import furEliseFullXml from './scores/fur-elise-full.musicxml?raw';
 import gymnopedieFullXml from './scores/gymnopedie-1-full.musicxml?raw';
+import entertainerFullXml from './scores/joplin-entertainer-full.musicxml?raw';
+import turkishMarchFullXml from './scores/mozart-turkish-march-full.musicxml?raw';
+import musetteFullXml from './scores/musette-in-d-full.musicxml?raw';
 
 /**
  * Built-in songs: compositions in the public domain, arranged by the OpenKeys project
@@ -24,6 +30,7 @@ export interface BuiltInSong {
 }
 
 export const SONG_LICENSE = 'Public-domain composition; arrangement © OpenKeys contributors, CC0';
+const MUTOPIA_LICENSE = 'Public-domain composition and Mutopia Project edition, also in the public domain';
 
 const H = (t: string, extra = '') => `X:1\nT:${t}\n${extra}`;
 
@@ -190,6 +197,108 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     easy: H('Canon in D (theme)', 'C:Johann Pachelbel\nM:4/4\nL:1/2\nQ:1/4=72\nK:D\n') +
       `V:1 clef=treble\nz2 | z2 | z2 | z2 | f e | d c | B A | B c | d c | B A | G F | G E | f e | d c | B A | B c | d2 |]\n` +
       `V:2 clef=bass\nD, A,, | B,, F,, | G,, D,, | G,, A,, | D, A,, | B,, F,, | G,, D,, | G,, A,, | D, A,, | B,, F,, | G,, D,, | G,, A,, | D, A,, | B,, F,, | G,, D,, | G,, A,, | D,2 |]\n`,
+  },
+  {
+    id: 'oldMacDonald',
+    title: 'Old MacDonald Had a Farm',
+    composer: 'Traditional',
+    blurb: 'Mostly repeated notes, with quick ones in the middle.',
+    tags: ['beginner', 'C major'],
+    easy: H('Old MacDonald Had a Farm', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=76\nK:C\n') +
+      `V:1 clef=treble\nC C C G, | A, A, G,2 | E E D D | C3 G, | C C C G, | A, A, G,2 | E E D D | C3 G,/G,/ | C C C G,/G,/ | C C C2 | C/C/ C C/C/ C | C/C/C/C/ C C | C C C G, | A, A, G,2 | E E D D | C4 |]\n` +
+      `V:2 clef=bass\nC,4 | F,,2 C,2 | C,2 G,,2 | C,4 | C,4 | F,,2 C,2 | C,2 G,,2 | C,4 | C,4 | C,4 | C,4 | C,4 | C,4 | F,,2 C,2 | C,2 G,,2 | C,4 |]\n`,
+  },
+  {
+    id: 'silentNight',
+    title: 'Silent Night',
+    composer: 'Franz Xaver Gruber',
+    blurb: 'Slow 6/8: let the long notes sing.',
+    tags: ['beginner', 'C major', '6/8'],
+    easy: H('Silent Night', 'C:Franz Xaver Gruber\nM:6/8\nL:1/8\nQ:3/8=44\nK:C\n') +
+      `V:1 clef=treble\n!p!G3/2 A/ G E3 | G3/2 A/ G E3 | d2 d B3 | c2 c G3 | A2 A c3/2 B/ A | G3/2 A/ G E3 | A2 A c3/2 B/ A | G3/2 A/ G E3 | d2 d f3/2 d/ B | c3 e3 | c G E G3/2 F/ D | C6 |]\n` +
+      `V:2 clef=bass\nC,6 | C,6 | G,,6 | C,6 | F,,6 | C,6 | F,,6 | C,6 | G,,6 | C,6 | C,3 G,,3 | C,6 |]\n`,
+  },
+  {
+    id: 'largo',
+    title: 'Largo from the New World Symphony',
+    composer: 'Antonín Dvořák',
+    blurb: 'Slow and simple: hold every note for its full length.',
+    tags: ['beginner', 'C major'],
+    easy: H('Largo from the New World Symphony', 'C:Antonín Dvořák\nM:4/4\nL:1/4\nQ:1/4=56\nK:C\n') +
+      `V:1 clef=treble\n!p!E3/2 G/ G2 | E3/2 D/ C2 | D E G3/2 E/ | D4 | E3/2 G/ G2 | E3/2 D/ C2 | D E D3/2 C/ | C4 | A3/2 c/ c2 | B G A2 | A3/2 c/ B G | A4 | E3/2 G/ G2 | E3/2 D/ C2 | D E D3/2 C/ | C4 |]\n` +
+      `V:2 clef=bass\nC,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | C,4 | F,,4 | E,,2 F,,2 | F,,2 E,,2 | F,,4 | C,4 | C,4 | G,,4 | C,4 |]\n`,
+  },
+  {
+    id: 'musetteD',
+    title: 'Musette in D',
+    composer: 'Johann Sebastian Bach (attr.), BWV Anh. 126',
+    blurb: 'Easy is the first part over held notes. Full is the whole piece, with octave leaps in the left hand.',
+    tags: ['intermediate', 'D major', '2/4'],
+    easy: H('Musette in D (first part)', 'C:Johann Sebastian Bach (attr.)\nM:2/4\nL:1/16\nQ:1/4=84\nK:D\n') +
+      `V:1 clef=treble\na4 gfed | a4 gfed | FGA2 G2F2 | E2A2 F2D2 | a4 gfed | a4 gfed | FGA2 G2F2 | E2A2 D4 |]\n` +
+      `V:2 clef=bass\nD,8 | D,8 | D,4 A,,4 | A,,4 D,4 | D,8 | D,8 | D,4 A,,4 | A,,4 D,4 |]\n`,
+    fullMusicXml: musetteFullXml,
+    fullLicense: MUTOPIA_LICENSE,
+  },
+  {
+    id: 'clementiSonatina',
+    title: 'Sonatina in C, Op. 36 No. 1',
+    composer: 'Muzio Clementi',
+    blurb: 'Easy is the opening with a simple left hand. Full is the whole first movement.',
+    tags: ['intermediate', 'C major'],
+    easy: H('Sonatina in C (opening)', 'C:Muzio Clementi\nM:2/2\nL:1/8\nQ:1/4=104\nK:C\n') +
+      `V:1 clef=treble\n!f!c2 ec G2 G2 | c2 ec G2 g2 | !p!fedc BcBc | dcBA G2 z2 | !f!c2 ec G2 G2 | e2 ge c2 ec | dBcA BGA^F | GABc de^fg | A2 a2 a2 a2 | Bcde ^fgab | c2 c'2 c'2 c'2 | dgbd' c'bag | ^fegf agfe | edcB dcBA | G4 z4 |]\n` +
+      `V:2 clef=bass\nC,8 | C,8 | C,4 C,4 | G,,8 | C,8 | C,8 | G,,4 D,4 | G,,8 | D,8 | G,,8 | D,8 | G,,8 | C,8 | D,8 | G,,4 z4 |]\n`,
+    fullMusicXml: clementiFullXml,
+    fullLicense: MUTOPIA_LICENSE,
+  },
+  {
+    id: 'arabesque',
+    title: 'Arabesque, Op. 100 No. 2',
+    composer: 'Friedrich Burgmüller',
+    blurb: 'Quick five-finger runs. Easy is the first part with single notes in the left hand.',
+    tags: ['intermediate', 'A minor', '2/4'],
+    easy: H('Arabesque (first part)', 'C:Friedrich Burgmüller\nM:2/4\nL:1/16\nQ:1/4=92\nK:Am\n') +
+      `V:1 clef=treble\nz8 | z8 | !p!ABcB A2z2 | ABcd e2z2 | defg a2z2 | abc'd' e'2z2 | z2e2 e2f2 | d2z2 d4- | d2g2 d2e2 | c4 c'4 |]\n` +
+      `V:2 clef=bass\n!p!A,4 A,4 | A,4 A,4 | A,4 A,4 | A,4 A,4 | D,4 D,4 | A,4 A,4 | G,4 G,4 | G,4 G,4 | G,4 G,4 | C,4 C,4 |]\n`,
+    fullMusicXml: arabesqueFullXml,
+    fullLicense: MUTOPIA_LICENSE,
+  },
+  {
+    id: 'minuteWaltz',
+    title: 'Minute Waltz, Op. 64 No. 1',
+    composer: 'Frédéric Chopin',
+    blurb: 'Easy is the opening melody, moved to C. Full is the whole waltz in D flat.',
+    tags: ['advanced', 'D flat major', '3/4'],
+    easy: H('Minute Waltz (opening, in C)', 'C:Frédéric Chopin\nM:3/4\nL:1/8\nQ:1/4=132\nK:C\n') +
+      `V:1 clef=treble\n!p!G2 ^FGBA | ^FGAGBA | ^FGBAFG | BA^FGBA | ^FGBAFG | BA^FGBA | ^FGBAFG | ABcdef | a3 gfe | edd^cd2 | a3 gfe | ed^cdeA | ^FGBAFG | BA^FGBA | ^FGBAFG | ABcdef | a3 gfe | edd^cd2 | a3 gfe | dedcB2 | c6 |]\n` +
+      `V:2 clef=bass\nz6 | z6 | z6 | z6 | C,2 G,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | C,6 |]\n`,
+    fullMusicXml: minuteWaltzFullXml,
+    fullLicense: MUTOPIA_LICENSE,
+  },
+  {
+    id: 'turkishMarch',
+    title: 'Rondo alla Turca (Turkish March)',
+    composer: 'Wolfgang Amadeus Mozart',
+    blurb: 'Easy is the first theme with a light left hand. Full is the whole rondo, octaves included.',
+    tags: ['advanced', 'A minor', '2/4'],
+    easy: H('Rondo alla Turca (first theme)', 'C:Wolfgang Amadeus Mozart\nM:2/4\nL:1/16\nQ:1/4=88\nK:Am\n') +
+      `V:1 clef=treble\n!p!BA^GA | c2z2 dcBc | e2z2 fe^de | ba^ga baga | c'4 a2c'2 | b2a2 g2a2 | b2a2 g2a2 | b2a2 g2^f2 | e4 e2f2 | g2g2 agfe | d4 e2f2 | g2g2 agfe | d4 c2d2 | e2e2 fedc | B4 c2d2 | e2e2 fedc | B4 BA^GA | c2z2 dcBc | e2z2 fe^de | ba^ga baga | c'4 a2b2 | c'2b2 a2^g2 | a2e2 f2d2 | c4 B4 | A4 |]\n` +
+      `V:2 clef=bass\nz4 | A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | E,4 B,4 | E,4 B,4 | E,4 B,,4 | E,8 | C,4 E,4 | G,8 | C,4 E,4 | G,8 | A,,4 C,4 | E,8 | A,,4 C,4 | E,8 | A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | F,4 A,4 | E,4 D,4 | C,4 D,4 | E,4 E,,4 | A,,4 |]\n`,
+    fullMusicXml: turkishMarchFullXml,
+    fullLicense: MUTOPIA_LICENSE,
+  },
+  {
+    id: 'entertainer',
+    title: 'The Entertainer',
+    composer: 'Scott Joplin',
+    blurb: 'Easy is the famous theme, one note at a time in the right hand. Full is the whole rag.',
+    tags: ['advanced', 'C major', '2/4'],
+    easy: H('The Entertainer (theme)', 'C:Scott Joplin\nM:2/4\nL:1/16\nQ:1/4=60\nK:C\n') +
+      `V:1 clef=treble\nD^D | Ec2E c2Ec- | c4- ccd^d | ecde- eBd2 | c4- c2D^D | Ec2E c2Ec- | c4- c2AG | ^FAce- edcA | d4- d2D^D | Ec2E c2Ec- | c4- ccd^d | ecde- eBd2 | c4- c2cd | ecde- ecdc | ecde- ecdc | ecde- eBd2 | c6 |]\n` +
+      `V:2 clef=bass\nz2 | C,4 G,,4 | F,,4 E,,4 | G,,4 G,4 | C,4 G,4 | C,4 G,,4 | F,,4 E,,4 | D,4 A,4 | G,4 G,,4 | C,4 G,,4 | F,,4 E,,4 | G,,4 G,4 | C,4 G,4 | C,4 ^A,,4 | A,,4 ^G,,4 | G,,4 G,4 | C,6 |]\n`,
+    fullMusicXml: entertainerFullXml,
+    fullLicense: MUTOPIA_LICENSE,
   },
 ];
 

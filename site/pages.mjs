@@ -27,7 +27,7 @@ const OPENKEYS_COLUMN = {
   mic: 'Yes, with a setup wizard for your room',
   midi: 'Yes, in Chrome, Edge and Firefox (Safari: microphone only)',
   files: 'Yes: MusicXML, MIDI and ABC',
-  library: '15 built-in public-domain pieces in graded versions, plus anything you import',
+  library: '24 built-in public-domain pieces in graded versions, plus anything you import',
   instruments: 'Piano and keyboard',
   source: 'Open source, MIT licence',
   privacy: 'Audio and progress stay on your device',
@@ -156,7 +156,7 @@ export const PAGES = [
       'You want specific feedback: wrong notes shown as ghost noteheads, timing per hand and a bar-by-bar heatmap.',
     ],
     worse: [
-      'Yousician has far more songs, including licensed pop music. OpenKeys has 15 public-domain pieces plus your imports.',
+      'Yousician has far more songs, including licensed pop music. OpenKeys has 24 public-domain pieces plus your imports.',
       'Yousician teaches guitar, bass, ukulele and singing too. OpenKeys is piano only.',
       'Yousician has video lessons and a bigger structured curriculum. OpenKeys has a 7-lesson course and generated drills.',
     ],
@@ -200,7 +200,7 @@ export const PAGES = [
     ],
     worse: [
       'Synthesia\'s falling-notes view is its whole focus and is very polished; OpenKeys splits its attention between sheet music and falling notes.',
-      'Synthesia has a large built-in song set. OpenKeys has 15 pieces, plus any file you import.',
+      'Synthesia has a large built-in song set. OpenKeys has 24 pieces, plus any file you import.',
       'Safari cannot use MIDI keyboards (no Web MIDI), so on a Mac or iPad with Safari OpenKeys uses the microphone. Chrome, Edge and Firefox support MIDI.',
     ],
     faq: [
@@ -242,7 +242,7 @@ export const PAGES = [
       'You want detailed feedback: per-hand timing, a bar-by-bar heatmap and loops of the bars you miss.',
     ],
     worse: [
-      'Simply Piano has many more songs, including licensed pop music. OpenKeys has 15 public-domain pieces plus your imports.',
+      'Simply Piano has many more songs, including licensed pop music. OpenKeys has 24 public-domain pieces plus your imports.',
       'Simply Piano has a longer guided course. OpenKeys has a 7-lesson course plus generated drills.',
     ],
     faq: [
@@ -284,7 +284,7 @@ export const PAGES = [
     ],
     worse: [
       'flowkey has video of a pianist\'s hands for each song. OpenKeys shows notes on the sheet, falling notes and an on-screen keyboard, but no video.',
-      'flowkey has a much larger song catalogue. OpenKeys has 15 public-domain pieces plus your imports.',
+      'flowkey has a much larger song catalogue. OpenKeys has 24 public-domain pieces plus your imports.',
     ],
     faq: [
       ['Is there a free flowkey alternative?', 'Yes. OpenKeys is free with no subscription, runs in the browser and waits for the right notes like flowkey does.'],
