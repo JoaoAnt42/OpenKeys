@@ -171,7 +171,7 @@ test('the library shows where a Full version comes from, only on songs that have
 });
 
 test('playing a note colours it on the sheet and leaves the note names as they were drawn', async ({ page }) => {
-  await openSong(page, 'Ode to Joy', 'Right hand');
+  await openOdeRH(page);
   const names = page.locator('.osmd-host + svg rect');
   await expect(names.first()).toBeAttached();
   await names.first().evaluate((el) => el.setAttribute('data-first-drawn', ''));
@@ -179,11 +179,7 @@ test('playing a note colours it on the sheet and leaves the note names as they w
   const before = await coloured.count();
 
   await page.getByRole('button', { name: /Start/ }).click();
-  await page.evaluate(() => {
-    const { runtime, useApp } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
-    const midi = useApp.getState().score.notes.find((n) => n.hand === 'R')!.midi;
-    runtime.bus.push({ kind: 'noteOn', midi, time: runtime.engine.now(), velocity: 0.7, confidence: 1, source: 'virtual' });
-  });
+  await playMoments(page, (await melody(page, 'R')).slice(0, 1));
 
   await expect.poll(() => coloured.count()).toBeGreaterThan(before);
   await expect(page.locator('.osmd-host + svg rect[data-first-drawn]')).toHaveCount(1);

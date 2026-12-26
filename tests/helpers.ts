@@ -15,7 +15,10 @@ export function readFixtureBytes(rel: string): Uint8Array {
   return new Uint8Array(readFileSync(fixturePath(rel)));
 }
 
+export function handEnd(score: Score, hand: Hand): number {
+  return Math.max(...score.notes.filter((n) => n.hand === hand).map((n) => n.startBeat + n.durationBeats));
+}
+
 export function lastBar(score: Score, hand: Hand): number {
-  const end = Math.max(...score.notes.filter((n) => n.hand === hand).map((n) => n.startBeat + n.durationBeats));
-  return measureAtBeat(score, end - 0.01);
+  return measureAtBeat(score, handEnd(score, hand) - 0.01);
 }
