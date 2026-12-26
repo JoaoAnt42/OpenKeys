@@ -1,11 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, openSong, playMoments, setSettings, stubSilentMic, toolbar, toolbarButton as control, type OK } from './helpers';
+import { openApp, openSong, playMoments, setSettings, stubSilentMic, takeResults, toolbar, toolbarButton as control, type OK } from './helpers';
 
 const bothHands = (page: Page) => toolbar(page).getByRole('group', { name: 'Hands' }).getByRole('button', { name: 'Both' });
 const tempo = (page: Page) => toolbar(page).getByRole('slider', { name: 'Tempo percent' });
 const versus = (page: Page) => page.getByRole('dialog', { name: 'Versus' });
 const inVersus = (page: Page, name: string) => versus(page).getByRole('button', { name, exact: true });
-const takeResults = (page: Page) => page.getByRole('dialog', { name: 'Take results' });
 
 const openMary = (page: Page) => openSong(page, 'builtin-mary-easy');
 

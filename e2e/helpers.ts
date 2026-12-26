@@ -125,6 +125,16 @@ export async function listenForNotes(page: Page) {
 
 export const notesHeard = (page: Page) => page.evaluate(() => (window as unknown as { heard: number }).heard);
 
+export const takeResults = (page: Page) => page.getByRole('dialog', { name: 'Take results' });
+
+export const momentsOf = (page: Page, hands: string[] = ['L', 'R']) =>
+  page.evaluate((hands) => {
+    const { score } = (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState();
+    const notes = score.notes.filter((n) => hands.includes(n.hand));
+    const beats = [...new Set(notes.map((n) => n.startBeat))].sort((a, b) => a - b);
+    return beats.map((beat) => notes.filter((n) => n.startBeat === beat).map((n) => n.midi));
+  }, hands);
+
 export async function playMoments(page: Page, moments: number[][], holdMs = 0) {
   for (const midis of moments) {
     await page.evaluate(
