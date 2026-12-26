@@ -82,12 +82,12 @@ function playedMoments(notes: readonly ScoreNote[], results: readonly NoteResult
         const result = byId.get(note.id);
         return result ? [{ note, result }] : [];
       });
-      const hits = played.filter((p) => HIT_VERDICTS.has(p.result.verdict) && p.result.playedTime !== undefined);
+      const hits = played.filter((p) => HIT_VERDICTS.has(p.result.verdict) && p.result.playedTime !== undefined).sort((a, b) => a.result.playedTime! - b.result.playedTime!);
       return {
         index,
         hits,
         written: opts.secAt(m.startBeat),
-        time: Math.min(...hits.map((p) => p.result.playedTime!)),
+        time: hits[0]?.result.playedTime ?? Infinity,
         pass: hits[0]?.result.pass,
         good: Math.max(...m.notes.map((n) => opts.windows(n).good)),
         replayed: opts.mode === 'wait' && played.some((p) => p.result.hold === 'short'),
@@ -131,7 +131,7 @@ function followedWeights(moments: readonly Moment[], opts: FlowOptions): number[
     const centre = mean(near.map((m) => m.written));
     const spread = near.reduce((sum, m) => sum + (m.written - centre) ** 2, 0);
     const shares = near.map((m) => 1 / near.length + ((moment.written - centre) * (m.written - centre)) / spread);
-    if (shares.reduce((sum, share) => sum + Math.abs(share), 0) > MAX_FIT_GAIN) return [];
+    if (shares.reduce((sum, share) => sum + Math.abs(share), 0) > MAX_FIT_GAIN + 1e-6) return [];
     const due = near.reduce((sum, m, k) => sum + shares[k] * m.time, 0);
     return moment.hits.map(({ note, result }) => rhythmWeight(classifyOffset(result.playedTime! - due, opts.windows(note))));
   });

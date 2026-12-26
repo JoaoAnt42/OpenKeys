@@ -526,4 +526,51 @@ describe('take score', () => {
     expect(r?.score).toBeLessThan(100);
     expect(r?.hesitations).toBe(0);
   });
+
+  const goingBack = (keys: Key[], at: number, to: number) => [...keys.slice(0, at), ...shift(keys.slice(to), () => keys[at].on - keys[to].on + 0.3)];
+
+  it('keeps a missed chord note, and a wrong key that was fixed, after going back in follow me', async () => {
+    const chords = piece(Array.from({ length: 8 }, (_, i): Written[] => [[i, 1, 60 + i], [i, 1, 72 + i]]).flat());
+    const chordKeys = exact(chords);
+    const halfChord = goingBack(chordKeys, 12, 4).filter((_, i) => i !== 11);
+    const ode = odeRH();
+    const odeKeys = exact(ode);
+    const withSlip = goingBack(odeKeys, 8, 4);
+    withSlip.splice(7, 0, press(odeKeys[7].midi + 1, odeKeys[7].on - 0.1));
+
+    const half = await take(chords, { mode: 'followme' }, halfChord);
+    const slip = await take(ode, { mode: 'followme' }, withSlip);
+
+    expect({ missed: half?.missedCount, practice: half?.practice }).toEqual({ missed: 1, practice: [] });
+    expect({ wrong: slip?.wrongCount, practice: slip?.practice }).toEqual({ wrong: 1, practice: [] });
+  });
+
+  it('judges every note of a finished follow me take, even when slips look like a restart', async () => {
+    const score = builtInScore(BUILT_IN_SONGS.find((s) => s.id === 'saints')!, 'easy');
+
+    const r = await take(score, { mode: 'followme' }, exact(score).filter((_, i) => ![24, 28, 29].includes(i)));
+
+    expect(r?.practice).toEqual([]);
+  });
+
+  it('does not invent a hesitation in looping wait when a wrong key splits a chord', async () => {
+    const score = piece(Array.from({ length: 8 }, (_, i): Written[] => [[i, 1, 60 + i], [i, 1, 72 + i]]).flat());
+    const second = shift(exact(score), () => 4);
+    second[9] = { ...second[9], on: second[9].on + 0.04 };
+
+    const r = await take(score, { mode: 'wait', loop: true }, [...exact(score), ...second, press(90, second[8].on + 0.02)], 8.5);
+
+    expect(r?.hesitations).toBe(0);
+  });
+
+  it('judges a rushed first note the same at every tempo', async () => {
+    const scores = [];
+    for (const bpm of [60, 73, 97, 120, 151]) {
+      const score = { ...quarters(), tempoMap: [{ beat: 0, bpm }] };
+      scores.push((await take(score, { mode: 'followme' }, shift(exact(score), (i) => (i ? 0.2 : 0))))?.parts.rhythm);
+    }
+
+    expect(new Set(scores).size).toBe(1);
+    expect(scores[0]).toBeLessThan(1);
+  });
 });

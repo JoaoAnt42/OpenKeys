@@ -14,7 +14,11 @@ interface Press {
   time: number;
   confidence: number;
   velocity?: number;
+  /** The furthest moment waited for when the key was pressed. */
+  due: number;
   judged: string[];
+  /** The wrong key that spoiled the notes it judged. */
+  spoiledBy: Press | null;
   wrong: boolean;
 }
 
@@ -49,11 +53,12 @@ export class FollowMeFollower implements Follower {
   private spb: number;
   private last: { beat: number; time: number } | null = null;
   private struck = new Map<number, number>();
-  private chordStart = 0;
+  private furthest = 0;
+  private chordOpener: Press | null = null;
   private recent: Press[] = [];
   private results = new Map<string, NoteResult>();
   private extras: ExtraNote[] = [];
-  private wrongForCurrent: number | null = null;
+  private wrongForCurrent: Press | null = null;
   done = false;
 
   constructor(notes: readonly ScoreNote[], private readonly opts: FollowMeOptions) {
@@ -68,7 +73,7 @@ export class FollowMeFollower implements Follower {
 
   onNote(e: NoteEvent): FollowerFeedback[] {
     if (e.kind !== 'noteOn' || this.done || e.confidence < this.opts.minConfidence) return [];
-    const press: Press = { midi: e.midi, time: e.time, confidence: e.confidence, velocity: e.velocity, judged: [], wrong: false };
+    const press: Press = { midi: e.midi, time: e.time, confidence: e.confidence, velocity: e.velocity, due: (this.furthest = Math.max(this.furthest, this.index)), judged: [], spoiledBy: null, wrong: false };
     this.recent.push(press);
     if (this.recent.length > RECENT_PRESSES) this.recent.shift();
     return this.strike(press);
@@ -81,12 +86,12 @@ export class FollowMeFollower implements Follower {
     if (!cur) return out;
 
     // Chord in progress timed out: close it (unstruck notes are missed).
-    if (this.struck.size && time - this.chordStart > this.opts.chordWindow * 2.5) out.push(...this.complete(press));
+    if (this.struck.size && time - this.chordOpener!.time > this.opts.chordWindow * 2.5) out.push(...this.complete(press));
 
     const c = this.moments[this.index];
     if (!c) return out;
     if (c.notes.some((n) => n.midi === midi) && !this.struck.has(midi)) {
-      if (!this.struck.size) this.chordStart = time;
+      if (!this.struck.size) this.chordOpener = press;
       this.struck.set(midi, time);
       const noteId = this.record(c, press);
       out.push({ type: 'pressed', noteId, midi, time, from: time });
@@ -105,7 +110,7 @@ export class FollowMeFollower implements Follower {
       }
     }
     // Wrong note.
-    if (this.wrongForCurrent === null) this.wrongForCurrent = midi;
+    this.wrongForCurrent ??= press;
     press.wrong = true;
     const near = c.notes.reduce((a, b) => (Math.abs(b.midi - midi) < Math.abs(a.midi - midi) ? b : a));
     out.push({ type: 'wrong', midi, nearNoteId: near.id, time, confidence });
@@ -114,10 +119,12 @@ export class FollowMeFollower implements Follower {
 
   private restart({ first, played }: Restart): FollowerFeedback[] {
     const all = played.flat();
+    const from = this.moments[first].notes[0].startBeat - 1e-4;
     const retractedWrongs = all.filter((p) => p.wrong).length;
     // The first presses of a restart were judged as mistakes further on, before it was recognised.
     for (const press of all) {
-      for (const id of press.judged) this.results.delete(id);
+      if (press.spoiledBy && !all.includes(press.spoiledBy)) continue;
+      for (const id of press.judged) if (this.results.get(id)!.startBeat >= from) this.results.delete(id);
       press.judged = [];
       press.wrong = false;
     }
@@ -131,7 +138,7 @@ export class FollowMeFollower implements Follower {
     });
     this.index = first + played.length - 1;
     const current = played.at(-1)!;
-    this.chordStart = current[0].time;
+    this.chordOpener = current[0];
     for (const press of current) this.struck.set(press.midi, press.time);
     const out: FollowerFeedback[] = [{ type: 'relocate', eventIndex: this.index, retractedWrongs }];
     if (this.moments[this.index].notes.every((n) => this.struck.has(n.midi))) out.push(...this.complete());
@@ -162,7 +169,8 @@ export class FollowMeFollower implements Follower {
       const w = windowsFor({ preset: this.opts.preset, tempoFactor: FOLLOW_ME_WINDOW_TEMPO, source: this.opts.source, grace: n.grace, arpeggiate: n.arpeggiate });
       verdict = classifyOffset(off, w);
     }
-    if (this.wrongForCurrent !== null) verdict = 'wrong';
+    if (this.wrongForCurrent) verdict = 'wrong';
+    press.spoiledBy = this.wrongForCurrent;
     this.results.set(n.id, {
       noteId: n.id,
       midi,
@@ -171,7 +179,7 @@ export class FollowMeFollower implements Follower {
       startBeat: n.startBeat,
       verdict,
       offsetMs,
-      playedMidi: this.wrongForCurrent ?? undefined,
+      playedMidi: this.wrongForCurrent?.midi,
       playedTime: time,
       velocity,
       confidence,
@@ -183,7 +191,7 @@ export class FollowMeFollower implements Follower {
     const ev = this.moments[this.index];
     const out: FollowerFeedback[] = [];
     if (!ev) return out;
-    if (missedBy) for (const n of this.miss(ev, missedBy)) out.push({ type: 'miss', noteId: n.id, midi: n.midi });
+    if (missedBy) for (const n of this.miss(ev, this.struck.size ? this.chordOpener! : missedBy)) out.push({ type: 'miss', noteId: n.id, midi: n.midi });
     if (this.struck.size) {
       const onset = Math.min(...this.struck.values());
       if (this.last && ev.startBeat > this.last.beat) {
@@ -217,12 +225,12 @@ export class FollowMeFollower implements Follower {
 
   private playedUpTo(k: number): Press[][] {
     const played: Press[][] = [];
-    const fits = (moment: ScoreEvent | undefined, press: Press) => !!moment?.notes.some((n) => n.midi === press.midi);
+    const fits = (m: number, press: Press) => press.due > m && !!this.moments[m]?.notes.some((n) => n.midi === press.midi);
     for (let i = this.recent.length - 1; i >= 0; i--) {
       const press = this.recent[i];
       const at = k - played.length + 1;
-      if (played.length && fits(this.moments[at], press) && !played[0].some((p) => p.midi === press.midi)) played[0].unshift(press);
-      else if (fits(this.moments[at - 1], press)) played.unshift([press]);
+      if (played.length && fits(at, press) && !played[0].some((p) => p.midi === press.midi)) played[0].unshift(press);
+      else if (fits(at - 1, press)) played.unshift([press]);
       else break;
     }
     return played;
