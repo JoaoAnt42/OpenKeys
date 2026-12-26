@@ -4,6 +4,7 @@ import { BUILT_IN_SONGS } from '../../src/core/content/songs';
 import { builtInScore, builtInVariants } from '../../src/core/progress/library';
 import { validateScore } from '../../src/core/score/validate';
 import { estimateDifficulty } from '../../src/core/score/difficulty';
+import { lastBar } from '../helpers';
 
 describe('bundled MusicXML full versions', () => {
   for (const song of BUILT_IN_SONGS.filter((s) => s.fullMusicXml)) {
@@ -22,8 +23,7 @@ describe('bundled MusicXML full versions', () => {
         expect(n.midi).toBeGreaterThanOrEqual(21);
         expect(n.midi).toBeLessThanOrEqual(108);
       }
-      const end = (h: string) => Math.max(...s.notes.filter((n) => n.hand === h).map((n) => n.startBeat + n.durationBeats));
-      expect(Math.abs(end('L') - end('R'))).toBeLessThan(0.01);
+      expect(lastBar(s, 'L')).toBe(lastBar(s, 'R'));
       const d = estimateDifficulty(s).level;
       expect(d).toBeGreaterThanOrEqual(1);
       expect(d).toBeLessThanOrEqual(10);
