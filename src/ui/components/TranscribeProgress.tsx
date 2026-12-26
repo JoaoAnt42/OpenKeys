@@ -1,7 +1,9 @@
 import { useApp } from '../store';
+import { useEscape } from '../hooks';
 
 export function TranscribeProgress() {
   const transcribing = useApp((s) => s.transcribing);
+  useEscape(!!transcribing, () => {});
   if (!transcribing) return null;
   const { name, progress, cancel } = transcribing;
   const title = progress === null ? 'Downloading the audio' : 'Working out the notes';

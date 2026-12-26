@@ -12,6 +12,7 @@ interface Props {
   onRetry: () => void;
   onPractise: (startMeasure: number, endMeasure: number, tempo: number) => void;
   onReplay?: () => void;
+  onChooseSong: () => void;
 }
 
 /** Bar accuracy as design-system feedback colours: green = solid, red = needs work, greys between. */
@@ -41,7 +42,7 @@ const PRACTICE_REASON: Record<PracticeReason, string> = {
   slow: 'slower than written',
 };
 
-export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPractise, onReplay }: Props) {
+export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPractise, onReplay, onChooseSong }: Props) {
   const measureNo = (i: number) => score.measures[i]?.number ?? i + 1;
   const counts = new Map<string, number>();
   for (const r of result.notes) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
@@ -153,6 +154,9 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
             Replay my take
           </button>
         )}
+        <button className="btn" onClick={onChooseSong}>
+          Choose another song
+        </button>
         <button className="btn close" onClick={onClose}>
           Close
         </button>

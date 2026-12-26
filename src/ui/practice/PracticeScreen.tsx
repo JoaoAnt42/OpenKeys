@@ -552,6 +552,7 @@ function Practice({ score }: { score: Score }) {
             micMode={micMode}
             onClose={() => setResult(null)}
             onRetry={() => start()}
+            onChooseSong={() => go('library')}
             onReplay={practice.lastTakePlayed.length ? () => setReplay(true) : undefined}
             onPractise={(a, b, t) => {
               setLoopRange(a, b);

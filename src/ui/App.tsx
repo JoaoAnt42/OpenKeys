@@ -3,6 +3,7 @@ import { useApp, type Screen } from './store';
 import { runtime } from './runtime';
 import { registerPwa } from './pwa';
 import { keepScreenOn } from './wakeLock';
+import { followHistory } from './backNavigation';
 import { PHONE_LANDSCAPE, PHONE_PORTRAIT, useDismiss, useEscape, useMedia } from './hooks';
 import { Sidebar } from './sidebar/Sidebar';
 import { FreePlay } from './screens/FreePlay';
@@ -71,6 +72,7 @@ export function App() {
   }, [theme]);
 
   useEffect(keepScreenOn, []);
+  useEffect(followHistory, []);
 
   // Global virtual-input keyboard handling.
   useEffect(() => {
@@ -204,7 +206,14 @@ export function App() {
 
   return (
     <div className={`app${phone ? '' : ' sided'}${screen === 'practice' ? ' practicing' : ''}${immersive ? ' immersive' : ''}${immersive && navOpen ? ' nav-open' : ''}`}>
-      <a className="skip-link" href="#main">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+      >
         Skip to content
       </a>
       {phone ? (

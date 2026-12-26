@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { canRetry, createGame, isFinished, nextPlayer, ranking, retryTurn, type Game } from '../../core/versus';
 import type { PracticeMode } from '../../core/types';
 import { Icon } from '../components/Icon';
+import { useEscape } from '../hooks';
 import { pct } from './ResultsPanel';
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function VersusDialog({ game, ...props }: Props) {
+  useEscape(true, () => {});
   return (
     <div className="modal-back" role="dialog" aria-modal="true" aria-label="Versus">
       <div className="modal" style={{ maxWidth: 520 }}>

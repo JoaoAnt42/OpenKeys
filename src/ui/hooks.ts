@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { Emitter } from '../core/emitter';
 import { useApp } from './store';
 
 export const PHONE_PORTRAIT = '(max-width: 599px)';
@@ -7,8 +8,16 @@ export const DOCKED_SIDEBAR = '(min-width: 1024px)';
 
 const layers: { current: () => void }[] = [];
 
-function closeTopLayer(e: KeyboardEvent) {
-  if (e.key === 'Escape') layers[layers.length - 1]?.current();
+export const layersChanged = new Emitter<void>();
+
+export const hasLayer = (): boolean => layers.length > 0;
+
+export function closeTopLayer(): void {
+  layers[layers.length - 1]?.current();
+}
+
+function closeOnEscape(e: KeyboardEvent) {
+  if (e.key === 'Escape') closeTopLayer();
 }
 
 /** Escape closes `close` only while it is the layer opened last. */
@@ -17,11 +26,13 @@ export function useEscape(open: boolean, close: () => void) {
   closeRef.current = close;
   useEffect(() => {
     if (!open) return;
-    if (!layers.length) window.addEventListener('keydown', closeTopLayer);
+    if (!layers.length) window.addEventListener('keydown', closeOnEscape);
     layers.push(closeRef);
+    layersChanged.emit();
     return () => {
       layers.splice(layers.indexOf(closeRef), 1);
-      if (!layers.length) window.removeEventListener('keydown', closeTopLayer);
+      if (!layers.length) window.removeEventListener('keydown', closeOnEscape);
+      layersChanged.emit();
     };
   }, [open]);
 }

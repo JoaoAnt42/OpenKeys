@@ -1,10 +1,12 @@
 import { SoundCheck } from './SoundCheck';
+import { useEscape } from '../hooks';
 
 /**
  * The sound check on its own: offered for a new microphone, when the room got noisier or when many
  * notes were unclear.
  */
 export function QuickCheck({ onClose }: { onClose: () => void }) {
+  useEscape(true, () => {});
   return (
     <div className="modal-back" role="dialog" aria-modal="true" aria-label="Sound check">
       <div className="modal">
