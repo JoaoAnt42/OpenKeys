@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+(async () => {
+  const { appendFileSync, copyFileSync, writeFileSync } = await import('node:fs');
+  const { dirname, join } = await import('node:path');
+
+  const args = process.argv.slice(2);
+  const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+  const id = /[\w-]{11}$/.exec(args.at(-1) ?? '')?.[0];
+  const out = (option('-o') ?? 'audio.%(ext)s').replace('%(ext)s', 'wav');
+  const record = (entry) => {
+    if (process.env.FAKE_YT_DLP_LOG) appendFileSync(process.env.FAKE_YT_DLP_LOG, `${JSON.stringify({ pid: process.pid, ...entry })}\n`);
+  };
+  record({ args, out });
+
+  const fail = (message) => {
+    process.stderr.write(`${message}\n`);
+    process.exitCode = 1;
+  };
+  if (id === 'gone0000001') {
+    return fail(
+      `WARNING: [youtube] ${id}: Retrying\nERROR: [youtube] ${id}: An earlier problem\nERROR: [youtube] ${id}: This video is unavailable`,
+    );
+  }
+  if (id === 'signIn00001') {
+    return fail(
+      `ERROR: [youtube] ${id}: Sign in to confirm your age. This video may be inappropriate for some users. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for how to manually pass cookies`,
+    );
+  }
+
+  const video = { title: 'Nocturne Op. 9 No. 2 (Frédéric Chopin) – ノクターン', duration: 900, is_live: false };
+  const videos = {
+    success0001: video,
+    tooLong0001: { ...video, duration: 901 },
+    liveNow0001: { title: video.title, is_live: true },
+    nullLength1: { ...video, duration: null },
+    noLength001: { title: video.title, is_live: false },
+    notJson0001: video,
+    textLength1: { ...video, duration: '3:20' },
+    noTitle0001: { duration: 200, is_live: false },
+    numberTitle: { ...video, title: 1812 },
+    noAudio0001: video,
+    emptyAudio1: video,
+    slow0000001: video,
+  };
+  const info = videos[id];
+  if (!info) return fail(`fake yt-dlp: no behaviour for ${args.at(-1)}`);
+
+  if (option('--print')?.startsWith('pre_process:')) {
+    process.stdout.write(id === 'notJson0001' ? '<html>Service unavailable</html>\n' : `${JSON.stringify(info)}\n`);
+    if (!args.includes('--no-simulate')) return;
+  }
+
+  const skipped = (option('--match-filters') ?? '')
+    .split('&')
+    .map((term) => term.trim())
+    .some((term) => {
+      if (term === '!is_live') return info.is_live === true;
+      const limit = /^duration\s*<=(\?)?\s*(\d+)$/.exec(term);
+      if (!limit) return false;
+      return info.duration == null ? !limit[1] : Number(info.duration) > Number(limit[2]);
+    });
+  if (skipped || id === 'noAudio0001') return;
+
+  if (id === 'slow0000001') {
+    writeFileSync(`${out}.part`, 'partial audio');
+    record({ wrote: `${out}.part` });
+    setTimeout(() => process.exit(1), 30_000);
+    return;
+  }
+  if (id === 'emptyAudio1') writeFileSync(out, '');
+  else copyFileSync(join(dirname(process.argv[1]), '..', 'notes.wav'), out);
+  record({ wrote: out });
+})();
