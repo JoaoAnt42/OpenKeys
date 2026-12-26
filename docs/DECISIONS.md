@@ -168,8 +168,9 @@ frustrating feedback**. This file records those choices and why.
     thin line shows how far along the piece is, and the count-in is shown as well as clicked.
 41. **Phones show the octaves in use.** When the keyboard range would make white keys narrower than 22 px, the
     practice view shows whole octaves around the piece (or the practised hand if the piece is too wide).
-42. **Library difficulty is a range**, from the easiest arrangement to the hardest, and sorting uses the easiest:
-    a song is as approachable as its simplest version.
+42. **The library shows one version of each song**, with one difficulty: the full two-hand one, or the easy two-hand
+    one when a song has no full version. It's one choice less before playing. Course lessons keep their simpler
+    versions, and progress on those stays saved.
 43. **Versus is turns over Wait and Play along, not another mode.** Players share one piano and play the whole
     piece in order with the settings chosen beforehand, which stay locked until the ranking is closed. A turn
     saves no progress and the game lives only on the practice screen.
@@ -177,10 +178,9 @@ frustrating feedback**. This file records those choices and why.
     added many notes nobody played and froze the page for seconds after the progress reached 100 %. Overtones and
     notes still ringing are cleaned up. The tempo map follows the player beat by beat, because one steady tempo
     loses the beat on a real take. The learner sets the beats per bar (4 by default): a wrong guess is easy to miss.
-45. **Imported pieces get up to five levels, computed from the one saved piece.** Each level keeps its own progress
-    under its own id, and the level equal to the import keeps the import's id, so earlier progress stays with it.
-    The melody is the top line, and hands that never sound together count as one. A level equal to the one below
-    isn't offered.
+45. **Imported pieces are played as imported.** The five computed levels are gone, so there's one choice less before
+    playing. Lessons already cover simpler versions. Progress saved on an old level stays saved, and a review on one
+    opens the whole piece.
 46. **A YouTube link works only on your own computer.** A web page can't read the audio behind a link, so the
     `npm run dev` server runs `yt-dlp` and hands the audio to the same import as a file. Downloading is against
     YouTube's terms, so the public build has none of it: the page code loads only in dev, and a test checks that no

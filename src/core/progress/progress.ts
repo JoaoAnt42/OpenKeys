@@ -1,26 +1,19 @@
 import type { Score } from '../types';
 import type { TakeResult } from '../judge/types';
 import { getDb, type MeasureStatRecord, type ReviewRecord, type SessionRecord } from './db';
-import { importedRow, loadScore } from './library';
 import { DAY_MS, SM2_INITIAL, localDateKey, qualityFromAccuracy, sm2 } from './sm2';
 
 /** EMA weight of the newest take in per-measure mastery. */
 const MASTERY_ALPHA = 0.35;
 export const LESSON_PASS_SCORE = 80;
 
-async function titleWithLevel(score: Score): Promise<string> {
-  const level = score.level ?? (await loadScore(score.id).catch(() => null))?.level;
-  return level ? `${score.title} (Level ${level})` : score.title;
-}
-
 /** Saves a finished take: session log, practice time, per-measure mastery, review items, lesson. */
 export async function recordTake(score: Score, take: TakeResult, opts: { lessonId?: string | null } = {}): Promise<void> {
   const db = getDb();
   const now = Date.now();
-  const scoreTitle = await titleWithLevel(score);
   const session: SessionRecord = {
     scoreId: score.id,
-    scoreTitle,
+    scoreTitle: score.title,
     startedAt: take.startedAt || now,
     durationSec: take.durationSec,
     mode: take.mode,
@@ -57,7 +50,7 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
         const rec: ReviewRecord = {
           id,
           scoreId: score.id,
-          scoreTitle,
+          scoreTitle: score.title,
           startMeasure: t.startMeasure,
           endMeasure: t.endMeasure,
           tempoFactor: t.suggestedTempo,
@@ -69,8 +62,7 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
       }
     }
     if (opts.lessonId) await saveLesson(opts.lessonId, take, now);
-    const stored = await importedRow(score.id);
-    if (stored) await db.scores.update(stored.id, { lastPlayedAt: now });
+    await db.scores.update(score.id, { lastPlayedAt: now });
   });
   await kvLastPiece(score.id);
 }

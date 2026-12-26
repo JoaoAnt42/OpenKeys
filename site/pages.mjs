@@ -27,7 +27,7 @@ const OPENKEYS_COLUMN = {
   mic: 'Yes, with a setup wizard for your room',
   midi: 'Yes, in Chrome, Edge and Firefox (Safari: microphone only)',
   files: 'Yes: MusicXML, MIDI and ABC',
-  library: '24 built-in public-domain pieces in graded versions, plus anything you import',
+  library: '24 built-in public-domain pieces, plus anything you import',
   instruments: 'Piano and keyboard',
   source: 'Open source, MIT licence',
   privacy: 'Audio and progress stay on your device',
@@ -71,7 +71,7 @@ export const PAGES = [
         h2: 'How it works',
         html: `<div class="tiles">
 <div class="tile"><h3>1. Choose how you play</h3><p>Microphone, MIDI keyboard or computer keys. The setup wizard checks room noise, timing and tuning.</p></div>
-<div class="tile"><h3>2. Pick a lesson or a piece</h3><p>Start the 7-lesson course, or open Ode to Joy, Für Elise, Minuet in G and more in graded versions.</p></div>
+<div class="tile"><h3>2. Pick a lesson or a piece</h3><p>Start the 7-lesson course, or open Ode to Joy, Für Elise, Minuet in G and more.</p></div>
 <div class="tile"><h3>3. Play and get feedback</h3><p>OpenKeys plays the piece first, then follows you, marks each note and shows exactly what to practise next.</p></div>
 </div>`,
       },
@@ -89,7 +89,7 @@ export const PAGES = [
     ],
     faq: [
       ['Can I learn piano with an app alone?', 'An app can teach you to read music, find notes, keep time and practise efficiently, and it is a good start. A teacher is still the best way to fix posture and technique, so OpenKeys works well between lessons too.'],
-      ['Which songs are included?', 'Twinkle Twinkle, Ode to Joy, Für Elise, Gymnopédie No. 1, Bach\'s Prelude in C, Minuet in G, Canon in D, Greensleeves, Amazing Grace and more, each in easy and fuller versions. You can import any MusicXML, MIDI or ABC file.'],
+      ['Which songs are included?', 'Twinkle Twinkle, Ode to Joy, Für Elise, Gymnopédie No. 1, Bach\'s Prelude in C, Minuet in G, Canon in D, Greensleeves, Amazing Grace and more. You can import any MusicXML, MIDI or ABC file.'],
       ...SHARED_FAQ,
     ],
   },

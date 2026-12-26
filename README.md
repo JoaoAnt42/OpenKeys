@@ -22,8 +22,8 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
   *Loop drill* (tempo rises 5 % after each clean pass). Hands separately or together; the app can play the other hand.
 - **Versus**: people take turns on the same piece in *Wait* or *Play along*, then the app ranks them by their notes
   score. Nothing is saved.
-- **Difficulty levels**: imported pieces get up to five, from a 5-key melody to the piece as written, each with its
-  own progress.
+- **One version of each song**: the library gives each one a single difficulty from 1 to 10. Built-in songs open with
+  both hands, imported pieces open as you imported them, and course lessons use simpler versions.
 - **Feedback**: notes coloured in place on the sheet music (with ✓ ← → ✕ ○ ? shapes, never colour alone), red
   "ghost" noteheads showing what you actually played, a falling-notes view, results with a score from 0 to 100, a bar-by-bar
   heatmap, your **top trouble spots** with a one-click "Practise this" loop, and pattern-level coaching such as
@@ -44,8 +44,8 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
   [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) installed. It isn't in the public build, because downloading is
   against YouTube's terms. Songs stay on your device.
 - **24 built-in pieces** (public-domain compositions, mostly arranged by the project): Ode to Joy, Für Elise
-  and Gymnopédie No. 1 (each the opening, plus the complete piece with fingering), Bach's Prelude in C, Minuet in
-  G, Canon in D, Greensleeves and more, each in graded versions.
+  and Gymnopédie No. 1 (both complete, with fingering), Bach's Prelude in C, Minuet in G, Canon in D, Greensleeves
+  and more.
 - **Free play** with a live piano roll; record a take and transcribe it, chords included, with Spotify's
   **Basic Pitch** running locally; save it as a score or download MIDI.
 

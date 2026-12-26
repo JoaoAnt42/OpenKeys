@@ -27,7 +27,6 @@ export interface NoteEvent {
 export type Dynamic = 'ppp' | 'pp' | 'p' | 'mp' | 'mf' | 'f' | 'ff' | 'fff';
 export type Hand = 'L' | 'R' | 'unknown';
 export type Finger = 1 | 2 | 3 | 4 | 5;
-export type Level = 1 | 2 | 3 | 4 | 5;
 
 export interface ScoreNote {
   id: string;
@@ -126,9 +125,6 @@ export interface Score {
   tags?: string[];
   /** Graded version label, e.g. "Right hand", "Easy", "Original". */
   variant?: string;
-  level?: Level;
-  /** Groups the graded versions of the same piece. */
-  pieceId?: string;
 }
 
 /** Notes sharing a startBeat and hand: a single note or a chord. */

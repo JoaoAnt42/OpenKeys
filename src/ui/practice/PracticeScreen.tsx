@@ -81,7 +81,7 @@ function Practice({ score }: { score: Score }) {
   const hasL = score.notes.some((n) => n.hand === 'L');
   const hasR = score.notes.some((n) => n.hand !== 'L');
   const [mode, setMode] = useState<PracticeMode>('wait');
-  const [hands, setHands] = useState<HandSelection>(hasL && hasR ? 'R' : hasL ? 'L' : 'R');
+  const [hands, setHands] = useState<HandSelection>(hasL && hasR ? 'both' : hasL ? 'L' : 'R');
   const [tempo, setTempo] = useState(1);
   const [range, setRange] = useState<{ startMeasure: number; endMeasure: number } | null>(null);
   const [loopOn, setLoopOn] = useState(false);
