@@ -497,10 +497,35 @@ h3 {
 .sidebar-scroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
   margin: 0 calc(-1 * var(--space-sm));
   padding: 0 var(--space-sm) var(--space-sm);
+}
+
+.sidebar-scroll > * {
+  flex-shrink: 0;
+}
+
+.sidebar-scroll > .sidebar-pieces {
+  flex: 1;
+  min-height: 0;
+  margin: 0 calc(-1 * var(--space-sm));
+  padding: 0 var(--space-sm);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Too low to pin the screens and still show some pieces. */
+@media (max-height: 640px), (max-height: 860px) and (pointer: coarse) {
+  .sidebar-scroll {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .sidebar-scroll > .sidebar-pieces {
+    flex: none;
+    overflow: visible;
+  }
 }
 
 .sidebar-scroll button,
@@ -545,8 +570,11 @@ h3 {
 
 .sidebar-group + .sidebar-group,
 .sidebar-screens {
-  margin-top: var(--space-sm);
   border-top: 1px solid var(--border-hairline-soft);
+}
+
+.sidebar-group + .sidebar-group {
+  margin-top: var(--space-sm);
 }
 
 .sidebar-screens {

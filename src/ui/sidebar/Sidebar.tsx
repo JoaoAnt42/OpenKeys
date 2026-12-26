@@ -98,21 +98,23 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
             <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search pieces" aria-label="Search pieces" />
           </div>
           <div className="sidebar-scroll">
-            <nav aria-label="Pieces">
-              {groups.map((g) => (
-                <div className="sidebar-group" role="group" aria-label={g.label} key={g.key}>
-                  <div className="sidebar-heading" aria-hidden="true">
-                    {g.label}
+            <div className="sidebar-pieces">
+              <nav aria-label="Pieces">
+                {groups.map((g) => (
+                  <div className="sidebar-group" role="group" aria-label={g.label} key={g.key}>
+                    <div className="sidebar-heading" aria-hidden="true">
+                      {g.label}
+                    </div>
+                    {g.list.map((p) => (
+                      <button key={p.id} title={p.title} aria-current={isOpenPiece(p) ? 'true' : undefined} onClick={() => void openById(p.openId)}>
+                        <span>{p.title}</span>
+                      </button>
+                    ))}
                   </div>
-                  {g.list.map((p) => (
-                    <button key={p.id} title={p.title} aria-current={isOpenPiece(p) ? 'true' : undefined} onClick={() => void openById(p.openId)}>
-                      <span>{p.title}</span>
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </nav>
-            {!groups.length && <p className="sidebar-none">Nothing matches. Try clearing the search.</p>}
+                ))}
+              </nav>
+              {!groups.length && <p className="sidebar-none">Nothing matches. Try clearing the search.</p>}
+            </div>
             <nav className="sidebar-screens" aria-label="Main">
               {children}
             </nav>
