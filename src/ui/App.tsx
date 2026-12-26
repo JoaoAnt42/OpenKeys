@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp, type Screen } from './store';
 import { runtime } from './runtime';
 import { registerPwa } from './pwa';
+import { keepScreenOn } from './wakeLock';
 import { FreePlay } from './screens/FreePlay';
 import { Toasts } from './components/Toasts';
 import { ImportSummary } from './components/ImportSummary';
@@ -58,6 +59,8 @@ export function App() {
     if (theme === 'system') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(keepScreenOn, []);
 
   // Global virtual-input keyboard handling.
   useEffect(() => {
