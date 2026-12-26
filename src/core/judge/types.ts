@@ -59,6 +59,7 @@ export interface TakeResult {
   timing: number;
   /** 0-1 or null if the piece has no dynamics. */
   dynamics: number | null;
+  /** 0-1: share of judged long notes held well, or null if none was judged. */
   hold: number | null;
   stars: 0 | 1 | 2 | 3;
   /** measure index -> 0-1 accuracy (only measures with judged notes). */

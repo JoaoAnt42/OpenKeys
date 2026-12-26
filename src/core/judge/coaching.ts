@@ -142,7 +142,7 @@ export function coach(
   }
 
   // 7. Released early.
-  const early = results.filter((r) => r.releasedEarly);
+  const early = results.filter((r) => r.hold === 'short');
   if (early.length >= 2) {
     const ms = early.map((r) => r.measure).sort((a, b) => a - b);
     tips.push({ weight: 3, text: `Hold the long notes for their full value (${bars(score, ms[0], ms[ms.length - 1])}).` });

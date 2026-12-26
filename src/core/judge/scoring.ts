@@ -64,6 +64,8 @@ export function summarizeTake(score: Score, results: NoteResult[], extras: Extra
   }
   for (const [m, v] of perMeasure) measureAccuracy.set(m, v.total ? v.hit / v.total : 1);
 
+  const held = results.filter((r) => r.hold);
+
   const troubleSpots = findTroubleSpots(score, results, extras, perMeasure, meta);
   const coaching = coach(score, results, { timingJudged: meta.timingJudged, dynamics: dynReport });
 
@@ -91,7 +93,7 @@ export function summarizeTake(score: Score, results: NoteResult[], extras: Extra
     accuracy,
     timing: timing ?? 1,
     dynamics: dynamicsScore,
-    hold: null,
+    hold: held.length ? held.filter((r) => r.hold === 'ok').length / held.length : null,
     stars: starsFor(accuracy, meta.timingJudged ? timing : null),
     measureAccuracy,
     troubleSpots,
