@@ -37,11 +37,11 @@ describe('hold figure in the take result', () => {
     expect(take(MIXED.map((h) => h && (h === 'short' ? 'long' : h))).coaching.join(' ')).not.toContain('Hold the long notes');
   });
 
-  it('leaves stars, accuracy and timing alone', () => {
+  it('leaves accuracy and timing alone', () => {
     const verdicts: TimingVerdict[] = ['late', 'good', 'wrong'];
     const good = take(MIXED.map((h) => h && 'ok'), verdicts);
     const bad = take(MIXED.map((h, i) => h && (i % 2 ? 'long' : 'short')), verdicts);
     expect([good.hold, bad.hold]).toEqual([1, 0]);
-    expect({ stars: bad.stars, accuracy: bad.accuracy, timing: bad.timing }).toEqual({ stars: good.stars, accuracy: good.accuracy, timing: good.timing });
+    expect({ accuracy: bad.accuracy, timing: bad.timing }).toEqual({ accuracy: good.accuracy, timing: good.timing });
   });
 });

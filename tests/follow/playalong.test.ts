@@ -44,7 +44,7 @@ describe('play-along follower', () => {
     const { take } = run(score, perform(score.notes, timeAt));
     expect(take.accuracy).toBe(1);
     expect(take.notes.every((r) => r.verdict === 'perfect')).toBe(true);
-    expect(take.stars).toBe(3);
+    expect(take.score).toBe(100);
     expect(take.troubleSpots).toHaveLength(0);
   });
 

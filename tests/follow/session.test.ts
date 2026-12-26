@@ -83,7 +83,7 @@ describe('PracticeSession', () => {
     });
     expect(result).not.toBeNull();
     expect(result!.accuracy).toBe(1);
-    expect(result!.stars).toBe(3);
+    expect(result!.score).toBe(100);
     expect(h.s.state).toBe('finished');
   });
 
