@@ -50,7 +50,7 @@ describe.runIf(FULL)('accuracy report', () => {
     const tm = new TempoMap(ode.tempoMap);
     const f = new PlayAlongFollower(ode.notes, {
       preset: 'standard', tempoFactor: 1, source: 'midi', timeAt: (b) => 1 + tm.beatToSec(b), beatAt: (t) => tm.secToBeat(t - 1),
-      secPerBeat: (b) => tm.secPerBeatAt(b), confidenceThreshold: 0, judgeRelease: true, measures: ode.measures,
+      secPerBeat: (b) => tm.secPerBeatAt(b), confidenceThreshold: 0, measures: ode.measures,
     });
     for (const n of ode.notes) f.onNote({ kind: 'noteOn', midi: n.midi, time: 1 + tm.beatToSec(n.startBeat), velocity: 0.6, confidence: 1, source: 'midi' });
     const midiRes = f.finish(1e9).results;
