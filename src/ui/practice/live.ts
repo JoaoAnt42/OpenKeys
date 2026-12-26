@@ -1,4 +1,4 @@
-import type { TimingVerdict } from '../../core/judge/types';
+import type { HoldFault, TimingVerdict } from '../../core/judge/types';
 import { OK } from '../design/palette';
 import type { IconName } from '../components/Icon';
 
@@ -18,6 +18,8 @@ class PracticeLive {
   secPerBeat = 0.5;
   marks = new Map<string, TimingVerdict>();
   wrongs: WrongMark[] = [];
+  holds = new Map<string, HoldFault>();
+  overheld = new Map<number, string>();
   /** Brief hit-line flashes: midi -> {kind, until (performance.now ms)} */
   flashes = new Map<number, { kind: 'hit' | 'wrong' | 'missed'; until: number }>();
   loop: { startBeat: number; endBeat: number } | null = null;
@@ -42,6 +44,11 @@ class PracticeLive {
     this.changed();
   }
 
+  hold(noteId: string, verdict: HoldFault) {
+    this.holds.set(noteId, verdict);
+    this.changed();
+  }
+
   addWrong(w: WrongMark) {
     this.wrongs.push(w);
     if (this.wrongs.length > 200) this.wrongs.shift();
@@ -52,9 +59,15 @@ class PracticeLive {
     this.flashes.set(midi, { kind, until: performance.now() + ms });
   }
 
-  reset() {
+  clearMarks() {
     this.marks.clear();
     this.wrongs = [];
+    this.holds.clear();
+  }
+
+  reset() {
+    this.clearMarks();
+    this.overheld.clear();
     this.flashes.clear();
     this.changed();
   }
@@ -73,6 +86,8 @@ export const VERDICT_STYLE: Record<TimingVerdict, { color: string; icon: IconNam
   extra: { color: 'var(--bad)', icon: 'plus', label: 'Extra' },
   uncertain: { color: 'var(--unsure)', icon: 'minus', label: 'Unsure' },
 };
+
+export const HOLD_WORD = { short: 'Short', long: 'Long' } as const;
 
 /** Concrete colours for canvas/SVG drawing (CSS variables don't work inside OSMD's SVG fills). */
 export function verdictHex(v: TimingVerdict, dark: boolean): string {

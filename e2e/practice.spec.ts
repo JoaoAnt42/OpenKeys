@@ -15,7 +15,7 @@ test('wait mode: right notes advance, a wrong note is graded and coached', async
       await expect(page.locator('.feedback-line')).toContainText('try F4');
     }
     await page.keyboard.down(k);
-    await page.waitForTimeout(40);
+    await page.waitForTimeout(620);
     await page.keyboard.up(k);
     await page.waitForTimeout(40);
   }

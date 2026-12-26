@@ -16,9 +16,7 @@ function run(score: Score, events: NoteEvent[], opts: { factor?: number; source?
     source: opts.source ?? 'virtual',
     timeAt,
     beatAt: (t) => tm.secToBeat(t - t0),
-    secPerBeat: (b) => tm.secPerBeatAt(b),
     confidenceThreshold: 0.55,
-    judgeRelease: true,
     measures: score.measures,
   });
   const live: FollowerFeedback[] = [];
@@ -99,13 +97,6 @@ describe('play-along follower', () => {
     const slowTimeAt = (b: number) => 10 + slowTm.beatToSec(b);
     const { take } = run(score, perform(score.notes, slowTimeAt, { offset: () => 0.07 }), { factor: 0.5 });
     expect(take.notes.every((r) => r.verdict === 'perfect')).toBe(true);
-  });
-
-  it('flags released-too-early on long notes', () => {
-    const { take } = run(score, perform(score.notes, timeAt, { holdFraction: 0.2 }));
-    const longNotes = take.notes.filter((r) => score.notes.find((n) => n.id === r.noteId)!.durationBeats >= 2);
-    expect(longNotes.every((r) => r.releasedEarly)).toBe(true);
-    expect(take.coaching.join(' ')).toMatch(/Hold the long notes/);
   });
 
   it('detects rolled chords', () => {

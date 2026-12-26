@@ -5,6 +5,9 @@ export type TimingVerdict = 'perfect' | 'good' | 'ok' | 'early' | 'late' | 'wron
 
 export type DynamicsVerdict = 'ok' | 'tooLoud' | 'tooSoft';
 
+export type HoldFault = 'short' | 'long';
+export type HoldVerdict = 'ok' | HoldFault;
+
 export interface NoteResult {
   noteId: string;
   midi: number;
@@ -19,7 +22,7 @@ export interface NoteResult {
   playedTime?: number;
   expectedTime?: number;
   velocity?: number;
-  releasedEarly?: boolean;
+  hold?: HoldVerdict;
   dynamics?: DynamicsVerdict;
   /** 0-1, from the input source (mic may be < 1). */
   confidence: number;
@@ -56,6 +59,8 @@ export interface TakeResult {
   timing: number;
   /** 0-1 or null if the piece has no dynamics. */
   dynamics: number | null;
+  /** 0-1: share of judged long notes held well, or null if none was judged. */
+  hold: number | null;
   stars: 0 | 1 | 2 | 3;
   /** measure index -> 0-1 accuracy (only measures with judged notes). */
   measureAccuracy: Map<number, number>;

@@ -20,7 +20,7 @@ async function playPerfectly(page: Page, mode: 'wait' | 'playalong') {
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       } else await new Promise((r) => setTimeout(r, 30));
       ok.runtime.bus.push({ kind: 'noteOn', midi: n.midi, time: t, velocity: 0.6, confidence: 1, source: 'virtual' });
-      ok.runtime.bus.push({ kind: 'noteOff', midi: n.midi, time: t + 0.2, velocity: 0, confidence: 1, source: 'virtual' });
+      ok.runtime.bus.push({ kind: 'noteOff', midi: n.midi, time: t + (m === 'wait' ? 4 : 0.2), velocity: 0, confidence: 1, source: 'virtual' });
     }
   }, mode);
 }

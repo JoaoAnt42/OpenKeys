@@ -18,6 +18,7 @@ function take(over: Partial<TakeResult>): TakeResult {
     accuracy: 1,
     timing: 1,
     dynamics: null,
+    hold: null,
     stars: 3,
     measureAccuracy: new Map(),
     troubleSpots: [],
