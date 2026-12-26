@@ -16,7 +16,6 @@ function run(score: Score, events: NoteEvent[], opts: { factor?: number; source?
     source: opts.source ?? 'virtual',
     timeAt,
     beatAt: (t) => tm.secToBeat(t - t0),
-    secPerBeat: (b) => tm.secPerBeatAt(b),
     confidenceThreshold: 0.55,
     measures: score.measures,
   });

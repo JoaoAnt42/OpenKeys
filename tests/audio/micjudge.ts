@@ -55,7 +55,6 @@ export function judgeMicTake(score: Score, audio: Float32Array, performed: Perfo
     source: 'mic',
     timeAt,
     beatAt: (t) => tm.secToBeat(t - t0),
-    secPerBeat: (b) => tm.secPerBeatAt(b),
     confidenceThreshold: DEFAULT_DETECTOR_PARAMS.confidenceThreshold,
     measures: score.measures,
   });
