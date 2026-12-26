@@ -7,7 +7,11 @@ interface Entry {
   from: Screen | null;
 }
 
-let traversing = false;
+const ROOT: Entry = { screen: 'today', depth: 0, from: null };
+// Chrome keeps 50 entries and drops the oldest, which would put Today out of reach.
+const MAX_DEPTH = 40;
+
+let travellingTo: number | null = null;
 let here: Entry;
 
 function write(method: 'pushState' | 'replaceState', entry: Entry) {
@@ -16,12 +20,12 @@ function write(method: 'pushState' | 'replaceState', entry: Entry) {
 }
 
 function travel(delta: number) {
-  traversing = true;
+  travellingTo = here.depth + delta;
   history.go(delta);
 }
 
 function sync() {
-  if (traversing) return;
+  if (travellingTo !== null) return;
   const { screen } = useApp.getState();
   const { depth, from } = here;
   const guard = here.screen === 'today' && depth > 0;
@@ -31,15 +35,18 @@ function sync() {
     else if (!depth && hasLayer()) write('pushState', { screen, depth: 1, from: screen });
   } else if (screen === 'today') travel(-depth);
   else if (screen === from && screen !== 'practice') travel(-1);
-  else if (guard) write('replaceState', { screen, depth, from });
+  else if (guard || depth === MAX_DEPTH) write('replaceState', { screen, depth, from });
   else write('pushState', { screen, depth: depth + 1, from: here.screen });
 }
 
 function onPopState() {
   const left = here;
+  if (!history.state) write('replaceState', ROOT);
   here = history.state as Entry;
-  if (traversing) traversing = false;
-  else if (hasLayer()) {
+  const ours = here.depth === travellingTo;
+  travellingTo = null;
+  if (ours) return sync();
+  if (hasLayer()) {
     closeTopLayer();
     // Going forward, not pushing: Chrome skips entries added without a tap when Back is pressed.
     travel(left.depth - here.depth);
@@ -49,7 +56,7 @@ function onPopState() {
 
 /** Keeps browser history in step with the screen, so Back closes a layer or opens the screen before. */
 export function followHistory(): () => void {
-  if (!history.state) write('replaceState', { screen: 'today', depth: 0, from: null });
+  if (!history.state) write('replaceState', ROOT);
   here = history.state as Entry;
   window.addEventListener('popstate', onPopState);
   const offScreen = useApp.subscribe((s, prev) => s.screen !== prev.screen && sync());

@@ -9,7 +9,7 @@ import { DeviceStep } from './DeviceStep';
 import { SoundCheck } from './SoundCheck';
 import { Result } from './Result';
 import { Icon } from '../components/Icon';
-import { useEscape } from '../hooks';
+import { useBlockingLayer } from '../hooks';
 
 type StepId = 'device' | 'sound' | 'latency' | 'range' | 'dynamics' | 'done';
 
@@ -34,7 +34,7 @@ export function CalibrationWizard({ onClose, only }: { onClose: () => void; only
   const [idx, setIdx] = useState(only ? Math.max(0, steps.findIndex((s) => s.id === only)) : 0);
   const step = steps[idx] ?? steps[steps.length - 1];
   const next = () => (only ? onClose() : setIdx((i) => Math.min(steps.length - 1, i + 1)));
-  useEscape(true, () => {});
+  useBlockingLayer();
 
   return (
     <div className="modal-back" role="dialog" aria-modal="true" aria-label="Calibration">

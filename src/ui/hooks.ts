@@ -37,6 +37,11 @@ export function useEscape(open: boolean, close: () => void) {
   }, [open]);
 }
 
+/** Keeps Escape and Back from reaching what is under a dialog that only its own buttons close. */
+export function useBlockingLayer(open = true) {
+  useEscape(open, () => {});
+}
+
 export function useDismiss(ref: RefObject<Element | null>, open: boolean, close: (press?: PointerEvent) => void) {
   const closeRef = useRef(close);
   closeRef.current = close;

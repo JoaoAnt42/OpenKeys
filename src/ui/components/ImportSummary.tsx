@@ -11,7 +11,7 @@ import { useApp } from '../store';
 import { runtime } from '../runtime';
 import { practiceLive } from '../practice/live';
 import { Icon } from './Icon';
-import { useEscape } from '../hooks';
+import { useBlockingLayer } from '../hooks';
 
 /**
  * Shown after import (and from "Edit" in the library): title, length, tempo, key, hands, range
@@ -36,7 +36,7 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
   const singleStaff = initial.source === 'midi' || initial.source === 'abc' || score.notes.every((n) => n.hand !== 'L');
 
   const close = () => set({ pendingImport: null });
-  useEscape(true, () => {});
+  useBlockingLayer();
 
   const stopListening = () => {
     playback.current?.();
