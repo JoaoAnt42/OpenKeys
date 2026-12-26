@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { COURSE, lessonKey, type Lesson } from '../../core/learn/course';
-import { getDb } from '../../core/progress/db';
+import { getDb, type LessonRecord } from '../../core/progress/db';
 import { parseAbc } from '../../core/score/abc';
 import { hashId } from '../../core/score/ids';
 import { builtInScore } from '../../core/progress/library';
@@ -8,33 +8,42 @@ import { songById } from '../../core/content/songs';
 import { useApp } from '../store';
 import { openPractice } from '../learn/open';
 import { MiniKeyboard } from '../learn/MiniKeyboard';
-import { Icon, Stars } from '../components/Icon';
+import { Icon } from '../components/Icon';
 
-export async function lessonStars(): Promise<Map<string, number>> {
+export async function lessonRows(): Promise<Map<string, LessonRecord>> {
   const rows = await getDb().lessons.toArray();
-  return new Map(rows.map((r) => [r.lessonId, r.stars ?? 0]));
+  return new Map(rows.map((r) => [r.lessonId, r]));
 }
 
-/** Lesson complete = its piece at 2+ stars. Returns the index of the first lesson not complete. */
-export function nextLessonIndex(stars: Map<string, number>): number {
-  const i = COURSE.findIndex((l) => (stars.get(lessonKey(l.id, 'piece')) ?? 0) < 2);
+/** Rows saved before scores were done at 2 stars. */
+const lessonDone = (row?: LessonRecord) => !!row?.completedAt || (row?.stars ?? 0) >= 2;
+const exerciseTried = (row?: LessonRecord) => row?.score !== undefined || (row?.stars ?? 0) > 0;
+
+/** Returns the index of the first lesson whose piece is not done. */
+export function nextLessonIndex(rows: Map<string, LessonRecord>): number {
+  const i = COURSE.findIndex((l) => !lessonDone(rows.get(lessonKey(l.id, 'piece'))));
   return i < 0 ? COURSE.length - 1 : i;
 }
 
+function LessonScore({ row }: { row?: LessonRecord }) {
+  if (row?.score !== undefined) return <div className="small">{row.score} / 100</div>;
+  return lessonDone(row) ? <div className="small">Done</div> : null;
+}
+
 export function Course() {
-  const [stars, setStars] = useState<Map<string, number>>(new Map());
+  const [rows, setRows] = useState<Map<string, LessonRecord>>(new Map());
   const [open, setOpen] = useState<Lesson | null>(null);
-  useEffect(() => void lessonStars().then(setStars), [open]);
-  const next = nextLessonIndex(stars);
-  if (open) return <LessonView lesson={open} stars={stars} onBack={() => setOpen(null)} />;
+  useEffect(() => void lessonRows().then(setRows), [open]);
+  const next = nextLessonIndex(rows);
+  if (open) return <LessonView lesson={open} rows={rows} onBack={() => setOpen(null)} />;
   return (
     <div className="page">
       <h1>Course</h1>
-      <p className="muted">Seven short lessons from your first notes to complete pieces. A lesson is done when you earn 2 stars on its piece. Nothing is locked: skip ahead whenever you like.</p>
+      <p className="muted">Seven short lessons from your first notes to complete pieces. A lesson is done when you score 80 or more on its piece. Nothing is locked: skip ahead whenever you like.</p>
       <div className="lesson-map">
         {COURSE.map((l, i) => {
-          const s = stars.get(lessonKey(l.id, 'piece')) ?? 0;
-          const done = s >= 2;
+          const piece = rows.get(lessonKey(l.id, 'piece'));
+          const done = lessonDone(piece);
           return (
             <div key={l.id} className={`card lesson-node${done ? ' done' : ''}`} >
               <div className="num" aria-hidden="true">
@@ -46,7 +55,7 @@ export function Course() {
                   {l.title} {i === next && <span className="pill">Next</span>}
                 </h3>
                 <div className="muted small">{l.summary}</div>
-                <Stars earned={s} />
+                <LessonScore row={piece} />
               </div>
               <button className={`btn ${i === next ? 'primary' : ''}`} onClick={() => setOpen(l)}>
                 {done ? 'Review' : i === next ? 'Start' : 'Open'}
@@ -59,15 +68,15 @@ export function Course() {
   );
 }
 
-function LessonView({ lesson, stars, onBack }: { lesson: Lesson; stars: Map<string, number>; onBack: () => void }) {
+function LessonView({ lesson, rows, onBack }: { lesson: Lesson; rows: Map<string, LessonRecord>; onBack: () => void }) {
   const [card, setCard] = useState(0);
   const set = useApp((s) => s.set);
   const c = lesson.cards[card];
   const song = songById(lesson.piece.songId)!;
-  const st = (k: string) => stars.get(lessonKey(lesson.id, k)) ?? 0;
+  const row = (k: string) => rows.get(lessonKey(lesson.id, k));
   // One ink button at a time: read the cards, then the first exercise not done yet, then the piece.
   const reading = card < lesson.cards.length - 1;
-  const nextExercise = lesson.exercises.findIndex((ex) => st(ex.id) === 0);
+  const nextExercise = lesson.exercises.findIndex((ex) => !exerciseTried(row(ex.id)));
   const startExercise = (i: number) => {
     const ex = lesson.exercises[i];
     const score = { ...parseAbc(ex.abc, { id: hashId(ex.abc, `lesson-${ex.id}`) }), tags: ['lesson'] };
@@ -112,7 +121,7 @@ function LessonView({ lesson, stars, onBack }: { lesson: Lesson; stars: Map<stri
               <b>{ex.title}</b>
               <div className="muted small">{ex.hint}</div>
             </div>
-            <Stars earned={st(ex.id)} />
+            <LessonScore row={row(ex.id)} />
             <button className={`btn${!reading && i === nextExercise ? ' primary' : ''}`} onClick={() => startExercise(i)}>
               Practise
             </button>
@@ -123,9 +132,9 @@ function LessonView({ lesson, stars, onBack }: { lesson: Lesson; stars: Map<stri
       <div className="card row">
         <div className="grow">
           <b>{song.title}</b> <span className="muted">· {song.composer}</span>
-          <div className="muted small">{song.blurb} Earn 2 stars to complete the lesson.</div>
+          <div className="muted small">{song.blurb} Score 80 or more to complete the lesson.</div>
         </div>
-        <Stars earned={st('piece')} />
+        <LessonScore row={row('piece')} />
         <button className={`btn${!reading && nextExercise < 0 ? ' primary' : ''}`} onClick={() => openPractice(builtInScore(song, lesson.piece.variant), { mode: lesson.piece.mode, hands: lesson.piece.hands }, lessonKey(lesson.id, 'piece'))}>
           Play the piece
         </button>

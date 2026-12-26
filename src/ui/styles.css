@@ -1415,12 +1415,6 @@ input[type='range'],
   border-top: 1px solid var(--border-hairline);
 }
 
-.stars {
-  display: inline-flex;
-  gap: var(--space-xxs);
-  vertical-align: middle;
-}
-
 .heatmap {
   display: flex;
   flex-wrap: wrap;

@@ -80,14 +80,3 @@ export function Icon({ name, size = 20, strokeWidth = 2, style }: { name: IconNa
     />
   );
 }
-
-/** Earned-of-total stars, drawn as outline icons: earned in ink, the rest in stone. */
-export function Stars({ earned, total = 3, size = 18 }: { earned: number; total?: number; size?: number }) {
-  return (
-    <span className="stars" role="img" aria-label={`${earned} of ${total} stars`}>
-      {Array.from({ length: total }, (_, i) => (
-        <Icon key={i} name="star" size={size} style={{ color: i < earned ? 'var(--text-primary)' : 'var(--text-tertiary)' }} />
-      ))}
-    </span>
-  );
-}

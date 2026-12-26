@@ -48,11 +48,13 @@ frustrating feedback**. This file records those choices and why.
     otherwise it is *wrong* (recording the first wrong pitch, for coaching). Wrong notes never advance. A chord is
     complete when all notes were struck within the chord window (default 120 ms) **or are still held**, so
     beginners can find chord notes one at a time. A long note then also has to be held before the music moves
-    on (47), and replaying it improves neither its pitch result nor its hold.
+    on (47), and replaying it improves neither its pitch result nor its hold. Further wrong keys at the same moment
+    only lower the score (48), and a take with nothing but wrong keys scores 0.
 13. **Play-along judging is two-pass.** Live feedback uses greedy nearest-in-time matching; the final verdicts
     re-solve the whole take with a per-pitch dynamic-programming alignment (optimal, each expected note matched once),
     then pair leftovers as *wrong pitch* (nearest in time). Extra notes count half a note against accuracy, so a
     stray touch doesn't dominate the score. Each hold (47) is reported on the note its press ends up matched to.
+    A key both hands share at the same beat needs one press, as in Wait and Follow me.
 14. **Timing windows** (Relaxed/Standard/Strict as specified) widen in proportion at practice tempos below 100 %
     but never narrow above it; +20 ms in mic mode; extra tolerance for grace notes and arpeggiated chords. The
     match window is twice the OK window: inside it a right pitch is *early/late*, outside it *missed*.
@@ -61,10 +63,13 @@ frustrating feedback**. This file records those choices and why.
     written level relative to the piece's median, with the learner's spread rescaled to the written spread. A piece
     with a single marking throughout (e.g. only *mf*) isn't judged for dynamics, and neither is the computer
     keyboard (no touch sensitivity). Hairpins must actually rise or fall.
-17. **Stars**: 3 = notes ≥ 95 % and timing ≥ 75 %; 2 = notes ≥ 85 %; 1 = notes ≥ 60 %. A lesson is done at 2 stars.
+17. **A lesson is done at a score of 80** (48) on its whole piece, played to the end. Speed and mode don't matter
+    here. A done lesson stays done, and so do lessons finished with 2 or 3 stars, which the score replaced.
 18. **Follow-me** uses a small HMM-like search over score positions (stay / advance / skip 1–2 / jump back),
     checking a restart *first* (three matching notes in the last measures are stronger evidence than one skipped
     note) and judging timing against an exponentially smoothed local tempo with relaxed windows, so rubato is fine.
+    Going back to replay a phrase keeps the first try. For the score's rhythm, each note is instead timed against the
+    pace of the notes around it, so an exact ritardando isn't marked down (48).
 19. **Loop-drill tempo ramp**: start at 60 % (or lower if the target is lower), +5 % after a clean pass (≥ 95 %, no
     misses), −5 % after two failed passes, stop at the target. The pass is evaluated ~0.2 s before the wrap (the
     scheduler must know the next tempo ahead of time), so a note in the last 0.2 s of a pass can't change the ramp.
@@ -182,6 +187,14 @@ frustrating feedback**. This file records those choices and why.
     checked for how long it was held, within 25 % of that length plus the OK timing window, both ways. The sustain
     pedal counts as holding. Wait stays on the note until then, and the first try is what counts; Wait and Follow me
     have no fixed clock, so *too long* means still down after playing something written at or after the note's end.
-    Holds never change stars, since imported lengths are often imprecise. A note isn't *short* when the same hand
+    Holds can take off at most 5 % of the score (48), since imported lengths are often imprecise. A note isn't *short* when the same hand
     has to play out of reach before it ends, the microphone only reports an abrupt early release (never *long*),
     and rhythm drills aren't judged for holds.
+48. **One score from 0 to 100 for every take**, rounded down, so 100 means nothing was lost. It is the share of
+    notes reached times the share of right notes (extra and repeated wrong keys count half a note each), less at most
+    30 % for rhythm, 15 % for transitions, 10 % for dynamics and 5 % for holds. A weighted average was rejected: 10 %
+    right notes played in time would still get about 45. A part that can't be judged takes nothing off. Rhythm is full
+    inside the *good* window, dynamics from 90 % up. Transitions lose for hesitations, gaps clearly longer than written
+    at the take's pace, because pieces don't say where legato is meant. **The best score** of an arrangement only takes
+    the whole piece with every hand it has, played to the end at normal speed or faster, in Play along or Follow me.
+    Every other take is scored too and marked as practice with the reason. Takes saved before the score don't count.
