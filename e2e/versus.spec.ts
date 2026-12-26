@@ -7,7 +7,7 @@ const versus = (page: Page) => page.getByRole('dialog', { name: 'Versus' });
 const inVersus = (page: Page, name: string) => versus(page).getByRole('button', { name, exact: true });
 const takeResults = (page: Page) => page.getByRole('dialog', { name: 'Take results' });
 
-const openMary = (page: Page) => openSong(page, 'Mary Had a Little Lamb', 'Easy');
+const openMary = (page: Page) => openSong(page, 'builtin-mary-easy');
 
 async function leftHandNotes(page: Page) {
   const notes = await page.evaluate(() =>
@@ -155,7 +155,7 @@ test('versus: every turn covers the whole piece with the settings chosen before,
     await expect(control(page, 'Wait')).toHaveAttribute('aria-pressed', 'true');
     await expect(control(page, 'Left')).toHaveAttribute('aria-pressed', 'true');
     await expect(toolbar(page).locator('.tempo-value')).toHaveText('80%');
-    await expect(page.locator('.piece-name')).toContainText('Mary Had a Little Lamb · Easy');
+    await expect(page.locator('.piece-name')).toHaveText('Mary Had a Little Lamb');
     await expect(toolbar(page)).not.toContainText('Loop bars');
   };
 

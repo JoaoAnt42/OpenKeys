@@ -5,7 +5,7 @@ import { checkRange, octaveFold, transposeScore } from '../../core/score/validat
 import { assignHandsBySplit } from '../../core/score/hands';
 import { withBeatsPerBar } from '../../core/score/fromRecording';
 import { midiToName } from '../../core/music';
-import { loadScore, saveImportedScore } from '../../core/progress/library';
+import { saveImportedScore } from '../../core/progress/library';
 import { openPractice } from '../learn/open';
 import { useApp } from '../store';
 import { runtime } from '../runtime';
@@ -87,7 +87,7 @@ export function ImportSummary({ initial, existing = false }: { initial: Score; e
       await saveImportedScore(s);
       toast(`Saved “${s.title}” to your library.`, 'good');
       close();
-      if (open) openPractice((await loadScore(s.id).catch(() => null)) ?? s);
+      if (open) openPractice(s);
     } catch (e) {
       toast(`Could not save: ${(e as Error).message}`, 'bad');
     }

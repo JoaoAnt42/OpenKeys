@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SR, synthPiano } from '../tests/audio/synth';
+import type { Score } from '../src/core/types';
 import { writeWav } from '../tests/audio/wav';
 
 export type OK = {
@@ -15,6 +16,7 @@ export type OK = {
       set: (patch: object) => void;
       go: (screen: string) => void;
       toast: (text: string) => void;
+      lessonId: string | null;
       score: { tempoMap: { bpm: number }[]; notes: { midi: number; startBeat: number; hand: string }[] };
     };
   };
@@ -46,15 +48,47 @@ export async function openApp(page: Page) {
   await setSettings(page, { inputSource: 'virtual', countInBars: 0, metronome: false });
 }
 
-export async function openSong(page: Page, title: string, variant: string) {
-  await openApp(page);
-  await page.getByRole('button', { name: /Library/ }).first().click();
-  const card = page.locator('.card', { hasText: title });
-  await card.getByRole('button', { name: variant }).click();
+export const put = (page: Page, store: string, rows: object[]) =>
+  page.evaluate(
+    async ({ store, rows }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('openkeys');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const tx = db.transaction(store, 'readwrite');
+      for (const row of rows) tx.objectStore(store).put(row);
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    },
+    { store, rows },
+  );
+
+export async function openVersion(page: Page, scoreId: string) {
+  await put(page, 'kv', [{ key: 'lastPiece', value: scoreId }]);
+  await goTo(page, 'library');
+  await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
+  await goTo(page, 'today');
+  await page.getByRole('button', { name: 'Pick up where you left off' }).click();
   await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
 }
 
-export const openOdeRH = (page: Page) => openSong(page, 'Ode to Joy', 'Right hand');
+export async function openSong(page: Page, scoreId: string) {
+  await openApp(page);
+  await openVersion(page, scoreId);
+}
+
+export const openOdeRH = (page: Page) => openSong(page, 'builtin-ode-R');
+
+export const pieceName = (page: Page) => page.locator('.piece-name');
+
+export async function openedScore(page: Page) {
+  await expect(toolbar(page)).toBeVisible();
+  return page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().score as unknown as Score);
+}
 
 export const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Practice controls' });
 export const toolbarButton = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });

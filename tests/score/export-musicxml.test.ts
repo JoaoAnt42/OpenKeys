@@ -5,7 +5,6 @@ import { BUILT_IN_SONGS } from '../../src/core/content/songs';
 import { builtInScore } from '../../src/core/progress/library';
 import { exportMusicXml } from '../../src/core/score/export-musicxml';
 import { parseMusicXml } from '../../src/core/score/musicxml';
-import { deriveLevels } from '../../src/core/score/levels';
 import { piece, type Written } from '../synth';
 
 const round = (beats: number) => Math.round(beats * 1e4) / 1e4;
@@ -44,14 +43,14 @@ describe('sheet of a score with fast notes', () => {
     expect(written(parseMusicXml(exportMusicXml(score)))).toEqual(written(score));
   });
 
-  it('draws level 2 of Für Elise one note at a time', () => {
-    const song = builtInScore(BUILT_IN_SONGS.find((x) => x.id === 'furElise')!, 'full');
-    const two = deriveLevels(song).find((l) => l.level === 2)!;
-    expect(new Set(two.notes.map((n) => n.startBeat)).size).toBe(two.notes.length);
+  it('keeps every main note of Für Elise in its bar, after the pickup bar', () => {
+    const whole = builtInScore(BUILT_IN_SONGS.find((x) => x.id === 'furElise')!, 'full');
+    const song = { ...whole, notes: whole.notes.filter((n) => !n.grace), musicxml: undefined };
+    expect(song.measures[0].lengthBeats).toBeLessThan(song.measures[1].lengthBeats);
 
-    const sheet = parseMusicXml(exportMusicXml(two));
+    const sheet = parseMusicXml(exportMusicXml(song));
 
-    expect(inMeasures(sheet)).toEqual(inMeasures(two));
+    expect(inMeasures(sheet)).toEqual(inMeasures(song));
   });
 
   it('still snaps every other source to 16ths and triplet eighths', () => {

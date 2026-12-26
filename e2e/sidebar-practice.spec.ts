@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Page } from '@playwright/test';
-import { addMusic, goTo, listenForNotes, notesHeard, openApp, setSettings, sidebar, toolbar, toolbarButton as button, toolbarFaults, type OK } from './helpers';
+import { addMusic, goTo, listenForNotes, notesHeard, openApp, openSong, pieceName, setSettings, sidebar, toolbar, toolbarButton as button, toolbarFaults, type OK } from './helpers';
 
 const expect = baseExpect.configure({ timeout: 3000 });
 
@@ -14,13 +14,9 @@ const piece = (page: Page, title: string) =>
     .getByRole('navigation', { name: 'Pieces' })
     .getByRole('button', { name: new RegExp(`^${title}`) })
     .first();
-const openedPiece = (page: Page, title: string) => page.getByRole('main').getByText(new RegExp(`^${title} · `));
 
 async function openMary(page: Page) {
-  await openApp(page);
-  await goTo(page, 'library');
-  await page.locator('.card', { hasText: 'Mary Had a Little Lamb' }).getByRole('button', { name: 'Easy' }).click();
-  await expect(button(page, 'Start')).toBeVisible();
+  await openSong(page, 'builtin-mary-easy');
   await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
 }
 
@@ -89,7 +85,7 @@ test('AC10 with a mouse, Menu opens the sidebar over the sheet without moving it
   await menu(page).click();
   await piece(page, 'Ode to Joy').click();
   await expect(sidebar(page)).toBeHidden();
-  await expect(openedPiece(page, 'Ode to Joy')).toBeVisible();
+  await expect(pieceName(page)).toHaveText('Ode to Joy');
 
   await menu(page).click();
   await addMusic(page).click();
@@ -120,7 +116,7 @@ test.describe(() => {
     expect(await boxes(page)).toEqual(before);
     await piece(page, 'Ode to Joy').tap();
     await expect(sidebar(page)).toBeHidden();
-    await expect(openedPiece(page, 'Ode to Joy')).toBeVisible();
+    await expect(pieceName(page)).toHaveText('Ode to Joy');
 
     await menu(page).tap();
     await expect(sidebar(page)).toBeVisible();
@@ -171,6 +167,7 @@ test('AC11 Menu is disabled during a take and a versus game, and a take from the
 test('AC12 keys pressed inside the sidebar play no note and trigger no shortcut, and Space on a row chooses it', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await openMary(page);
+  await button(page, 'Right').click();
   await listenForNotes(page);
   await expect(menu(page)).toBeVisible();
   await menu(page).click();
@@ -194,7 +191,7 @@ test('AC12 keys pressed inside the sidebar play no note and trigger no shortcut,
   await expect(sidebar(page)).toBeVisible();
   await expectPracticeUntouched(page);
   await page.keyboard.press('Space');
-  await expect(openedPiece(page, 'Ode to Joy')).toBeVisible();
+  await expect(pieceName(page)).toHaveText('Ode to Joy');
   await expect(sidebar(page)).toBeHidden();
   await page.waitForTimeout(300);
   await expect(button(page, 'Stop')).toHaveCount(0);
@@ -249,7 +246,7 @@ test('AC16 by keyboard, the practice sidebar takes the focus, reaches every row 
   await openWithEnter();
   await piece(page, 'Ode to Joy').focus();
   await page.keyboard.press('Enter');
-  await expect(openedPiece(page, 'Ode to Joy')).toBeVisible();
+  await expect(pieceName(page)).toHaveText('Ode to Joy');
   await expectClosedOnMenu();
 
   await openWithEnter();

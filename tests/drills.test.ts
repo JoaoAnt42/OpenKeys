@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scaleDrill, arpeggioDrill, progressionDrill, sightReadingDrill, rhythmDrill, earPhrase, compareEar, nextReadingNote, recordReading, rng } from '../src/core/learn/drills';
 import { validateScore } from '../src/core/score/validate';
-import { scalePitchClasses, pitchClass } from '../src/core/music';
+import { pitchClass } from '../src/core/music';
 import { estimateDifficulty } from '../src/core/score/difficulty';
 
 describe('drills', () => {
@@ -10,7 +10,7 @@ describe('drills', () => {
     expect(validateScore(s).filter((i) => i.level === 'error')).toEqual([]);
     expect(s.notes.map((n) => n.midi).slice(0, 8)).toEqual([67, 69, 71, 72, 74, 76, 78, 79]);
     expect(s.notes.slice(0, 8).map((n) => n.finger)).toEqual([1, 2, 3, 1, 2, 3, 4, 5]);
-    const pcs = new Set(scalePitchClasses(1));
+    const pcs = new Set([7, 9, 11, 0, 2, 4, 6]);
     expect(s.notes.every((n) => pcs.has(pitchClass(n.midi)))).toBe(true);
     const two = scaleDrill({ fifths: -2, mode: 'major', hands: 'both', octaves: 2, bpm: 80 });
     expect(two.notes.filter((n) => n.hand === 'L').length).toBe(two.notes.filter((n) => n.hand === 'R').length);

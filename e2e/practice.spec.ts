@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { goTo, openApp, openOdeRH, toolbarButton, type OK } from './helpers';
+import { goTo, openApp, openOdeRH, openVersion, toolbarButton, type OK } from './helpers';
 
 test('wait mode: right notes advance, a wrong note is graded and coached', async ({ page }) => {
   await openOdeRH(page);
@@ -79,9 +79,7 @@ test('the sidebar stays away while a piece is open, the top edge brings nothing,
 test('the sheet fits the screen width and keys stay lit while held', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await openApp(page);
-  await goTo(page, 'library');
-  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
-  await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
+  await openVersion(page, 'builtin-ode-R');
   const sheet = page.locator('.sheet-wrap');
   await expect(sheet.locator('.osmd-host svg')).toBeVisible();
   // No sideways scroll and no scrollbar taking width, also after a small resize.

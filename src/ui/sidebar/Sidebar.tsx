@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { liveQuery } from 'dexie';
-import { matchesQuery, sidebarPieces, type SidebarPiece } from '../../core/progress/library';
+import { matchesQuery, sidebarPieces } from '../../core/progress/library';
 import { useApp } from '../store';
 import { DOCKED_SIDEBAR, useDismiss, useMedia } from '../hooks';
 import { backToPiece, openById } from '../learn/open';
@@ -67,7 +67,6 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
   if (immersive && !navOpen) return null;
 
   const groups = GROUPS.map((g) => ({ ...g, list: (pieces?.[g.key] ?? []).filter((p) => matchesQuery(p, query)) })).filter((g) => g.list.length);
-  const isOpenPiece = (p: SidebarPiece) => p.id === scoreId || p.variants.some((v) => v.id === scoreId);
   const toggle = () => (docked ? updateSettings({ sidebarOpen: !open }) : set({ navOpen: !open }));
   const toggleLabel = open ? 'Close sidebar' : 'Open sidebar';
 
@@ -95,7 +94,7 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
                       {g.label}
                     </div>
                     {g.list.map((p) => (
-                      <button key={p.id} title={p.title} aria-current={isOpenPiece(p) ? 'true' : undefined} onClick={() => (isOpenPiece(p) ? backToPiece() : void openById(p.openId))}>
+                      <button key={p.id} title={p.title} aria-current={p.id === scoreId ? 'true' : undefined} onClick={() => (p.id === scoreId ? backToPiece() : void openById(p.id))}>
                         <span>{p.title}</span>
                       </button>
                     ))}

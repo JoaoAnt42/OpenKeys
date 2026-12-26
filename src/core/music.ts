@@ -4,9 +4,6 @@ const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A
 const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'] as const;
 const ASCII_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 
-export const MIDI_MIN = 21;
-export const MIDI_MAX = 108;
-
 export function midiToFreq(midi: number, a4 = 440): number {
   return a4 * Math.pow(2, (midi - 69) / 12);
 }
@@ -77,14 +74,6 @@ export function keySignatureAccidentals(fifths: number): Map<number, 1 | -1> {
   if (fifths > 0) for (let i = 0; i < Math.min(7, fifths); i++) out.set(sharpOrder[i], 1);
   if (fifths < 0) for (let i = 0; i < Math.min(7, -fifths); i++) out.set(flatOrder[i], -1);
   return out;
-}
-
-/** Major-scale pitch classes for a key given in fifths (major mode tonic). */
-export function scalePitchClasses(fifths: number, mode: 'major' | 'minor' = 'major'): number[] {
-  const tonicMajor = (((fifths * 7) % 12) + 12) % 12;
-  const tonic = mode === 'major' ? tonicMajor : (tonicMajor + 9) % 12;
-  const steps = mode === 'major' ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10];
-  return steps.map((s) => (tonic + s) % 12);
 }
 
 export function clamp(x: number, lo: number, hi: number): number {

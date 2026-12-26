@@ -39,7 +39,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'twinkle',
     title: 'Twinkle, Twinkle, Little Star',
     composer: 'Traditional',
-    blurb: 'Five-finger position in C with one stretch to A.',
+    blurb: 'A five-finger melody with one stretch to A, over chords.',
     tags: ['beginner', 'C major'],
     easy: H('Twinkle, Twinkle, Little Star', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\n!1!C C !5!G G | !6!A A !5!G2 | !4!F F E E | D D !1!C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]\n` +
@@ -52,7 +52,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'mary',
     title: 'Mary Had a Little Lamb',
     composer: 'Traditional',
-    blurb: 'Three notes, steady quarter notes.',
+    blurb: 'Four notes, steady quarter notes.',
     tags: ['beginner', 'C major'],
     easy: H('Mary Had a Little Lamb', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\n!3!E !2!D !1!C D | E E E2 | D D D2 | E G G2 | E D C D | E E E E | D D E D | C4 |]\n` +
@@ -158,7 +158,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'furElise',
     title: 'Für Elise',
     composer: 'Ludwig van Beethoven',
-    blurb: 'Easy is the opening, hands alternating. Full is the whole piece, fingered.',
+    blurb: 'Starts with the hands alternating.',
     tags: ['intermediate', 'A minor', '3/8'],
     easy: H('Für Elise (opening)', 'C:Ludwig van Beethoven\nM:3/8\nL:1/16\nQ:3/8=40\nK:Am\n') +
       `V:1 clef=treble\n!pp!e^d | e^d e B =d c | A2 z C E A | B2 z E ^G B | c2 z E e^d | e^d e B =d c | A2 z C E A | B2 z E c B | A6 |]\n` +
@@ -180,7 +180,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'gymnopedie',
     title: 'Gymnopédie No. 1',
     composer: 'Erik Satie',
-    blurb: 'Easy is the opening; let the chords ring. Full is the whole piece, fingered and pedalled.',
+    blurb: 'The whole piece, fingered and pedalled. Let the chords ring.',
     tags: ['intermediate', 'D major', '3/4'],
     easy: H('Gymnopédie No. 1 (opening)', 'C:Erik Satie\nM:3/4\nL:1/4\nQ:1/4=72\nK:D\n') +
       `V:1 clef=treble\nz3 | z3 | z3 | z3 | !p!z f a | g f c | B c d | A3 | F3- | F3 | z f a | g f c | B c d | A3 | c3 | e3 |]\n` +
@@ -232,7 +232,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'musetteD',
     title: 'Musette in D',
     composer: 'Johann Sebastian Bach (attr.), BWV Anh. 126',
-    blurb: 'Easy is the first part over held notes. Full is the whole piece, with octave leaps in the left hand.',
+    blurb: 'The whole piece, with octave leaps in the left hand.',
     tags: ['intermediate', 'D major', '2/4'],
     easy: H('Musette in D (first part)', 'C:Johann Sebastian Bach (attr.)\nM:2/4\nL:1/16\nQ:1/4=84\nK:D\n') +
       `V:1 clef=treble\na4 gfed | a4 gfed | FGA2 G2F2 | E2A2 F2D2 | a4 gfed | a4 gfed | FGA2 G2F2 | E2A2 D4 |]\n` +
@@ -244,7 +244,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'clementiSonatina',
     title: 'Sonatina in C, Op. 36 No. 1',
     composer: 'Muzio Clementi',
-    blurb: 'Easy is the opening with a simple left hand. Full is the whole first movement.',
+    blurb: 'The whole first movement.',
     tags: ['intermediate', 'C major'],
     easy: H('Sonatina in C (opening)', 'C:Muzio Clementi\nM:2/2\nL:1/8\nQ:1/4=104\nK:C\n') +
       `V:1 clef=treble\n!f!c2 ec G2 G2 | c2 ec G2 g2 | !p!fedc BcBc | dcBA G2 z2 | !f!c2 ec G2 G2 | e2 ge c2 ec | dBcA BGA^F | GABc de^fg | A2 a2 a2 a2 | Bcde ^fgab | c2 c'2 c'2 c'2 | dgbd' c'bag | ^fegf agfe | edcB dcBA | G4 z4 |]\n` +
@@ -256,7 +256,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'arabesque',
     title: 'Arabesque, Op. 100 No. 2',
     composer: 'Friedrich Burgmüller',
-    blurb: 'Quick five-finger runs. Easy is the first part with single notes in the left hand.',
+    blurb: 'Quick five-finger runs.',
     tags: ['intermediate', 'A minor', '2/4'],
     easy: H('Arabesque (first part)', 'C:Friedrich Burgmüller\nM:2/4\nL:1/16\nQ:1/4=92\nK:Am\n') +
       `V:1 clef=treble\nz8 | z8 | !p!ABcB A2z2 | ABcd e2z2 | defg a2z2 | abc'd' e'2z2 | z2e2 e2f2 | d2z2 d4- | d2g2 d2e2 | c4 c'4 |]\n` +
@@ -268,7 +268,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'minuteWaltz',
     title: 'Minute Waltz, Op. 64 No. 1',
     composer: 'Frédéric Chopin',
-    blurb: 'Easy is the opening melody, moved to C. Full is the whole waltz in D flat.',
+    blurb: 'The whole waltz in D flat.',
     tags: ['advanced', 'D flat major', '3/4'],
     easy: H('Minute Waltz (opening, in C)', 'C:Frédéric Chopin\nM:3/4\nL:1/8\nQ:1/4=132\nK:C\n') +
       `V:1 clef=treble\n!p!G2 ^FGBA | ^FGAGBA | ^FGBAFG | BA^FGBA | ^FGBAFG | BA^FGBA | ^FGBAFG | ABcdef | a3 gfe | edd^cd2 | a3 gfe | ed^cdeA | ^FGBAFG | BA^FGBA | ^FGBAFG | ABcdef | a3 gfe | edd^cd2 | a3 gfe | dedcB2 | c6 |]\n` +
@@ -280,7 +280,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'turkishMarch',
     title: 'Rondo alla Turca (Turkish March)',
     composer: 'Wolfgang Amadeus Mozart',
-    blurb: 'Easy is the first theme with a light left hand. Full is the whole rondo, octaves included.',
+    blurb: 'The whole rondo, octaves included.',
     tags: ['advanced', 'A minor', '2/4'],
     easy: H('Rondo alla Turca (first theme)', 'C:Wolfgang Amadeus Mozart\nM:2/4\nL:1/16\nQ:1/4=88\nK:Am\n') +
       `V:1 clef=treble\n!p!BA^GA | c2z2 dcBc | e2z2 fe^de | ba^ga baga | c'4 a2c'2 | b2a2 g2a2 | b2a2 g2a2 | b2a2 g2^f2 | e4 e2f2 | g2g2 agfe | d4 e2f2 | g2g2 agfe | d4 c2d2 | e2e2 fedc | B4 c2d2 | e2e2 fedc | B4 BA^GA | c2z2 dcBc | e2z2 fe^de | ba^ga baga | c'4 a2b2 | c'2b2 a2^g2 | a2e2 f2d2 | c4 B4 | A4 |]\n` +
@@ -292,7 +292,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'entertainer',
     title: 'The Entertainer',
     composer: 'Scott Joplin',
-    blurb: 'Easy is the famous theme, one note at a time in the right hand. Full is the whole rag.',
+    blurb: 'The whole rag.',
     tags: ['advanced', 'C major', '2/4'],
     easy: H('The Entertainer (theme)', 'C:Scott Joplin\nM:2/4\nL:1/16\nQ:1/4=60\nK:C\n') +
       `V:1 clef=treble\nD^D | Ec2E c2Ec- | c4- ccd^d | ecde- eBd2 | c4- c2D^D | Ec2E c2Ec- | c4- c2AG | ^FAce- edcA | d4- d2D^D | Ec2E c2Ec- | c4- ccd^d | ecde- eBd2 | c4- c2cd | ecde- ecdc | ecde- ecdc | ecde- eBd2 | c6 |]\n` +

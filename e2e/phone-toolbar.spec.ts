@@ -6,7 +6,7 @@ type Watched = { touches: string[] };
 
 const expect = baseExpect.configure({ timeout: 3000 });
 
-const openMary = (page: Page) => openSong(page, 'Mary Had a Little Lamb', 'Easy');
+const openMary = (page: Page) => openSong(page, 'builtin-mary-easy');
 
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Options', exact: true });
 const inPanel = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true });
@@ -177,6 +177,7 @@ for (const [viewport, phone] of [
 
     test(`AC9 at ${size}: with Options open over the take results, one Escape closes only Options`, async ({ page }) => {
       await openMary(page);
+      await select(page, 'Hands').selectOption({ label: 'Right' });
       await inToolbar(page, 'Start').click();
       await expect(inToolbar(page, 'Stop')).toBeVisible();
       await playMoments(page, [[64]]);

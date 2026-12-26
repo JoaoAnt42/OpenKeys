@@ -28,7 +28,7 @@ const redrawFallingText = async (page: Page) => {
 
 test('play-along: notes let go early or held too long show on the sheet, the falling notes and the results', async ({ page }) => {
   await recordFallingText(page);
-  await openSong(page, 'Twinkle, Twinkle, Little Star', 'Right hand');
+  await openSong(page, 'builtin-twinkle-R');
   await expect(page.locator('.sheet-wrap .osmd-host svg')).toBeVisible();
   await page.getByRole('button', { name: 'Play along', exact: true }).click();
   await page.getByRole('button', { name: /Start/ }).click();
@@ -78,7 +78,7 @@ test('play-along: notes let go early or held too long show on the sheet, the fal
 });
 
 test('results of a take with no long note show no hold figure or pills', async ({ page }) => {
-  await openSong(page, 'Prelude in C, BWV 846 (opening)', 'Right hand');
+  await openSong(page, 'builtin-preludeC-R');
   await page.getByRole('button', { name: /Start/ }).click();
   await expect(page.getByRole('button', { name: /Stop/ })).toBeVisible();
   await playMoments(page, [[67], [72], [76]]);
@@ -92,7 +92,7 @@ test('results of a take with no long note show no hold figure or pills', async (
 });
 
 test('wait: a note replayed after being let go early loses its "Short"', async ({ page }) => {
-  await openSong(page, 'Twinkle, Twinkle, Little Star', 'Right hand');
+  await openSong(page, 'builtin-twinkle-R');
   await expect(page.locator('.sheet-wrap .osmd-host svg')).toBeVisible();
   await page.getByRole('button', { name: /Start/ }).click();
   await expect(page.getByRole('button', { name: /Stop/ })).toBeVisible();
@@ -111,7 +111,7 @@ test('wait: a note replayed after being let go early loses its "Short"', async (
 
 test('loop drill: a key held into the next pass is marked only at the bottom of its lane', async ({ page }) => {
   await recordFallingText(page);
-  await openSong(page, 'Twinkle, Twinkle, Little Star', 'Right hand');
+  await openSong(page, 'builtin-twinkle-R');
   await expect(page.locator('.sheet-wrap .osmd-host svg')).toBeVisible();
   await page.getByRole('button', { name: 'Loop drill', exact: true }).click();
   await page.keyboard.press('Shift+L');
