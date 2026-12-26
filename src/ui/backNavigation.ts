@@ -28,14 +28,13 @@ function sync() {
   if (travellingTo !== null) return;
   const { screen } = useApp.getState();
   const { depth, from } = here;
-  const guard = here.screen === 'today' && depth > 0;
   if (screen === here.screen) {
     if (screen !== 'today') return;
     if (depth && !hasLayer()) travel(-depth);
     else if (!depth && hasLayer()) write('pushState', { screen, depth: 1, from: screen });
   } else if (screen === 'today') travel(-depth);
   else if (screen === from && screen !== 'practice') travel(-1);
-  else if (guard || depth === MAX_DEPTH) write('replaceState', { screen, depth, from });
+  else if (depth === MAX_DEPTH) write('replaceState', { screen, depth, from });
   else write('pushState', { screen, depth: depth + 1, from: here.screen });
 }
 
