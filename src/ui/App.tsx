@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp, type Screen } from './store';
 import { runtime } from './runtime';
 import { registerPwa } from './pwa';
@@ -53,8 +53,7 @@ export function App() {
   const phone = portrait || landscape;
   const [more, setMore] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
-  const closeMore = useCallback(() => setMore(false), []);
-  useDismiss(moreRef, phone && more, closeMore);
+  useDismiss(moreRef, phone && more, () => setMore(false));
 
   useEffect(() => {
     void loadSettings();
