@@ -46,7 +46,7 @@ test('MIDI keyboard: connects, judges exactly, handles unplugging', async ({ pag
   for (const [i, m] of seq.entries()) {
     if (i === 2) await page.evaluate(() => (window as unknown as { __midiSend: (b: number[]) => void }).__midiSend([0x90, 63, 50]));
     await page.evaluate((note) => (window as unknown as { __midiSend: (b: number[]) => void }).__midiSend([0x90, note, 80]), m);
-    await page.waitForTimeout(30);
+    await page.waitForTimeout(620);
     await page.evaluate((note) => (window as unknown as { __midiSend: (b: number[]) => void }).__midiSend([0x90, note, 0]), m); // note-on velocity 0 = note-off
     await page.waitForTimeout(30);
   }

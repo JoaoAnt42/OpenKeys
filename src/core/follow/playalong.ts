@@ -15,12 +15,8 @@ export interface PlayAlongOptions {
   timeAt: (beat: number) => number;
   /** Context time -> beat. */
   beatAt: (time: number) => number;
-  /** Seconds per beat at practice tempo (for duration judging). */
-  secPerBeat: (beat: number) => number;
   /** Mic: verdicts below this confidence become "uncertain". */
   confidenceThreshold: number;
-  /** Judge note release (not in mic mode, where decay makes it unreliable). */
-  judgeRelease: boolean;
   /** Measures for placing extra notes. */
   measures: { index: number; startBeat: number }[];
 }
@@ -39,7 +35,6 @@ interface Played {
   time: number;
   velocity?: number;
   confidence: number;
-  releaseTime?: number;
 }
 
 /**
@@ -53,8 +48,6 @@ export class PlayAlongFollower implements Follower {
   private expected: Expected[];
   private byId = new Map<string, Expected>();
   private played: Played[] = [];
-  private pedalDown = false;
-  private pendingRelease = new Map<number, number>(); // midi -> played index held under pedal
   private readonly events: ScoreEvent[];
   done = false;
 
@@ -80,30 +73,7 @@ export class PlayAlongFollower implements Follower {
   }
 
   onNote(e: NoteEvent): FollowerFeedback[] {
-    if (e.kind === 'pedal') {
-      if (e.midi === 64) {
-        const down = (e.velocity ?? 0) >= 0.5;
-        if (!down) {
-          for (const [, idx] of this.pendingRelease) this.played[idx].releaseTime = e.time;
-          this.pendingRelease.clear();
-        }
-        this.pedalDown = down;
-      }
-      return [];
-    }
-    if (e.kind === 'noteOff') {
-      // Mic: piano notes decay naturally, so only an abrupt stop (damper) says the key was released.
-      if (e.source === 'mic' && !e.abrupt) return [];
-      for (let i = this.played.length - 1; i >= 0; i--) {
-        const p = this.played[i];
-        if (p.midi === e.midi && p.releaseTime === undefined) {
-          if (this.pedalDown) this.pendingRelease.set(e.midi, i);
-          else p.releaseTime = e.time;
-          break;
-        }
-      }
-      return [];
-    }
+    if (e.kind !== 'noteOn') return [];
     return this.addPlayed({ midi: e.midi, time: e.time, velocity: e.velocity, confidence: e.confidence });
   }
 
@@ -129,6 +99,7 @@ export class PlayAlongFollower implements Follower {
         lowConf
           ? { type: 'uncertain', noteId: best.note.id, midi: p.midi }
           : { type: 'hit', noteId: best.note.id, midi: p.midi, verdict: classifyOffset(off, best.windows), offsetMs: off * 1000, time: p.time },
+        { type: 'pressed', noteId: best.note.id, midi: p.midi, time: p.time, from: p.time },
       ];
     }
     // Not an expected pitch: wrong if something was expected around now, else extra.
@@ -201,12 +172,6 @@ export class PlayAlongFollower implements Follower {
       if (pi !== undefined) {
         const p = this.played[pi];
         const off = p.time - ex.time;
-        let releasedEarly: boolean | undefined;
-        if (this.opts.judgeRelease && p.releaseTime !== undefined) {
-          const written = n.durationBeats * this.opts.secPerBeat(n.startBeat);
-          const held = p.releaseTime - p.time;
-          if (written >= 0.4 && held < written * 0.6 - 0.1) releasedEarly = true;
-        }
         const uncertain = p.confidence < this.opts.confidenceThreshold;
         results.push({
           ...base,
@@ -214,7 +179,6 @@ export class PlayAlongFollower implements Follower {
           offsetMs: off * 1000,
           playedTime: p.time,
           velocity: p.velocity,
-          releasedEarly,
           confidence: p.confidence,
         });
         continue;

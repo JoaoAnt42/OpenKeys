@@ -4,7 +4,7 @@ import type { Score } from '../../core/types';
 import { exportMusicXml } from '../../core/score/export-musicxml';
 import { diatonicStep, midiToName } from '../../core/music';
 import { mapMomentsToSteps, momentAt, type OsmdStep, type StepMapping } from './sheetmap';
-import { practiceLive, verdictHex } from './live';
+import { HOLD_WORD, practiceLive, verdictHex } from './live';
 import { OK } from '../design/palette';
 
 interface Props {
@@ -113,6 +113,10 @@ function systemSpan(osmd: OSMDType, lines: StaffLines): { top: number; bottom: n
     top: (first.PositionAndShape.AbsolutePosition.y + height) * 10 * osmd.zoom,
     bottom: (last.PositionAndShape.AbsolutePosition.y + staffDepth(last as unknown as CalcStaffLine)) * 10 * osmd.zoom,
   };
+}
+
+function noteheads(g: GraphicalNote | null | undefined): HTMLElement[] {
+  return (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null | undefined)?.getNoteheadSVGs?.() ?? [];
 }
 
 function firstSystemBottom(osmd: OSMDType): number {
@@ -363,7 +367,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
       const g = findGNote(id, n.midi);
       if (!g) continue;
       const hex = verdictHex(v, false); // sheet is drawn light and inverted in dark mode
-      const heads = (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] }).getNoteheadSVGs?.() ?? [];
+      const heads = noteheads(g);
       for (const h of heads) {
         for (const p of [h, ...Array.from(h.querySelectorAll('path'))]) {
           p.setAttribute('fill', hex);
@@ -379,13 +383,30 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
         if (icon) parts.push(`<text x="${x}" y="${y - 4}" text-anchor="middle" font-size="13" font-weight="500" fill="${verdictHex(v, dark)}">${icon}</text>`);
       }
     }
+    const holdWords = new Map<Element, Set<string>>();
+    for (const [id, hold] of practiceLive.holds) {
+      const n = byId.get(id);
+      const g = n && findGNote(id, n.midi);
+      const head = noteheads(g)[0];
+      const r = head?.getBoundingClientRect();
+      if (!head || !r || !r.width) continue;
+      const words = holdWords.get(head) ?? new Set<string>();
+      holdWords.set(head, words);
+      if (words.has(hold)) continue;
+      const mark = practiceLive.marks.get(id);
+      const row = words.size + (mark === 'early' || mark === 'late' ? 1 : 0);
+      words.add(hold);
+      const x = r.left - hostRect.left + r.width / 2;
+      const y = r.top - hostRect.top - 4 - row * 13;
+      parts.push(`<text data-hold="${hold}" x="${x}" y="${y}" text-anchor="middle" font-size="11" font-weight="500" fill="${verdictHex('early', dark)}" stroke="${dark ? OK.ink : OK.white}" stroke-width="3" paint-order="stroke">${HOLD_WORD[hold]}</text>`);
+    }
     // Ghost noteheads for wrong pitches.
     for (const w of practiceLive.wrongs) {
       if (!w.nearNoteId) continue;
       const n = byId.get(w.nearNoteId);
       if (!n) continue;
       const g = findGNote(n.id, n.midi);
-      const head = (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null)?.getNoteheadSVGs?.()[0];
+      const head = noteheads(g)[0];
       const r = head?.getBoundingClientRect();
       if (!r || !r.width) continue;
       const steps = diatonicStep(w.midi, flats) - diatonicStep(n.midi, flats);
@@ -411,7 +432,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
         const seen = new Set<GraphicalNote>();
         for (const n of score.notes) {
           const g = findGNote(n.id, n.midi);
-          const head = (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null)?.getNoteheadSVGs?.()[0];
+          const head = noteheads(g)[0];
           if (!g || !head || seen.has(g)) continue;
           seen.add(g);
           const r = head.getBoundingClientRect();

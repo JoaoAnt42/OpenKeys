@@ -1,8 +1,12 @@
 import type { NoteEvent, ScoreEvent } from '../types';
 import type { ExtraNote, NoteResult, TimingVerdict } from '../judge/types';
+import type { HoldMark } from '../judge/hold';
 
 export type FollowerFeedback =
-  | { type: 'hit'; noteId: string; midi: number; verdict: TimingVerdict; offsetMs?: number; time: number }
+  | { type: 'hit'; noteId: string; midi: number; verdict: TimingVerdict; offsetMs?: number; time: number; replay?: true }
+  | { type: 'pressed'; noteId: string; midi: number; time: number; from: number }
+  | { type: 'struck'; eventIndex: number }
+  | ({ type: 'hold' } & HoldMark)
   | { type: 'wrong'; midi: number; nearNoteId?: string; time: number; confidence: number }
   | { type: 'extra'; midi: number; time: number; confidence: number }
   | { type: 'miss'; noteId: string; midi: number }
