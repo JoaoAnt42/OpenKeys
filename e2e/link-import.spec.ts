@@ -1,7 +1,7 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { ABC, clip, drop, expectNothingSaved, file, holdModel, openLibrary, SLOW, summary, toasts, working, type OK } from './helpers';
+import { ABC, clip, drop, expectNothingSaved, file, gate, holdModel, openLibrary, SLOW, summary, toasts, working, type OK } from './helpers';
 
 const LINK_IMPORT = '**/__link-import';
 const LINK = 'https://youtu.be/success0001';
@@ -25,13 +25,12 @@ async function sendLink(page: Page, link: string) {
 }
 
 async function holdDownload(page: Page) {
-  let release = () => {};
-  const gate = new Promise<void>((resolve) => (release = resolve));
+  const { opened, release } = gate();
   const sent: unknown[] = [];
   const body = readFileSync(clip());
   await page.route(LINK_IMPORT, async (route) => {
     sent.push(route.request().postDataJSON());
-    await gate;
+    await opened;
     await route.fulfill({ contentType: 'audio/wav', headers: { 'X-File-Name': encodeURIComponent('Held song.wav') }, body }).catch(() => {});
   });
   return { release, sent };
@@ -68,12 +67,13 @@ test.describe('dev server', () => {
   });
 
   for (const [what, answer, message] of [
-    ['shows the reason', { status: 422, json: { error: 'This video is unavailable' } }, 'This video is unavailable'],
-    ['with an unreadable answer says so', { status: 200, contentType: 'text/html', body: '<!doctype html><title>OpenKeys</title>' }, 'Could not download the audio. Nothing was saved.'],
+    ['shows the reason', (route: Route) => route.fulfill({ status: 422, json: { error: 'This video is unavailable' } }), 'This video is unavailable'],
+    ['with an unreadable answer says so', (route: Route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>OpenKeys</title>' }), 'Could not download the audio. Nothing was saved.'],
+    ['with a lost connection says so', (route: Route) => route.abort(), 'Could not download the audio. Nothing was saved.'],
   ] as const) {
     test(`AC3: a failed download ${what} and saves nothing`, async ({ page }) => {
       await openLibrary(page);
-      await page.route(LINK_IMPORT, (route) => route.fulfill(answer));
+      await page.route(LINK_IMPORT, answer);
       await sendLink(page, 'https://youtu.be/gone0000001');
       await expect(toasts(page)).toContainText(message);
       await expect(downloading(page)).toHaveCount(0);
@@ -86,6 +86,13 @@ test.describe('dev server', () => {
   test('AC5: a wrong link is refused in the dialog, and the corrected one is sent and can be cancelled', async ({ page }) => {
     await openLibrary(page);
     const { release, sent } = await holdDownload(page);
+    await openLinkDialog(page);
+    await linkField(page).fill(LINK);
+    await page.keyboard.press('Escape');
+    await expect(linkDialog(page)).toHaveCount(0);
+    await openLinkDialog(page);
+    await linkDialog(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(linkDialog(page)).toHaveCount(0);
     await openLinkDialog(page);
     await expect(linkDialog(page)).not.toContainText(/link to one YouTube video/i);
     for (const wrong of ['https://www.youtube.com/playlist?list=PLsuccess0001', 'nocturne in E flat']) {
@@ -100,6 +107,7 @@ test.describe('dev server', () => {
     await importButton(page).click();
     await expect(linkDialog(page)).toHaveCount(0);
     await expect(downloading(page)).toBeVisible();
+    await expect(downloading(page).getByRole('progressbar')).toHaveCount(0);
     expect(sent).toEqual([{ url: expect.stringContaining('success0001') }]);
 
     const aborted = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/__link-import'));

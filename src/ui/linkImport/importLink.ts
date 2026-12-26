@@ -1,8 +1,6 @@
 import { importAudio } from '../audioImport';
-import { refuseWhileBusy } from '../importer';
 import { useApp } from '../store';
-
-const FAILED = 'Could not download the audio. Nothing was saved.';
+import { FAILED } from './link';
 
 async function audioOrReason(id: string, signal: AbortSignal): Promise<File | string> {
   try {
@@ -22,7 +20,6 @@ async function audioOrReason(id: string, signal: AbortSignal): Promise<File | st
 }
 
 export async function importLink(id: string): Promise<void> {
-  if (refuseWhileBusy(true)) return;
   const { set, toast } = useApp.getState();
   const controller = new AbortController();
   const { signal } = controller;

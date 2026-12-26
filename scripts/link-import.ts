@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { createReadStream } from 'node:fs';
+import { createReadStream, rmSync } from 'node:fs';
 import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -7,12 +7,11 @@ import { extname, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type { Plugin } from 'vite';
 import { MAX_RECORDING_SECONDS } from '../src/core/score/limits.ts';
-import { videoId } from '../src/ui/linkImport/link.ts';
+import { FAILED, videoId } from '../src/ui/linkImport/link.ts';
 
 const MAX_BODY_BYTES = 4096;
 const MAX_OUTPUT_CHARS = 64 * 1024;
 
-const FAILED = 'Could not download the audio. Nothing was saved.';
 const UNREADABLE_ANSWER = 'Could not read what yt-dlp said about this video. Nothing was saved.';
 const MISSING_TOOL = 'OpenKeys needs yt-dlp to read YouTube links. Install it and try again.';
 
@@ -137,12 +136,12 @@ async function download(res: ServerResponse, command: string, id: string, folder
   res.writeHead(200, {
     'Content-Type': 'application/octet-stream',
     'Content-Length': size,
-    'X-File-Name': encodeURIComponent(title + extname(name)),
+    'X-File-Name': encodeURIComponent(Buffer.from(title + extname(name)).toString()),
   });
   await pipeline(createReadStream(join(folder, name)), res);
 }
 
-async function answer(req: IncomingMessage, res: ServerResponse, command: string, signal: AbortSignal): Promise<void> {
+async function answer(req: IncomingMessage, res: ServerResponse, command: string, gone: AbortController): Promise<void> {
   if (req.method !== 'POST') return refuse(res, 405, 'Only POST is allowed.');
   if (!sameOrigin(req)) return refuse(res, 403, 'This request did not come from OpenKeys. Nothing was saved.');
   const body = await readBody(req);
@@ -156,10 +155,19 @@ async function answer(req: IncomingMessage, res: ServerResponse, command: string
   const id = typeof url === 'string' ? videoId(url) : null;
   if (!id) return refuse(res, 400, 'That is not a link to one YouTube video. Nothing was saved.');
   const folder = await mkdtemp(join(tmpdir(), 'openkeys-link-'));
+  const stop = () => process.exit(130);
+  const cleanUp = () => {
+    gone.abort();
+    rmSync(folder, { recursive: true, force: true });
+  };
+  process.once('SIGINT', stop);
+  process.once('exit', cleanUp);
   try {
-    await download(res, command, id, folder, signal);
+    await download(res, command, id, folder, gone.signal);
   } finally {
     await rm(folder, { recursive: true, force: true }).catch(() => {});
+    process.off('SIGINT', stop);
+    process.off('exit', cleanUp);
   }
 }
 
@@ -169,7 +177,7 @@ export function linkImportHandler({ command = 'yt-dlp' }: { command?: string } =
     res.on('close', () => {
       if (!res.writableEnded) gone.abort();
     });
-    answer(req, res, command, gone.signal).catch(() => {
+    answer(req, res, command, gone).catch(() => {
       if (res.headersSent) res.destroy();
       else refuse(res, 500, FAILED);
     });

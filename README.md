@@ -60,8 +60,7 @@ npm run e2e        # Playwright end-to-end tests (fake microphone, MIDI-free pat
 npm run accuracy   # full detector accuracy suite; rewrites docs/ACCURACY.md (needs ffmpeg)
 ```
 
-`npm run dev` always uses port 5173 and stops if it's taken, because songs are saved per address. On your own
-computer you can also paste a YouTube link there (needs `yt-dlp`; not in the public build).
+`npm run dev` always uses port 5173 and stops if it's taken, because songs are saved per address.
 
 Microphone and Web MIDI need a **secure context**: `https://` or `http://localhost`.
 Production deploys run on Vercel from `main` (settings in `vercel.json`); pull requests get preview deployments.

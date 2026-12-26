@@ -58,7 +58,7 @@ export async function importAudio(file: File): Promise<boolean> {
     if (!signal.aborted) set({ transcribing: { name, progress, cancel } });
   };
   const refuseTooLong = (seconds: number) => {
-    if (seconds > MAX_RECORDING_SECONDS && seconds !== Infinity) throw new ImportError(`"${name}" is longer than 15 minutes, the limit for recordings.`);
+    if (seconds > MAX_RECORDING_SECONDS && seconds !== Infinity) throw new ImportError(`"${name}" is longer than ${MAX_RECORDING_SECONDS / 60} minutes, the limit for recordings.`);
   };
   show(0);
   try {

@@ -27,6 +27,11 @@
     );
   }
 
+  if (id === 'noReason001') {
+    process.exitCode = 1;
+    return;
+  }
+
   const video = { title: 'Nocturne Op. 9 No. 2 (Frédéric Chopin) – ノクターン', duration: 900, is_live: false };
   const videos = {
     success0001: video,
@@ -38,6 +43,7 @@
     textLength1: { ...video, duration: '3:20' },
     noTitle0001: { duration: 200, is_live: false },
     numberTitle: { ...video, title: 1812 },
+    brokenTitle: { ...video, title: 'Waltz \ud83c' },
     noAudio0001: video,
     emptyAudio1: video,
     slow0000001: video,

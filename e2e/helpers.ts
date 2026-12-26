@@ -87,11 +87,16 @@ export async function drop(page: Page, ...files: { path: string; type: string }[
   await page.dispatchEvent('body', 'drop', { dataTransfer });
 }
 
-export async function holdModel(page: Page) {
+export function gate() {
   let release = () => {};
-  const gate = new Promise<void>((resolve) => (release = resolve));
+  const opened = new Promise<void>((resolve) => (release = resolve));
+  return { opened, release };
+}
+
+export async function holdModel(page: Page) {
+  const { opened, release } = gate();
   await page.route(MODEL, async (route) => {
-    await gate;
+    await opened;
     await route.continue().catch(() => {});
   });
   return release;

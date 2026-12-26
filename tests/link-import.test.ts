@@ -1,8 +1,9 @@
+import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, request, type ClientRequest, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { resolveConfig } from 'vite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { linkImportHandler } from '../scripts/link-import';
@@ -68,11 +69,11 @@ async function serve(command = FAKE): Promise<number> {
   return (server.address() as AddressInfo).port;
 }
 
-function send(port: number, url: string, origin: string | null = `http://127.0.0.1:${port}`): { req: ClientRequest; reply: Promise<Reply> } {
+function send(port: number, url: string, origin: string | null = `http://127.0.0.1:${port}`, method = 'POST', body = JSON.stringify({ url })): { req: ClientRequest; reply: Promise<Reply> } {
   const req = request({
     host: '127.0.0.1',
     port,
-    method: 'POST',
+    method,
     path: '/__link-import',
     headers: { 'Content-Type': 'application/json', ...(origin === null ? {} : { Origin: origin }) },
   });
@@ -84,7 +85,7 @@ function send(port: number, url: string, origin: string | null = `http://127.0.0
       res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
     });
   });
-  req.end(JSON.stringify({ url }));
+  req.end(body);
   return { req, reply };
 }
 
@@ -97,6 +98,7 @@ describe('link import helper', () => {
     ['AC13: names the audio after a title with dots and non-English letters', 'success0001', 'Nocturne Op. 9 No. 2 (Frédéric Chopin) – ノクターン.wav'],
     ['AC11: calls a video without a title "YouTube video"', 'noTitle0001', 'YouTube video.wav'],
     ['AC11: calls a video whose title is not text "YouTube video"', 'numberTitle', 'YouTube video.wav'],
+    ['data contract: keeps a title with half a character', 'brokenTitle', 'Waltz \ufffd.wav'],
   ])('%s', async (_case, id, name) => {
     const reply = await send(await serve(), `https://youtu.be/${id}?si=share`).reply;
 
@@ -115,9 +117,10 @@ describe('link import helper', () => {
     ['AC7: a video with no length at all, before downloading it', 'noLength001', /length|how long/i, false],
     ['AC11: an answer that is not JSON', 'notJson0001', /\w/, true],
     ['AC11: a duration that is not a number', 'textLength1', /\w/, true],
-    ['AC12: a run that ends without an audio file', 'noAudio0001', /audio/i, true],
-    ['AC12: a run that ends with an empty audio file', 'emptyAudio1', /audio/i, true],
+    ['AC12: a run that ends without an audio file', 'noAudio0001', /without any audio/i, true],
+    ['AC12: a run that ends with an empty audio file', 'emptyAudio1', /without any audio/i, true],
     ['data contract: a download error, with the reason from its last ERROR line', 'gone0000001', /^(?!.*(ERROR|\[youtube\]|gone0000001|earlier)).*This video is unavailable/s, true],
+    ['data contract: a failure without a reason', 'noReason001', /could not download the audio/i, true],
     ['data contract: a sign-in error, without suggesting cookies', 'signIn00001', /^(?!.*cookie).*(sign.?in|log.?in)/is, true],
   ])('refuses %s', async (_case, id, message, mayDownload) => {
     const reply = await send(await serve(), watch(id)).reply;
@@ -153,6 +156,41 @@ describe('link import helper', () => {
     expect(runs()).toEqual([]);
   });
 
+  it.each([
+    ['another method', 'GET', '', 405],
+    ['a body that is not JSON', 'POST', '{', 400],
+    ['the longest body allowed, without a link', 'POST', '1'.repeat(4096), 400],
+    ['a body over the limit', 'POST', '1'.repeat(4097), 413],
+  ])('data contract: refuses %s', async (_case, method, body, status) => {
+    const reply = await send(await serve(), '', undefined, method, body).reply;
+
+    expect(reply.status).toBe(status);
+    expect(reason(reply)).toEqual(expect.any(String));
+    expect(runs()).toEqual([]);
+  });
+
+  it.each(['SIGINT', 'SIGTERM'] as const)('data contract: stopping npm run dev with %s stops the download and removes the partial file', async (stop) => {
+    const free = createServer();
+    await new Promise<void>((resolve) => free.listen(0, '127.0.0.1', resolve));
+    const { port } = free.address() as AddressInfo;
+    await new Promise((resolve) => free.close(resolve));
+    const env = { ...process.env, PATH: `${dirname(FAKE)}${delimiter}${process.env.PATH}` };
+    const dev = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(port)], { env });
+    try {
+      await new Promise<void>((resolve) => dev.stdout.on('data', (text) => String(text).includes('Local') && resolve()));
+      send(port, watch('slow0000001')).reply.catch(() => {});
+      await expect.poll(() => runs()[0]?.wrote, POLL).toMatch(/\.part$/);
+      const [run] = runs();
+
+      dev.kill(stop);
+
+      await expect.poll(() => alive(run.pid), POLL).toBe(false);
+      await folderRemoved(run);
+    } finally {
+      dev.kill('SIGKILL');
+    }
+  });
+
   it('AC8: cancelling the request stops the download and removes the partial file', async () => {
     const { req, reply } = send(await serve(), watch('slow0000001'));
     reply.catch(() => {});
@@ -180,6 +218,8 @@ describe('video links', () => {
       `https://www.youtube.com/shorts/${id}`,
       `https://www.youtube.com/live/${id}?feature=share`,
       `https://www.youtube.com/embed/${id}`,
+      `youtu.be/${id}`,
+      `www.youtube.com/watch?v=${id}`,
     ];
     const refused = [
       '',
@@ -207,5 +247,6 @@ describe('npm run dev', () => {
     const config = await resolveConfig({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'silent' }, 'serve');
 
     expect(config.server).toMatchObject({ port: 5173, strictPort: true });
+    expect(config.preview.strictPort).toBe(false);
   });
 });
