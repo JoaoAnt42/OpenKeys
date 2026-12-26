@@ -25,10 +25,10 @@ async function playPerfectly(page: Page, mode: 'wait' | 'playalong') {
   }, mode);
 }
 
-/** The practice screen hides the nav; bring it down from the top edge like a mouse user would. */
 async function nav(page: Page, name: RegExp) {
-  await page.mouse.move(400, 1);
-  await page.getByRole('button', { name }).first().click();
+  const menu = page.getByRole('toolbar', { name: 'Practice controls' }).getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
 }
 
 test('a new user completes lessons 1 to 3 with tracked progress', async ({ page }) => {
