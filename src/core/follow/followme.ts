@@ -6,6 +6,8 @@ import { buildMoments, buildScoreEvents } from '../score/events';
 import { clamp } from '../music';
 import type { Follower, FollowerFeedback } from './types';
 
+export const FOLLOW_ME_WINDOW_TEMPO = 0.8;
+
 export interface FollowMeOptions {
   preset: TimingPreset;
   source: InputSource;
@@ -69,7 +71,8 @@ export class FollowMeFollower implements Follower {
     if (c.notes.some((n) => n.midi === midi) && !this.struck.has(midi)) {
       if (!this.struck.size) this.chordStart = time;
       this.struck.set(midi, time);
-      this.record(c, midi, time, confidence, velocity);
+      const noteId = this.record(c, midi, time, confidence, velocity);
+      out.push({ type: 'pressed', noteId, midi, time, from: time });
       if (c.notes.every((n) => this.struck.has(n.midi))) out.push(...this.complete(time, false));
       return out;
     }
@@ -98,7 +101,7 @@ export class FollowMeFollower implements Follower {
     return out;
   }
 
-  private record(ev: ScoreEvent, midi: number, time: number, confidence: number, velocity?: number) {
+  private record(ev: ScoreEvent, midi: number, time: number, confidence: number, velocity?: number): string {
     const n = ev.notes.find((x) => x.midi === midi)!;
     let verdict: NoteResult['verdict'] = 'perfect';
     let offsetMs: number | undefined;
@@ -107,7 +110,7 @@ export class FollowMeFollower implements Follower {
       const off = time - expected;
       offsetMs = off * 1000;
       // Judge against the learner's own tempo, with relaxed windows (rubato is musical).
-      const w = windowsFor({ preset: this.opts.preset, tempoFactor: 0.8, source: this.opts.source, grace: n.grace, arpeggiate: n.arpeggiate });
+      const w = windowsFor({ preset: this.opts.preset, tempoFactor: FOLLOW_ME_WINDOW_TEMPO, source: this.opts.source, grace: n.grace, arpeggiate: n.arpeggiate });
       verdict = classifyOffset(off, w);
     }
     if (this.wrongForCurrent !== null) verdict = 'wrong';
@@ -124,6 +127,7 @@ export class FollowMeFollower implements Follower {
       velocity,
       confidence,
     });
+    return n.id;
   }
 
   private complete(time: number, partial: boolean): FollowerFeedback[] {

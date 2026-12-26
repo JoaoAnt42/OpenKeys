@@ -3,9 +3,9 @@ import type { Player } from './playback/player';
 import type { Follower, FollowerFeedback } from './follow/types';
 import { WaitFollower } from './follow/wait';
 import { PlayAlongFollower } from './follow/playalong';
-import { FollowMeFollower } from './follow/followme';
+import { FollowMeFollower, FOLLOW_ME_WINDOW_TEMPO } from './follow/followme';
 import { summarizeTake } from './judge/scoring';
-import { createHoldRules, HoldTracker, type HoldMark, type HoldRules } from './judge/hold';
+import { createHoldRules, HoldTracker, type HoldMark, type HoldRule, type HoldRules } from './judge/hold';
 import { HIT_VERDICTS, windowsFor } from './judge/windows';
 import type { NoteResult, ExtraNote, TakeResult } from './judge/types';
 import type { TimingPreset } from './settings';
@@ -95,6 +95,7 @@ export class PracticeSession {
   private holds: HoldTracker | null = null;
   private readonly followerHolds = new WeakMap<Follower, Holds>();
   private readonly resultHolds = new WeakMap<NoteResult, Holds>();
+  private readonly followMeRules = new Map<string, HoldRule | null>();
   private noteBeats = new Map<string, number>();
   private struckPlayed = false;
 
@@ -195,7 +196,7 @@ export class PracticeSession {
       this.setState('running');
     } else if (mode === 'followme') {
       const tm = new TempoMap(this.score.tempoMap, this.config.tempoFactor);
-      this.follower = new FollowMeFollower(this.judged, {
+      const follower = new FollowMeFollower(this.judged, {
         preset: this.config.preset,
         source: this.config.source,
         initialSecPerBeat: tm.secPerBeatAt(start),
@@ -203,7 +204,8 @@ export class PracticeSession {
         minConfidence: this.config.confidenceThreshold,
         relocateLookbackBeats: 16,
       });
-      this.followerHolds.set(this.follower, this.holdsAt(this.tempoFactor));
+      this.follower = follower;
+      this.followerHolds.set(follower, { rules: this.holdRulesFor(FOLLOW_ME_WINDOW_TEMPO), secPerBeat: () => follower.localSecPerBeat });
       this.setState('running');
     }
     this.unsubs.push(this.deps.onTick(() => this.tick()));
@@ -211,16 +213,13 @@ export class PracticeSession {
 
   private makePlayAlong(segStart: number): PlayAlongFollower {
     const tl = this.deps.player.timeline;
-    const tm = new TempoMap(this.score.tempoMap, this.tempoFactor);
     const follower = new PlayAlongFollower(this.judged, {
       preset: this.config.preset,
       tempoFactor: this.tempoFactor,
       source: this.config.source,
       timeAt: (b) => tl.timeInSegment(segStart, b),
       beatAt: (t) => tl.beatAt(t),
-      secPerBeat: (b) => tm.secPerBeatAt(b),
       confidenceThreshold: this.config.source === 'mic' ? this.config.confidenceThreshold : 0,
-      judgeRelease: true,
       measures: this.score.measures,
     });
     this.followerHolds.set(follower, this.holdsAt(this.tempoFactor));
@@ -228,10 +227,14 @@ export class PracticeSession {
   }
 
   private holdsAt(tempoFactor: number): Holds {
+    const tm = new TempoMap(this.score.tempoMap, tempoFactor);
+    return { rules: this.holdRulesFor(tempoFactor), secPerBeat: (b) => tm.secPerBeatAt(b) };
+  }
+
+  private holdRulesFor(tempoFactor: number): HoldRules {
     const windows = windowsFor({ preset: this.config.preset, tempoFactor, source: this.config.source });
     const loops = this.config.mode === 'loop' || this.config.loop;
-    const tm = new TempoMap(this.score.tempoMap, tempoFactor);
-    return { rules: createHoldRules(this.judged, windows, loops ? this.endBeat : undefined), secPerBeat: (b) => tm.secPerBeatAt(b) };
+    return createHoldRules(this.judged, windows, loops ? this.endBeat : undefined);
   }
 
   private holdRule(holds: Holds, noteId: string) {
@@ -278,6 +281,7 @@ export class PracticeSession {
     if (!this.holds || !holds) return;
     this.holds.reached(this.noteBeats.get(press.noteId)!, press.from);
     const rule = this.holdRule(holds, press.noteId);
+    if (f.kind === 'followme') this.followMeRules.set(press.noteId, rule);
     if (rule) this.holds.attach({ noteId: press.noteId, midi: press.midi, time: press.time, from: press.from, rule, timed: f.kind === 'playalong' });
   }
 
@@ -445,7 +449,7 @@ export class PracticeSession {
     for (const r of results) {
       if (r.playedTime === undefined || !(HIT_VERDICTS.has(r.verdict) || r.verdict === 'wrong')) continue;
       const holds = this.resultHolds.get(r);
-      const rule = holds && this.holdRule(holds, r.noteId);
+      const rule = this.config.mode === 'followme' ? this.followMeRules.get(r.noteId) : holds && this.holdRule(holds, r.noteId);
       if (rule) r.hold = this.holds.verdictAt(r.midi, r.playedTime, rule);
     }
   }

@@ -38,7 +38,7 @@ export class WaitFollower implements Follower {
   private kept = new Set<number>();
   private sent = new Set<number>();
   private tried = new Map<string, NoteResult>();
-  private clock: { from: number; seconds: number } | null = null;
+  private clock: { from: number; seconds: number; endBeat: number } | null = null;
   private early = new Map<number, { time: number; confidence: number }>();
   private earlyWrong: { midi: number; time: number } | null = null;
   done = false;
@@ -162,18 +162,20 @@ export class WaitFollower implements Follower {
     if (!this.opts.hold) return this.advance(at);
     const out: FollowerFeedback[] = this.sent.size ? [] : [{ type: 'struck', eventIndex: this.index }];
     let seconds = 0;
+    let endBeat = 0;
     for (const n of this.current!.notes) {
       if (this.kept.has(n.midi)) continue;
       const rule = this.blockingRule(n);
       if (rule) {
         this.waiting.set(n.midi, { from: at, rule });
         seconds = Math.max(seconds, rule.written);
+        endBeat = Math.max(endBeat, rule.endBeat);
       } else if (this.sent.has(n.midi)) continue;
       this.sent.add(n.midi);
       out.push({ type: 'pressed', noteId: n.id, midi: n.midi, time: this.struck.get(n.midi)!, from: at });
     }
     if (!this.waiting.size) return [...out, ...this.advance(at)];
-    this.clock = { from: at, seconds };
+    this.clock = { from: at, seconds, endBeat };
     return out;
   }
 
@@ -256,9 +258,9 @@ export class WaitFollower implements Follower {
   }
 
   viewBeat(now: number): number {
-    const target = this.current?.startBeat ?? this.moments[this.moments.length - 1]?.startBeat ?? 0;
-    const next = this.moments[this.index + 1];
-    const held = this.clock && next ? (next.startBeat - target) * clamp((now - this.clock.from) / this.clock.seconds, 0, 1) : 0;
+    const target = this.current?.startBeat ?? Math.max(this.prevBeat, this.moments[this.moments.length - 1]?.startBeat ?? 0);
+    const until = this.moments[this.index + 1]?.startBeat ?? (this.opts.loop ? undefined : this.clock?.endBeat);
+    const held = this.clock && until !== undefined ? (until - target) * clamp((now - this.clock.from) / this.clock.seconds, 0, 1) : 0;
     if (this.glideTime < 0) return target + held;
     const from = this.prevBeat;
     // Long notes travel further, so they get a little longer; a jump would lose the eye.

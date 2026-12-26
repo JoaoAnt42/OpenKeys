@@ -21,7 +21,6 @@ export interface NoteResult {
   playedTime?: number;
   expectedTime?: number;
   velocity?: number;
-  releasedEarly?: boolean;
   hold?: HoldVerdict;
   dynamics?: DynamicsVerdict;
   /** 0-1, from the input source (mic may be < 1). */

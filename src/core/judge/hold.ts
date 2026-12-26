@@ -83,7 +83,7 @@ export class HoldTracker {
     }
     const current = this.sounding.get(e.midi);
     if (e.kind === 'noteOn') {
-      if (current) this.endSound(current, e.time, marks);
+      if (current && e.source !== 'mic') this.endSound(current, e.time, marks);
       const press: Press = { midi: e.midi, from: e.time, timed: true };
       this.presses.set(pressKey(e.midi, e.time), press);
       this.sounding.set(e.midi, press);
