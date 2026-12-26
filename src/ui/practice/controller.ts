@@ -156,14 +156,14 @@ class PracticeController {
         recordPlayed(e);
         if (e.kind === 'noteOff' && e.source !== 'mic') liveKeys.release(e.midi);
         session.handleNote(e);
+        if (e.kind === 'noteOff') practiceLive.overheld.delete(e.midi);
       }),
       session.feedback.on((fb) => this.onFeedback(fb, score)),
       session.stateChange.on((st) => this.stateChange.emit(st)),
       session.finished.on((res) => void this.finish(res)),
       session.passEnd.on(() => {
         // New pass: clear colours so each pass is fresh.
-        practiceLive.marks.clear();
-        practiceLive.wrongs = [];
+        practiceLive.clearMarks();
         practiceLive.secPerBeat = new TempoMap(score.tempoMap, session.stats.currentTempo).secPerBeatAt(0);
         practiceLive.changed();
       }),
@@ -213,9 +213,13 @@ class PracticeController {
     const s = getSettings();
     switch (fb.type) {
       case 'hit':
+        practiceLive.holds.delete(fb.noteId);
         practiceLive.mark(fb.noteId, fb.verdict);
         practiceLive.flash(fb.midi, 'hit');
         liveKeys.mark(fb.midi, 'hit');
+        break;
+      case 'hold':
+        practiceLive.hold(fb.noteId, fb.midi, fb.verdict);
         break;
       case 'wrong': {
         const near = fb.nearNoteId ? score.notes.find((n) => n.id === fb.nearNoteId) : undefined;
@@ -293,6 +297,7 @@ class PracticeController {
     const s = this.session;
     this.session = null;
     practiceLive.running = false;
+    practiceLive.overheld.clear();
     practiceLive.countIn = null;
     liveKeys.setUpcoming(new Map());
     if (s) {

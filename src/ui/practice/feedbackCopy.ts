@@ -17,12 +17,14 @@ export function feedbackText(fb: FollowerFeedback, score: Score, streak: number)
         case 'ok':
           return 'Got it';
         case 'early':
-          return 'A touch early: wait for the beat';
+          return 'Pressed a touch early: wait for the beat';
         case 'late':
-          return 'A little late: look ahead';
+          return 'Pressed a little late: look ahead';
         default:
           return null;
       }
+    case 'hold':
+      return fb.verdict === 'short' ? `Hold ${name(fb.midi)} longer` : `Let go of ${name(fb.midi)} sooner`;
     case 'wrong': {
       const near = fb.nearNoteId ? score.notes.find((n) => n.id === fb.nearNoteId) : undefined;
       if (!near) return `That was ${name(fb.midi)}`;

@@ -30,12 +30,40 @@ export interface NoteBar {
   fill: string;
   alpha: number;
   label?: string;
+  /** Shown in place of the label. */
+  word?: string;
+}
+
+type LaneKey = { left: number; width: number; black: boolean };
+
+function barBox(key: LaneKey, w: number) {
+  const x = Math.round((key.left / 100) * w) + 1;
+  const bw = Math.max(3, Math.round((key.width / 100) * w) - 2);
+  return { x, bw, size: bw >= 26 ? 13 : 10 };
+}
+
+/** A word at the bottom of a key's lane, reading upwards when the lane is too narrow for it. */
+export function drawLaneWord(ctx: CanvasRenderingContext2D, key: LaneKey, w: number, word: string, color: string, top: number, bottom: number) {
+  const { x, bw, size } = barBox(key, w);
+  ctx.font = `500 ${size}px Inter, system-ui, sans-serif`;
+  const length = ctx.measureText(word).width;
+  const upright = length > bw - 2;
+  const tall = upright ? length : size;
+  if (bottom - top < tall + 6) return;
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(x + bw / 2, bottom - 4 - tall / 2);
+  if (upright) ctx.rotate(-Math.PI / 2);
+  ctx.fillText(word, 0, 0);
+  ctx.restore();
 }
 
 /** A note as a flat bar exactly as wide as its key. Black-key notes are a shade darker. */
-export function drawNoteBar(ctx: CanvasRenderingContext2D, key: { left: number; width: number; black: boolean }, w: number, n: NoteBar) {
-  const x = Math.round((key.left / 100) * w) + 1;
-  const bw = Math.max(3, Math.round((key.width / 100) * w) - 2);
+export function drawNoteBar(ctx: CanvasRenderingContext2D, key: LaneKey, w: number, n: NoteBar) {
+  const { x, bw, size } = barBox(key, w);
   // A gap at the top keeps repeated notes apart.
   const top = Math.min(n.top + 3, n.bottom - 4);
   const bottom = Math.min(n.bottom, n.floor);
@@ -48,10 +76,11 @@ export function drawNoteBar(ctx: CanvasRenderingContext2D, key: { left: number; 
     ctx.fillStyle = OK.ink;
     ctx.fillRect(x, top, bw, bottom - top);
   }
-  const size = bw >= 26 ? 13 : 10;
-  if (n.label && bottom - top > size + 6 && bw > 12) {
+  const onFill = n.fill === OK.hairline || (n.fill === OK.purpleSoft && !key.black) ? OK.ink : OK.white;
+  if (n.word) drawLaneWord(ctx, key, w, n.word, onFill, top, bottom);
+  else if (n.label && bottom - top > size + 6 && bw > 12) {
     ctx.globalAlpha = 1;
-    ctx.fillStyle = n.fill === OK.purpleSoft && !key.black ? OK.ink : OK.white;
+    ctx.fillStyle = onFill;
     ctx.font = `500 ${size}px Inter, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     // The name rides at the bottom edge and stays readable while the note runs into its key.

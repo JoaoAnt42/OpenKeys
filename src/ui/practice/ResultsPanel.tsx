@@ -31,6 +31,9 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
   for (const r of result.notes) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
   const headline =
     result.stars === 3 ? 'Excellent' : result.stars === 2 ? 'Well played' : result.stars === 1 ? 'Good progress' : 'Slow it down and try again';
+  const heldAs = (verdict: 'short' | 'long') => result.notes.filter((r) => r.hold === verdict).length;
+  const letGoEarly = heldAs('short');
+  const heldTooLong = heldAs('long');
   useEscape(true, onClose);
   return (
     <div className="card results" role="dialog" aria-label="Take results">
@@ -46,6 +49,7 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
       <div className="row" style={{ gap: 28, margin: '16px 0' }}>
         <Stat label="Notes" value={pct(result.accuracy)} />
         {result.mode !== 'wait' && <Stat label="Timing" value={pct(result.timing)} />}
+        {result.hold !== null && <Stat label="Held" value={pct(result.hold)} />}
         {result.dynamics !== null && <Stat label={micMode ? 'Dynamics (approx.)' : 'Dynamics'} value={pct(result.dynamics)} />}
         <Stat label="Best streak" value={String(result.longestStreak)} />
         <Stat label="Tempo" value={pct(result.tempoFactor)} />
@@ -59,6 +63,8 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
             </span>
           ))}
         {result.extraCount > 0 && <span className="pill"><Icon name={VERDICT_STYLE.extra.icon} size={14} style={{ color: VERDICT_STYLE.extra.color }} /> Extra {result.extraCount}</span>}
+        {letGoEarly > 0 && <span className="pill"><Icon name="chevron-up" size={14} style={{ color: 'var(--warn)' }} /> Let go early {letGoEarly}</span>}
+        {heldTooLong > 0 && <span className="pill"><Icon name="timer" size={14} style={{ color: 'var(--warn)' }} /> Held too long {heldTooLong}</span>}
       </div>
       {result.uncertainCount > 0 && (
         <div className="notice info small" style={{ marginBottom: 12 }}>

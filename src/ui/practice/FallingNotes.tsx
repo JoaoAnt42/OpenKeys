@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { HandSelection, Score } from '../../core/types';
 import { keyboardLayout } from '../components/PianoKeyboard';
-import { drawLanes, drawNoteBar, fitCanvas } from '../components/noteLanes';
+import { drawLaneWord, drawLanes, drawNoteBar, fitCanvas } from '../components/noteLanes';
 import { midiToName } from '../../core/music';
-import { practiceLive, verdictHex } from './live';
+import { HOLD_WORD, practiceLive, verdictHex } from './live';
 import { liveKeys } from '../live';
 import { OK, canvasColors } from '../design/palette';
 
@@ -30,6 +30,7 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
     const ctx = canvas.getContext('2d')!;
     const lanes = new Map(keyboardLayout(low, high).map((k) => [k.midi, k]));
     const notes = [...score.notes].sort((a, b) => a.startBeat - b.startBeat);
+    const byId = new Map(notes.map((n) => [n.id, n]));
     const maxDur = Math.max(4, ...notes.map((n) => n.durationBeats));
     const col = canvasColors(dark);
     const practised = (h: string) => hands === 'both' || h === hands || (h === 'unknown' && hands === 'R');
@@ -113,7 +114,14 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
         // The other hand is context, not a cue: faint and unnamed.
         const cue = !!mark || practised(n.hand);
         const alpha = mark === 'missed' ? 0.45 : cue ? 1 : 0.28;
-        drawNoteBar(ctx, k, w, { top, bottom, floor: h, fill, alpha, label: showNames && cue ? midiToName(n.midi, false, false) : undefined });
+        const hold = practiceLive.holds.get(n.id);
+        drawNoteBar(ctx, k, w, { top, bottom, floor: h, fill, alpha, label: showNames && cue ? midiToName(n.midi, false, false) : undefined, word: hold && HOLD_WORD[hold] });
+      }
+      // A note held too long has already run into its key.
+      for (const [midi, id] of practiceLive.overheld) {
+        const n = byId.get(id);
+        const k = lanes.get(midi);
+        if (n && k && yOf(n.startBeat + n.durationBeats) >= h) drawLaneWord(ctx, k, w, HOLD_WORD.long, col.head, 0, h);
       }
     };
     raf = requestAnimationFrame(draw);

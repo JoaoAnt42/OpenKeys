@@ -4,7 +4,7 @@ import type { Score } from '../../core/types';
 import { exportMusicXml } from '../../core/score/export-musicxml';
 import { diatonicStep, midiToName } from '../../core/music';
 import { mapMomentsToSteps, momentAt, type OsmdStep, type StepMapping } from './sheetmap';
-import { practiceLive, verdictHex } from './live';
+import { HOLD_WORD, practiceLive, verdictHex } from './live';
 import { OK } from '../design/palette';
 
 interface Props {
@@ -378,6 +378,23 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
         const icon = v === 'perfect' || v === 'good' || v === 'ok' ? '' : v === 'early' ? '←' : v === 'late' ? '→' : v === 'missed' ? '○' : v === 'uncertain' ? '?' : '';
         if (icon) parts.push(`<text x="${x}" y="${y - 4}" text-anchor="middle" font-size="13" font-weight="500" fill="${verdictHex(v, dark)}">${icon}</text>`);
       }
+    }
+    const holdWords = new Map<Element, Set<string>>();
+    for (const [id, hold] of practiceLive.holds) {
+      const n = byId.get(id);
+      const g = n && findGNote(id, n.midi);
+      const head = (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null | undefined)?.getNoteheadSVGs?.()[0];
+      const r = head?.getBoundingClientRect();
+      if (!head || !r || !r.width) continue;
+      const words = holdWords.get(head) ?? new Set<string>();
+      holdWords.set(head, words);
+      if (words.has(hold)) continue;
+      const mark = practiceLive.marks.get(id);
+      const row = words.size + (mark === 'early' || mark === 'late' ? 1 : 0);
+      words.add(hold);
+      const x = r.left - hostRect.left + r.width / 2;
+      const y = r.top - hostRect.top - 4 - row * 13;
+      parts.push(`<text data-hold="${hold}" x="${x}" y="${y}" text-anchor="middle" font-size="11" font-weight="500" fill="${verdictHex('early', dark)}" stroke="${dark ? OK.ink : OK.white}" stroke-width="3" paint-order="stroke">${HOLD_WORD[hold]}</text>`);
     }
     // Ghost noteheads for wrong pitches.
     for (const w of practiceLive.wrongs) {
