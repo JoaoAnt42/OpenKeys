@@ -209,7 +209,7 @@ class PracticeController {
     at(up, () => liveKeys.playOff(midi, token));
   }
 
-  private onFeedback(fb: FollowerFeedback, score: Score) {
+  private onFeedback(fb: FollowerFeedback & { pass: number }, score: Score) {
     const s = getSettings();
     switch (fb.type) {
       case 'hit':
@@ -219,7 +219,8 @@ class PracticeController {
         liveKeys.mark(fb.midi, 'hit');
         break;
       case 'hold':
-        practiceLive.hold(fb.noteId, fb.midi, fb.verdict);
+        if (fb.pass === this.session?.stats.pass) practiceLive.hold(fb.noteId, fb.verdict);
+        if (fb.verdict === 'long') practiceLive.overheld.set(fb.midi, fb.noteId);
         break;
       case 'wrong': {
         const near = fb.nearNoteId ? score.notes.find((n) => n.id === fb.nearNoteId) : undefined;

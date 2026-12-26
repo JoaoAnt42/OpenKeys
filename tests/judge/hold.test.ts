@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHoldRules, HoldTracker, type HoldRule } from '../../src/core/judge/hold';
 import { TIMING_PRESETS } from '../../src/core/judge/windows';
+import { TempoMap } from '../../src/core/score/tempo';
 import type { NoteEvent } from '../../src/core/types';
 import { piece, type Written } from '../synth';
 
@@ -59,11 +60,48 @@ describe('hold tracker with the sustain pedal', () => {
   });
 });
 
+const rule = (written: number, tolerance: number, endBeat: number) => ({ written, tolerance, shortest: written - tolerance, endBeat, reachable: true });
+
+interface Case {
+  name: string;
+  right: Written[];
+  left?: Written[];
+  preset?: keyof typeof TIMING_PRESETS;
+  loopEnd?: number;
+  slowsAt?: number;
+  expected: HoldRule | null;
+}
+
+const CASES: Case[] = [
+  { name: 'allows a quarter of the length plus the OK window', right: [[0, 4, 60]], expected: rule(2, 0.65, 4) },
+  { name: 'follows a wider OK window', right: [[0, 4, 60]], preset: 'relaxed', expected: rule(2, 0.72, 4) },
+  { name: 'checks a note of 0.4 s', right: [[0, 0.8, 60]], expected: rule(0.4, 0.25, 0.8) },
+  { name: 'does not check a note under 0.4 s', right: [[0, 0.79, 60]], expected: null },
+  { name: 'does not check a grace note', right: [[0, 4, 60, { grace: true }]], expected: null },
+  { name: 'cuts the note at the end of the loop', right: [[2, 4, 60]], loopEnd: 4, expected: rule(1, 0.4, 4) },
+  { name: 'follows a tempo change under the note', right: [[2, 4, 60]], slowsAt: 4, expected: rule(3, 0.9, 6) },
+  { name: 'ends the hold where the same hand strikes the pitch again', right: [[0, 4, 60], [2, 1, 60]], expected: rule(1, 0.4, 2) },
+  { name: 'ends the hold where the other hand strikes the pitch again', right: [[0, 4, 60]], left: [[2, 1, 60]], expected: rule(1, 0.4, 2) },
+  { name: 'runs the hold through a tie of the same pitch', right: [[0, 2, 60], [2, 2, 60, { tiedFromPrevious: true }]], expected: rule(2, 0.65, 4) },
+];
+
+const rounded = (r: HoldRule | null) => r && Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? Number(v.toFixed(6)) : v]));
+
+describe('hold rules', () => {
+  it.each(CASES)('$name', ({ right, left, preset = 'standard', loopEnd, slowsAt, expected }) => {
+    const tempoMap = [{ beat: 0, bpm: 120 }, ...(slowsAt ? [{ beat: slowsAt, bpm: 60 }] : [])];
+    const tm = new TempoMap(tempoMap);
+    const rules = createHoldRules(piece(right, left).notes, TIMING_PRESETS[preset], loopEnd);
+
+    expect(rounded(rules('n0', (startBeat, beats) => tm.durationSec(startBeat, beats)))).toEqual(rounded(expected));
+  });
+});
+
 describe('notes the hand cannot keep holding', () => {
   it('is out of reach only when the same hand plays more than 14 semitones away before the note ends', () => {
     const held: Written = [0, 4, 60];
     const reachable = (right: Written[], left: Written[] = []) =>
-      createHoldRules(piece(right, left).notes, TIMING_PRESETS.standard)('n0', 0.5)?.reachable;
+      createHoldRules(piece(right, left).notes, TIMING_PRESETS.standard)('n0', (_startBeat, beats) => beats * 0.5)?.reachable;
 
     expect({
       fifteenAbove: reachable([held, [1, 1, 75]]),

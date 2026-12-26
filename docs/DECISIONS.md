@@ -183,10 +183,11 @@ frustrating feedback**. This file records those choices and why.
     `npm run dev` server runs `yt-dlp` and hands the audio to the same import as a file. Downloading is against
     YouTube's terms, so the public build has none of it: the page code loads only in dev, and a test checks that no
     file in `dist` mentions it. The dev server stops when port 5173 is taken, because songs are saved per address.
-47. **Long notes have to be held.** A note written as 0.4 s or longer at the practice tempo (ties as one) is
-    checked for how long it was held, within 25 % of that length plus the OK timing window, both ways. The sustain
-    pedal counts as holding. Wait stays on the note until then, and the first try is what counts; Wait and Follow me
-    have no fixed clock, so *too long* means still down after playing something written at or after the note's end.
+47. **Long notes have to be held.** A note written as 0.4 s or longer at the practice tempo (ties as one, ending
+    where either hand strikes the same key again) is checked for how long it was held, within 25 % of that length
+    plus the OK timing window, both ways. The sustain pedal counts as holding. Wait stays on the note until then,
+    and the first try is what counts; Wait and Follow me have no fixed clock, so *too long* means still down after
+    playing something written at or after the note's end.
     Holds can take off at most 5 % of the score (48), since imported lengths are often imprecise. A note isn't *short* when the same hand
     has to play out of reach before it ends, the microphone only reports an abrupt early release (never *long*),
     and rhythm drills aren't judged for holds.

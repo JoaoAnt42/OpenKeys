@@ -1,40 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PracticeSession, type SessionConfig } from '../../src/core/session';
-import { Player, type TickSource } from '../../src/core/playback/player';
-import { RecordingSink } from '../../src/core/playback/sink';
+import type { SessionConfig } from '../../src/core/session';
 import type { FollowMeFollower } from '../../src/core/follow/followme';
 import type { TakeResult } from '../../src/core/judge/types';
 import type { InputSource, NoteEvent, Score } from '../../src/core/types';
 import { piece, type Written } from '../synth';
-
-class Ticks implements TickSource {
-  cbs = new Set<() => void>();
-  onTick(cb: () => void) {
-    this.cbs.add(cb);
-    return () => this.cbs.delete(cb);
-  }
-  run() {
-    for (const cb of [...this.cbs]) cb();
-  }
-}
-
-const base: SessionConfig = {
-  mode: 'playalong',
-  hands: 'both',
-  tempoFactor: 1,
-  range: null,
-  loop: false,
-  ramp: { enabled: false, start: 0.6, step: 0.05, target: 1 },
-  preset: 'standard',
-  source: 'midi',
-  accompaniment: false,
-  appAudioAllowed: true,
-  metronome: false,
-  subdivision: 1,
-  countInBars: 0,
-  chordWindow: 0.12,
-  confidenceThreshold: 0.55,
-};
+import { sessionHarness } from './harness';
 
 interface Key {
   time: number;
@@ -50,6 +20,7 @@ interface Mark {
   time: number;
   at: number;
   down: boolean;
+  pass: number;
 }
 
 const key = (midi: number, from: number, to: number, abrupt?: boolean): Key[] => [
@@ -58,57 +29,40 @@ const key = (midi: number, from: number, to: number, abrupt?: boolean): Key[] =>
 ];
 
 function harness(cfg: Partial<SessionConfig>, score: Score) {
-  let t = 1;
-  const ticks = new Ticks();
-  const sink = new RecordingSink();
-  const player = new Player(() => t, ticks, sink, sink);
-  player.setScore(score);
-  const down = new Set<number>();
-  const config = { ...base, ...cfg };
-  const s = new PracticeSession(score, config, {
-    player,
-    now: () => t,
-    onTick: (cb) => ticks.onTick(cb),
-    isHeld: (midi) => down.has(midi),
-    pedalDown: () => false,
-    playNow: () => {},
-  });
+  const config: Partial<SessionConfig> = { mode: 'playalong', hands: 'both', accompaniment: false, ...cfg };
+  const h = sessionHarness(score, config);
+  const { s, bus, player, now } = h;
   const marks: Mark[] = [];
   s.feedback.on((fb) => {
-    if (fb.type === 'hold') marks.push({ noteId: fb.noteId, midi: fb.midi, verdict: fb.verdict, time: fb.time, at: t, down: down.has(fb.midi) });
+    if (fb.type === 'hold') marks.push({ noteId: fb.noteId, midi: fb.midi, verdict: fb.verdict, time: fb.time, at: now(), down: bus.held.has(fb.midi), pass: fb.pass });
   });
   const queue: Key[] = [];
   const send = (k: Key) => {
-    if (k.kind === 'noteOn') down.add(k.midi);
-    else down.delete(k.midi);
     const e: NoteEvent = {
       kind: k.kind,
       midi: k.midi,
       time: k.time,
       velocity: k.kind === 'noteOn' ? 0.6 : 0,
       confidence: 1,
-      source: config.source,
+      source: config.source ?? 'midi',
       abrupt: k.abrupt,
     };
-    s.handleNote(e);
+    bus.push(e);
   };
   const play = (...keys: Key[]) => {
     queue.push(...keys);
     queue.sort((a, b) => a.time - b.time);
   };
-  const runTo = (until: number) => {
-    while (t < until) {
-      t += 0.01;
+  const runTo = (until: number) =>
+    h.runTo(until, (t) => {
       while (queue.length && queue[0].time <= t) send(queue.shift()!);
-      ticks.run();
-    }
-  };
+    });
   const start = () => {
     s.start();
-    return player.timeline.isEmpty ? t + 1 : player.timeline.timeAt(0);
+    return player.timeline.isEmpty ? now() + 1 : player.timeline.timeAt(0);
   };
   const id = (midi: number) => score.notes.find((n) => n.midi === midi)!.id;
-  return { s, marks, play, runTo, start, id, now: () => t };
+  return { s, marks, play, runTo, start, id, now };
 }
 
 const holdOf = (result: TakeResult | null, noteId: string) => result?.notes.find((n) => n.noteId === noteId)?.hold;
@@ -140,6 +94,20 @@ describe.each(['playalong', 'loop'] as const)('holds in %s', (mode) => {
     expect(h.marks).toMatchObject([{ noteId: h.id(60), midi: 60, verdict: 'long', down: true }]);
     expect({ overheld: holdOf(result, h.id(60)), held: holdOf(result, h.id(62)) }).toEqual({ overheld: 'long', held: 'ok' });
   });
+
+  it('judges a note by the seconds written across a tempo change', () => {
+    const tempoMap = [
+      { beat: 0, bpm: 120 },
+      { beat: 4, bpm: 60 },
+    ];
+    const h = harness({ mode }, { ...piece([[0, 2, 60], [2, 4, 62], [8, 1, 64]]), tempoMap });
+    const start = h.start();
+    h.play(...key(60, start, start + 0.9), ...key(62, start + 1, start + 4));
+    h.runTo(start + 5);
+    const result = h.s.stop();
+
+    expect({ marks: h.marks, hold: holdOf(result, h.id(62)) }).toEqual({ marks: [], hold: 'ok' });
+  });
 });
 
 describe('holds across a loop restart', () => {
@@ -158,6 +126,29 @@ describe('holds across a loop restart', () => {
 
     const kept = run(5.5);
     expect(kept.marks).toMatchObject([{ midi: 62, verdict: 'long', down: true }]);
+  });
+
+  it('files a mark under the pass of the press', () => {
+    const h = harness({ mode: 'loop' }, piece([[0, 2, 60], [6, 2, 62]]));
+    const start = h.start();
+    h.play(...key(62, start + 3, start + 5.5), ...key(60, start + 4.2, start + 6));
+    h.runTo(start + 7);
+
+    expect(h.marks.map((m) => [m.midi, m.verdict, m.pass])).toEqual([
+      [62, 'long', 0],
+      [60, 'long', 1],
+    ]);
+  });
+
+  it('judges the take at the tempo of its own pass after the ramp moved on', () => {
+    const h = harness({ mode: 'loop', ramp: { enabled: true, start: 0.6, step: 0.2, target: 1 } }, piece([[0, 2, 60], [2, 2, 62]]));
+    const start = h.start();
+    h.play(...key(60, start, start + 2), ...key(62, start + 1.67, start + 3.1));
+    h.runTo(start + 4);
+    const result = h.s.stop();
+
+    expect(h.s.stats.currentTempo).toBe(0.8);
+    expect({ marks: h.marks, hold: holdOf(result, h.id(60)) }).toEqual({ marks: [], hold: 'ok' });
   });
 });
 
@@ -203,6 +194,42 @@ describe('holds in follow me', () => {
 
     expect(h.marks).toMatchObject([{ noteId: h.id(50), midi: 50, verdict: 'long', down: true }]);
     expect({ movedOn: holdOf(result, h.id(48)), stayed: holdOf(result, h.id(50)) }).toEqual({ movedOn: 'ok', stayed: 'long' });
+  });
+
+  it('judges the take by the rule of the press after the tempo drifts', () => {
+    const later = [72, 74, 76, 77, 79, 81];
+    const h = warmedUp([[12, 4, 70], ...later.map((midi, i): Written => [16 + i, 1, midi])]);
+    h.play(...key(70, h.at, h.at + 3.5), ...later.flatMap((midi, i) => key(midi, h.at + 10 + i * 3, h.at + 12.5 + i * 3)));
+    h.runTo(h.at + 28);
+    const result = h.s.stop();
+
+    expect((h.s.currentFollower as FollowMeFollower).localSecPerBeat).toBeGreaterThan(1.8);
+    expect({ marks: h.marks, hold: holdOf(result, h.id(70)) }).toEqual({ marks: [], hold: 'ok' });
+  });
+});
+
+describe('a note the clock does not time', () => {
+  it.each(['wait', 'followme'] as const)('%s: is not short once the music has reached its end, however fast', (mode) => {
+    const h = harness({ mode }, piece([[0, 1, 64], [1, 1, 65], [2, 1, 67], [3, 1, 69]], [[0, 2, 48]]));
+    const start = h.start();
+    h.play(...key(48, start, start + 0.52), ...key(64, start, start + 0.25), ...key(65, start + 0.26, start + 0.5), ...key(67, start + 0.51, start + 0.8));
+    h.runTo(start + 1);
+    expect(h.s.upcoming(h.now())[0].notes.map((n) => n.midi)).not.toContain(67);
+    const result = h.s.stop();
+
+    expect({ marks: h.marks, bass: holdOf(result, h.id(48)) }).toEqual({ marks: [], bass: 'ok' });
+  });
+});
+
+describe('rhythm drills', () => {
+  it.each(['playalong', 'wait'] as const)('%s: judges no holds', (mode) => {
+    const h = harness({ mode, anyPitch: true }, piece([[0, 4, 60], [4, 1, 62]]));
+    const start = h.start();
+    h.play(...key(60, start, start + 0.3));
+    h.runTo(start + 3);
+    const result = h.s.stop()!;
+
+    expect({ marks: h.marks, hold: result.hold, judged: result.notes.filter((n) => n.hold) }).toEqual({ marks: [], hold: null, judged: [] });
   });
 });
 

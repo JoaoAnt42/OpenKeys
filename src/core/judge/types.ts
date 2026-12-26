@@ -5,7 +5,8 @@ export type TimingVerdict = 'perfect' | 'good' | 'ok' | 'early' | 'late' | 'wron
 
 export type DynamicsVerdict = 'ok' | 'tooLoud' | 'tooSoft';
 
-export type HoldVerdict = 'ok' | 'short' | 'long';
+export type HoldFault = 'short' | 'long';
+export type HoldVerdict = 'ok' | HoldFault;
 
 export interface NoteResult {
   noteId: string;

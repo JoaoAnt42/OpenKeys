@@ -1,88 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import type { FollowerFeedback } from '../../src/core/follow/types';
-import { Player, type TickSource } from '../../src/core/playback/player';
-import { RecordingSink } from '../../src/core/playback/sink';
-import { PracticeSession, type SessionConfig } from '../../src/core/session';
+import type { SessionConfig } from '../../src/core/session';
 import type { NoteEvent, Score } from '../../src/core/types';
-import { piece } from '../synth';
+import { piece, type Written } from '../synth';
+import { sessionHarness } from './harness';
 
-class Ticks implements TickSource {
-  cbs = new Set<() => void>();
-  onTick(cb: () => void) {
-    this.cbs.add(cb);
-    return () => this.cbs.delete(cb);
-  }
-  run() {
-    for (const cb of [...this.cbs]) cb();
-  }
-}
-
-const base: SessionConfig = {
-  mode: 'wait',
-  hands: 'R',
-  tempoFactor: 1,
-  range: null,
-  loop: false,
-  ramp: { enabled: false, start: 0.6, step: 0.05, target: 1 },
-  preset: 'standard',
-  source: 'midi',
-  accompaniment: true,
-  appAudioAllowed: true,
-  metronome: false,
-  subdivision: 1,
-  countInBars: 0,
-  chordWindow: 0.12,
-  confidenceThreshold: 0.55,
-};
-
-function harness(score: Score, cfg: Partial<SessionConfig> = {}) {
-  let t = 1;
-  const ticks = new Ticks();
-  const sink = new RecordingSink();
-  const player = new Player(() => t, ticks, sink, sink);
-  player.setScore(score);
-  const held = new Set<number>();
-  const played: number[] = [];
+function harness(score: Score, cfg: Partial<SessionConfig> = {}, { pedalDown = false } = {}) {
+  const h = sessionHarness(score, cfg);
+  const { s, played, now } = h;
   const log: FollowerFeedback[] = [];
-  const s = new PracticeSession(score, { ...base, ...cfg }, {
-    player,
-    now: () => t,
-    onTick: (cb) => ticks.onTick(cb),
-    isHeld: (midi) => held.has(midi),
-    pedalDown: () => false,
-    playNow: (notes) => played.push(...notes.map((n) => n.midi)),
-  });
   s.feedback.on((fb) => log.push(fb));
+  const pedal = (down: boolean) => h.bus.push({ kind: 'pedal', midi: 64, time: now(), velocity: down ? 1 : 0, confidence: 1, source: 'midi' });
+  if (pedalDown) pedal(true);
   s.start();
-  const send = (kind: NoteEvent['kind'], midi: number) => s.handleNote({ kind, midi, time: t, velocity: kind === 'noteOn' ? 0.6 : 0, confidence: 1, source: 'midi' });
+  const send = (kind: NoteEvent['kind'], midi: number) => h.bus.push({ kind, midi, time: now(), velocity: kind === 'noteOn' ? 0.6 : 0, confidence: 1, source: 'midi' });
   return {
     s,
     played,
-    now: () => t,
+    now,
     down(...midis: number[]) {
-      for (const m of midis) {
-        held.add(m);
-        send('noteOn', m);
-      }
+      for (const m of midis) send('noteOn', m);
     },
     up(...midis: number[]) {
-      for (const m of midis) {
-        held.delete(m);
-        send('noteOff', m);
-      }
+      for (const m of midis) send('noteOff', m);
     },
     wait(seconds: number) {
-      const until = t + seconds;
-      while (t < until - 1e-9) {
-        t += 0.01;
-        ticks.run();
-      }
+      h.runTo(now() + seconds);
     },
+    pedal,
+    viewBeat: () => s.viewBeat(now()),
     advances: () => log.flatMap((f) => (f.type === 'advance' ? [f.eventIndex] : [])),
     holds: () => log.flatMap((f) => (f.type === 'hold' ? [{ noteId: f.noteId, midi: f.midi, verdict: f.verdict, time: f.time }] : [])),
     hits: () => log.flatMap((f) => (f.type === 'hit' ? [{ noteId: f.noteId, verdict: f.verdict, replay: f.replay ?? false }] : [])),
     wrongs: () => log.filter((f) => f.type === 'wrong').length,
-    upcoming: () => s.upcoming(t).flatMap((e) => e.notes.map((n) => n.midi)).sort((a, b) => a - b),
+    upcoming: () => s.upcoming(now()).flatMap((e) => e.notes.map((n) => n.midi)).sort((a, b) => a - b),
     results: () => Object.fromEntries((s.stop()?.notes ?? []).map((r) => [r.noteId, r])),
   };
 }
@@ -291,7 +242,7 @@ describe('wait mode holds the music', () => {
     h.wait(2.1);
     h.up(60);
     h.down(62);
-    h.wait(0.5);
+    h.wait(1.7);
     expect(h.advances()).toEqual([1]);
     if (action === 'skip') {
       h.s.skip();
@@ -301,5 +252,159 @@ describe('wait mode holds the music', () => {
     }
     const r = h.results();
     expect([r.n0.hold, r.n1.hold, r.n1.verdict]).toEqual(['ok', undefined, 'perfect']);
+  });
+
+  it.each([
+    { other: 'a held bass', beats: 4 },
+    { other: 'a note too short to check', beats: 0.5 },
+  ])('replays a chord note let go early without asking again for $other', ({ beats }) => {
+    const h = harness(piece([[0, 1, 64], [1, 1, 65]], [[0, beats, 48]]), { hands: 'both' });
+    h.down(48, 64);
+    h.wait(0.1);
+    h.up(48, 64);
+    h.wait(0.3);
+    h.down(64);
+    h.wait(0.6);
+    expect(h.advances()).toEqual([1]);
+    expect(h.upcoming()).toEqual([65]);
+  });
+
+  it('judges a chord note pressed twice before the chord is down on the second press', () => {
+    const h = harness(piece([[0, 1, 64], [1, 1, 65]], [[0, 4, 48]]), { hands: 'both' });
+    h.down(48);
+    h.wait(0.3);
+    h.up(48);
+    h.down(62);
+    h.up(62);
+    h.wait(0.3);
+    const again = h.now();
+    h.down(48);
+    h.wait(0.5);
+    h.down(64);
+    h.wait(1.6);
+    h.up(48, 64);
+    expect(h.advances()).toEqual([1]);
+    const bass = h.results().n0;
+    expect({ playedTime: bass.playedTime, hold: bass.hold, verdict: bass.verdict, playedMidi: bass.playedMidi }).toEqual({
+      playedTime: again,
+      hold: 'ok',
+      verdict: 'perfect',
+      playedMidi: undefined,
+    });
+  });
+
+  it('asks again for a chord note lifted before the chord is down', () => {
+    const h = harness(piece([[0, 4, 60], [0, 4, 64], [4, 1, 72]]));
+    h.down(60);
+    h.wait(0.03);
+    h.up(60);
+    expect(h.upcoming()).toEqual([60, 64]);
+    h.wait(0.03);
+    h.down(64);
+    expect(h.upcoming()).toEqual([60]);
+    h.wait(2.5);
+    expect(h.advances()).toEqual([]);
+    h.down(60);
+    h.wait(2.1);
+    expect(h.advances()).toEqual([1]);
+  });
+
+  it('gives no mark and no verdict to a bass note still sounding when skip is pressed', () => {
+    const h = harness(piece([[0, 1, 64], [1, 1, 65], [2, 1, 67]], [[0, 4, 48]]), { hands: 'both' });
+    h.down(48, 64);
+    h.wait(0.6);
+    expect(h.advances()).toEqual([1]);
+    h.up(64);
+    h.s.skip();
+    h.up(48);
+    expect(h.holds()).toEqual([]);
+    const r = h.results();
+    expect([r.n0.hold, r.n1.hold]).toEqual([undefined, 'ok']);
+  });
+
+  it('holds the music for the seconds written across a tempo change', () => {
+    const tempoMap = [
+      { beat: 0, bpm: 120 },
+      { beat: 2, bpm: 60 },
+    ];
+    const h = harness({ ...longThenNext(), tempoMap });
+    h.down(60);
+    h.wait(2.8);
+    expect(h.advances()).toEqual([]);
+    h.wait(0.3);
+    expect(h.advances()).toEqual([1]);
+    h.up(60);
+    expect(h.holds()).toEqual([]);
+  });
+
+  it('marks the next note wrong after an unrelated key during a hold', () => {
+    const h = harness(longThenNext());
+    h.down(60);
+    h.wait(0.8);
+    h.down(55);
+    expect(h.wrongs()).toBe(1);
+    h.up(55);
+    h.wait(1.3);
+    h.down(62);
+    const next = h.results().n1;
+    expect({ verdict: next.verdict, playedMidi: next.playedMidi }).toEqual({ verdict: 'wrong', playedMidi: 55 });
+  });
+
+  it.each([
+    { pedalUpAfter: 1, advances: [], upcoming: [60], marks: ['short'], hold: 'short' },
+    { pedalUpAfter: 2.5, advances: [1], upcoming: [62], marks: [], hold: 'ok' },
+  ])('counts a released key as held until the pedal comes up ($pedalUpAfter s)', ({ pedalUpAfter, advances, upcoming, marks, hold }) => {
+    const h = harness(longThenNext());
+    h.down(60);
+    h.pedal(true);
+    h.up(60);
+    h.wait(pedalUpAfter);
+    h.pedal(false);
+    expect({ advances: h.advances(), upcoming: h.upcoming(), marks: h.holds().map((x) => x.verdict) }).toEqual({ advances, upcoming, marks });
+    expect(h.results().n0.hold).toBe(hold);
+  });
+
+  it('honours a pedal that was already down when the take started', () => {
+    const h = harness(longThenNext(), {}, { pedalDown: true });
+    h.down(60);
+    h.up(60);
+    h.wait(2.1);
+    expect({ advances: h.advances(), marks: h.holds() }).toEqual({ advances: [1], marks: [] });
+    expect(h.results().n0.hold).toBe('ok');
+  });
+
+  it.each([
+    { where: 'towards the next note', written: [[0, 4, 60], [4, 1, 62]] as Written[] },
+    { where: 'to the end of the last note', written: [[0, 4, 60]] as Written[] },
+  ])('moves the view with the hold $where', ({ written }) => {
+    const h = harness(piece(written));
+    h.down(60);
+    h.wait(1);
+    expect(h.viewBeat()).toBeCloseTo(2, 1);
+  });
+
+  it('moves on when a note the hand cannot keep holding is let go early', () => {
+    const h = harness(piece([[0, 4, 60], [3.5, 1, 80]]));
+    h.down(60);
+    h.wait(0.3);
+    h.up(60);
+    expect({ advances: h.advances(), marks: h.holds() }).toEqual({ advances: [1], marks: [] });
+    expect(h.results().n0.hold).toBe('ok');
+  });
+
+  it('counts the first note of the next loop pass pressed early', () => {
+    const h = harness(piece([[0, 4, 62], [4, 4, 60]]), { loop: true });
+    h.down(62);
+    h.wait(2.1);
+    h.up(62);
+    h.down(60);
+    h.wait(0.8);
+    h.down(62);
+    h.wait(1.3);
+    expect(h.advances()).toEqual([1, 0]);
+    expect(h.hits().map((x) => x.noteId)).toEqual(['n0', 'n1', 'n0']);
+    expect({ upcoming: h.upcoming(), wrongs: h.wrongs() }).toEqual({ upcoming: [], wrongs: 0 });
+    h.wait(2.1);
+    expect(h.advances()).toEqual([1, 0, 1]);
   });
 });

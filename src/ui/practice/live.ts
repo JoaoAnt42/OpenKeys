@@ -1,4 +1,4 @@
-import type { TimingVerdict } from '../../core/judge/types';
+import type { HoldFault, TimingVerdict } from '../../core/judge/types';
 import { OK } from '../design/palette';
 import type { IconName } from '../components/Icon';
 
@@ -18,7 +18,7 @@ class PracticeLive {
   secPerBeat = 0.5;
   marks = new Map<string, TimingVerdict>();
   wrongs: WrongMark[] = [];
-  holds = new Map<string, 'short' | 'long'>();
+  holds = new Map<string, HoldFault>();
   overheld = new Map<number, string>();
   /** Brief hit-line flashes: midi -> {kind, until (performance.now ms)} */
   flashes = new Map<number, { kind: 'hit' | 'wrong' | 'missed'; until: number }>();
@@ -44,9 +44,8 @@ class PracticeLive {
     this.changed();
   }
 
-  hold(noteId: string, midi: number, verdict: 'short' | 'long') {
+  hold(noteId: string, verdict: HoldFault) {
     this.holds.set(noteId, verdict);
-    if (verdict === 'long') this.overheld.set(midi, noteId);
     this.changed();
   }
 
@@ -64,11 +63,11 @@ class PracticeLive {
     this.marks.clear();
     this.wrongs = [];
     this.holds.clear();
-    this.overheld.clear();
   }
 
   reset() {
     this.clearMarks();
+    this.overheld.clear();
     this.flashes.clear();
     this.changed();
   }

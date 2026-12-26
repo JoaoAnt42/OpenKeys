@@ -1,4 +1,4 @@
-import type { PracticeReason, ScoreParts, TakeResult } from '../../core/judge/types';
+import type { HoldFault, PracticeReason, ScoreParts, TakeResult } from '../../core/judge/types';
 import type { Score } from '../../core/types';
 import { VERDICT_STYLE } from './live';
 import { Icon } from '../components/Icon';
@@ -47,7 +47,7 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
   for (const r of result.notes) counts.set(r.verdict, (counts.get(r.verdict) ?? 0) + 1);
   const headline =
     result.score >= 90 ? 'Excellent' : result.score >= 80 ? 'Well played' : result.score >= 60 ? 'Good progress' : 'Slow it down and try again';
-  const heldAs = (verdict: 'short' | 'long') => result.notes.filter((r) => r.hold === verdict).length;
+  const heldAs = (verdict: HoldFault) => result.notes.filter((r) => r.hold === verdict).length;
   const letGoEarly = heldAs('short');
   const heldTooLong = heldAs('long');
   useEscape(true, onClose);

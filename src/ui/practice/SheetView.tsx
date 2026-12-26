@@ -115,6 +115,10 @@ function systemSpan(osmd: OSMDType, lines: StaffLines): { top: number; bottom: n
   };
 }
 
+function noteheads(g: GraphicalNote | null | undefined): HTMLElement[] {
+  return (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null | undefined)?.getNoteheadSVGs?.() ?? [];
+}
+
 function firstSystemBottom(osmd: OSMDType): number {
   const lines = osmd.GraphicSheet.MusicPages[0]?.MusicSystems[0]?.StaffLines;
   return lines?.length ? systemSpan(osmd, lines).bottom : 0;
@@ -363,7 +367,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
       const g = findGNote(id, n.midi);
       if (!g) continue;
       const hex = verdictHex(v, false); // sheet is drawn light and inverted in dark mode
-      const heads = (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] }).getNoteheadSVGs?.() ?? [];
+      const heads = noteheads(g);
       for (const h of heads) {
         for (const p of [h, ...Array.from(h.querySelectorAll('path'))]) {
           p.setAttribute('fill', hex);
@@ -383,7 +387,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
     for (const [id, hold] of practiceLive.holds) {
       const n = byId.get(id);
       const g = n && findGNote(id, n.midi);
-      const head = (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null | undefined)?.getNoteheadSVGs?.()[0];
+      const head = noteheads(g)[0];
       const r = head?.getBoundingClientRect();
       if (!head || !r || !r.width) continue;
       const words = holdWords.get(head) ?? new Set<string>();
@@ -402,7 +406,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
       const n = byId.get(w.nearNoteId);
       if (!n) continue;
       const g = findGNote(n.id, n.midi);
-      const head = (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null)?.getNoteheadSVGs?.()[0];
+      const head = noteheads(g)[0];
       const r = head?.getBoundingClientRect();
       if (!r || !r.width) continue;
       const steps = diatonicStep(w.midi, flats) - diatonicStep(n.midi, flats);
@@ -428,7 +432,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
         const seen = new Set<GraphicalNote>();
         for (const n of score.notes) {
           const g = findGNote(n.id, n.midi);
-          const head = (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null)?.getNoteheadSVGs?.()[0];
+          const head = noteheads(g)[0];
           if (!g || !head || seen.has(g)) continue;
           seen.add(g);
           const r = head.getBoundingClientRect();
