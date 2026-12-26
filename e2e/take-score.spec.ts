@@ -169,3 +169,22 @@ test('the library shows where a Full version comes from, only on songs that have
   await expect(card(page, 'The Entertainer')).toContainText('Full: Public-domain composition and Mutopia Project edition');
   await expect(card(page, 'Old MacDonald')).not.toContainText('Full:');
 });
+
+test('playing a note colours it on the sheet and leaves the note names as they were drawn', async ({ page }) => {
+  await openSong(page, 'Ode to Joy', 'Right hand');
+  const names = page.locator('.osmd-host + svg rect');
+  await expect(names.first()).toBeAttached();
+  await names.first().evaluate((el) => el.setAttribute('data-first-drawn', ''));
+  const coloured = page.locator('.osmd-host path[style*="fill"]');
+  const before = await coloured.count();
+
+  await page.getByRole('button', { name: /Start/ }).click();
+  await page.evaluate(() => {
+    const { runtime, useApp } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
+    const midi = useApp.getState().score.notes.find((n) => n.hand === 'R')!.midi;
+    runtime.bus.push({ kind: 'noteOn', midi, time: runtime.engine.now(), velocity: 0.7, confidence: 1, source: 'virtual' });
+  });
+
+  await expect.poll(() => coloured.count()).toBeGreaterThan(before);
+  await expect(page.locator('.osmd-host + svg rect[data-first-drawn]')).toHaveCount(1);
+});

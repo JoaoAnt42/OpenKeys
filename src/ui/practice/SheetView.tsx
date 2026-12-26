@@ -133,6 +133,8 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
   const wrapRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<SVGSVGElement>(null);
+  const marksRef = useRef<SVGGElement>(null);
+  const namesRef = useRef<SVGGElement>(null);
   const osmdRef = useRef<OSMDType | null>(null);
   const stepsRef = useRef<StepInfo[]>([]);
   const mapRef = useRef<StepMapping>({ beats: [], steps: [] });
@@ -333,6 +335,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
   // Verdict colouring + overlay.
   useEffect(() => {
     if (status !== 'ready') return;
+    drawNoteNames();
     const apply = () => drawMarks();
     apply();
     return practiceLive.subscribe(apply);
@@ -346,10 +349,72 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
     return info?.gnotes.find((g) => (g.sourceNote as unknown as { halfTone: number }).halfTone + 12 === midi) ?? null;
   };
 
+  // Beginner note names: a row of hand-coloured pills under each staff line (blue = right hand,
+  // soft purple = left, as on the keyboard and falling notes), so they never read as part of the
+  // black engraving. Chords stack top to bottom in pitch order.
+  const drawNoteNames = () => {
+    const layer = namesRef.current;
+    const host = hostRef.current;
+    if (!layer || !host) return;
+    layer.innerHTML = '';
+    const sheetSvg = host.querySelector('.osmd-host svg');
+    const osmd = osmdRef.current;
+    if (!namesShown || !sheetSvg || !osmd) return;
+    const hostRect = host.getBoundingClientRect();
+    const flats = (score.keySignatures[0]?.fifths ?? 0) < 0;
+    const svgTop = sheetSvg.getBoundingClientRect().top - hostRect.top;
+    const unit = 10 * osmd.zoom;
+    type Label = { midi: number; left: boolean; name: string };
+    const rows = new Map<unknown, number>();
+    const chords = new Map<unknown, { x: number; row: unknown; labels: Label[] }>();
+    // Keyed by graphical note: chord notes share one notehead group, repeats share one note.
+    const seen = new Set<GraphicalNote>();
+    for (const n of score.notes) {
+      const g = findGNote(n.id, n.midi);
+      const head = noteheads(g)[0];
+      if (!g || !head || seen.has(g)) continue;
+      seen.add(g);
+      const r = head.getBoundingClientRect();
+      if (!r.width) continue;
+      const entry = g.parentVoiceEntry?.parentStaffEntry;
+      const measure = entry?.parentMeasure;
+      const row = measure?.ParentStaffLine ?? head;
+      // Below the staff line's lowest note or stem (the depth OSMD left room under, see
+      // reservePillSpace), or below this note when that is unknown.
+      const base = measure && pillBase.current.get(measure.ParentStaffLine);
+      const staffBottom = measure ? svgTop + (measure.PositionAndShape.AbsolutePosition.y + (base ?? 4)) * unit : 0;
+      const body = (g as unknown as { getSVGGElement?: () => SVGGElement | null }).getSVGGElement?.()?.getBoundingClientRect();
+      const below = base ? staffBottom : Math.max(staffBottom, (body && body.height ? body.bottom : r.bottom) - hostRect.top);
+      rows.set(row, Math.max(rows.get(row) ?? 0, below));
+      const key = entry ?? head;
+      const chord = chords.get(key) ?? { x: r.left - hostRect.left + r.width / 2, row, labels: [] };
+      chord.labels.push({ midi: n.midi, left: n.hand === 'L', name: midiToName(n.midi, flats, false) });
+      chords.set(key, chord);
+    }
+    const scale = pillScale();
+    const H = PILL_H * scale;
+    const names: string[] = [];
+    for (const chord of chords.values()) {
+      const top = (rows.get(chord.row) ?? 0) + PILL_TOP * scale;
+      chord.labels.sort((a, b) => b.midi - a.midi);
+      chord.labels.forEach((l, i) => {
+        const w = Math.max(H, (7 * l.name.length + 8) * scale);
+        const y = top + i * (H + PILL_GAP * scale);
+        names.push(
+          `<rect x="${chord.x - w / 2}" y="${y}" width="${w}" height="${H}" rx="${H / 2}" fill="${l.left ? OK.purpleSoft : OK.blue}"/>` +
+            `<text x="${chord.x}" y="${y + H / 2}" dy="0.35em" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${11 * scale}" font-weight="500" fill="${l.left ? OK.ink : OK.white}">${l.name}</text>`,
+        );
+      });
+    }
+    layer.setAttribute('opacity', String(noteNameOpacity));
+    layer.innerHTML = names.join('');
+  };
+
   const drawMarks = () => {
     const overlay = overlayRef.current;
+    const marks = marksRef.current;
     const host = hostRef.current;
-    if (!overlay || !host) return;
+    if (!overlay || !marks || !host) return;
     const hostRect = host.getBoundingClientRect();
     // Reset previously coloured noteheads.
     for (const el of colored.current) {
@@ -416,60 +481,6 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
       parts.push(`<ellipse cx="${x}" cy="${y}" rx="${r.width / 2}" ry="${r.height / 2.3}" fill="none" stroke="${col}" stroke-width="2" opacity="0.85" transform="rotate(-20 ${x} ${y})"/>`);
       parts.push(`<text x="${x + r.width}" y="${y + 4}" font-size="11" font-weight="500" fill="${col}">${midiToName(w.midi, flats, false)}</text>`);
     }
-    // Beginner note names: a row of hand-coloured pills under each staff line (blue = right hand,
-    // soft purple = left, as on the keyboard and falling notes), so they never read as part of the
-    // black engraving. Chords stack top to bottom in pitch order.
-    if (namesShown) {
-      const sheetSvg = host.querySelector('.osmd-host svg');
-      const osmdNow = osmdRef.current;
-      if (sheetSvg && osmdNow) {
-        const svgTop = sheetSvg.getBoundingClientRect().top - hostRect.top;
-        const unit = 10 * osmdNow.zoom;
-        type Label = { midi: number; left: boolean; name: string };
-        const rows = new Map<unknown, number>();
-        const chords = new Map<unknown, { x: number; row: unknown; labels: Label[] }>();
-        // Keyed by graphical note: chord notes share one notehead group, repeats share one note.
-        const seen = new Set<GraphicalNote>();
-        for (const n of score.notes) {
-          const g = findGNote(n.id, n.midi);
-          const head = noteheads(g)[0];
-          if (!g || !head || seen.has(g)) continue;
-          seen.add(g);
-          const r = head.getBoundingClientRect();
-          if (!r.width) continue;
-          const entry = g.parentVoiceEntry?.parentStaffEntry;
-          const measure = entry?.parentMeasure;
-          const row = measure?.ParentStaffLine ?? head;
-          // Below the staff line's lowest note or stem (the depth OSMD left room under, see
-          // reservePillSpace), or below this note when that is unknown.
-          const base = measure && pillBase.current.get(measure.ParentStaffLine);
-          const staffBottom = measure ? svgTop + (measure.PositionAndShape.AbsolutePosition.y + (base ?? 4)) * unit : 0;
-          const body = (g as unknown as { getSVGGElement?: () => SVGGElement | null }).getSVGGElement?.()?.getBoundingClientRect();
-          const below = base ? staffBottom : Math.max(staffBottom, (body && body.height ? body.bottom : r.bottom) - hostRect.top);
-          rows.set(row, Math.max(rows.get(row) ?? 0, below));
-          const key = entry ?? head;
-          const chord = chords.get(key) ?? { x: r.left - hostRect.left + r.width / 2, row, labels: [] };
-          chord.labels.push({ midi: n.midi, left: n.hand === 'L', name: midiToName(n.midi, flats, false) });
-          chords.set(key, chord);
-        }
-        const scale = pillScale();
-        const H = PILL_H * scale;
-        const names: string[] = [];
-        for (const chord of chords.values()) {
-          const top = (rows.get(chord.row) ?? 0) + PILL_TOP * scale;
-          chord.labels.sort((a, b) => b.midi - a.midi);
-          chord.labels.forEach((l, i) => {
-            const w = Math.max(H, (7 * l.name.length + 8) * scale);
-            const y = top + i * (H + PILL_GAP * scale);
-            names.push(
-              `<rect x="${chord.x - w / 2}" y="${y}" width="${w}" height="${H}" rx="${H / 2}" fill="${l.left ? OK.purpleSoft : OK.blue}"/>` +
-                `<text x="${chord.x}" y="${y + H / 2}" dy="0.35em" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${11 * scale}" font-weight="500" fill="${l.left ? OK.ink : OK.white}">${l.name}</text>`,
-            );
-          });
-        }
-        parts.push(`<g opacity="${noteNameOpacity}">${names.join('')}</g>`);
-      }
-    }
     // Loop range highlight.
     const osmd = osmdRef.current;
     const loop = practiceLive.loop;
@@ -494,7 +505,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
     }
     overlay.setAttribute('width', String(host.scrollWidth));
     overlay.setAttribute('height', String(host.scrollHeight));
-    overlay.innerHTML = parts.join('');
+    marks.innerHTML = parts.join('');
   };
 
   // Measure hit-testing (click to jump, drag to loop).
@@ -551,7 +562,10 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
       {status === 'error' && <div className="notice bad" style={{ margin: 16 }}>Could not render this score: {error}. The falling-notes view still works.</div>}
       <div style={{ position: 'relative' }}>
         <div ref={hostRef} className="osmd-host" />
-        <svg ref={overlayRef} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', overflow: 'visible' }} aria-hidden="true" />
+        <svg ref={overlayRef} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', overflow: 'visible' }} aria-hidden="true">
+          <g ref={marksRef} />
+          <g ref={namesRef} />
+        </svg>
       </div>
     </div>
   );
