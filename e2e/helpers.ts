@@ -153,6 +153,13 @@ export async function openLibrary(page: Page) {
   await nav(page, 'Library').click();
 }
 
+export async function openMore(page: Page) {
+  const more = nav(page, 'More');
+  await expect(more).toBeVisible();
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+}
+
 export const MODEL = '**/models/**';
 export const SLOW = 40_000;
 export const ABC = 'X:1\nT:Little tune\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |\n';
