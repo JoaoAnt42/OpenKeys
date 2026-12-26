@@ -83,6 +83,9 @@ test('the results lead with the score and the judged parts, with hesitations and
   expect(text.slice(0, text.search(/\d+ \/ 100/))).not.toMatch(/Notes|Transitions|Held|%/);
   for (const part of ['Notes', 'Transitions', 'Held']) await expect(results.getByText(part, { exact: true }).first()).toBeVisible();
   for (const part of ['Rhythm', 'Dynamics']) await expect(results.getByText(part, { exact: true })).toHaveCount(0);
+  const figureOf = (part: string) => results.getByText(part, { exact: true }).first().locator('xpath=preceding-sibling::*[1]');
+  for (const part of ['Notes', 'Transitions', 'Held']) await expect(figureOf(part)).toHaveText(/^\d{1,3}%$/);
+  await expect(figureOf('Notes')).toHaveText('100%');
   await expect(results.getByText(/^\s*[1-9]\d* hesitations?$/)).toBeVisible();
   await expect(results.getByLabel(/stars/i)).toHaveCount(0);
 });

@@ -114,4 +114,10 @@ describe('progress store', () => {
       ]),
     );
   });
+
+  it('never makes a take that scored 0 the best score', async () => {
+    freshDb();
+    await recordTake(odeRH(), scoredTake(0, [], 'missed'));
+    expect(await bestScores()).toEqual(new Map());
+  });
 });
