@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { builtInEntries, importedEntries, loadScore, loadImport, deleteImportedScore, type LibraryEntry } from '../../core/progress/library';
+import { builtInEntries, importedEntries, loadScore, loadImport, deleteImportedScore, matchesQuery, type LibraryEntry } from '../../core/progress/library';
 import { measureMastery } from '../../core/progress/progress';
 import { serializeScore } from '../../core/score/json';
 import { useApp } from '../store';
@@ -44,7 +44,7 @@ export function Library() {
   const list = all
     .filter((e) => filter === 'all' || (filter === 'built-in') === e.builtIn)
     .filter((e) => e.difficulty <= maxDiff)
-    .filter((e) => !query || `${e.title} ${e.composer ?? ''}`.toLowerCase().includes(query.toLowerCase()))
+    .filter((e) => matchesQuery(e, query))
     .sort((a, b) => (sort === 'difficulty' ? a.difficulty - b.difficulty || a.maxDifficulty - b.maxDifficulty : sort === 'title' ? a.title.localeCompare(b.title) : (b.lastPlayedAt ?? b.addedAt ?? 0) - (a.lastPlayedAt ?? a.addedAt ?? 0)));
 
   const open = async (id: string) => {
