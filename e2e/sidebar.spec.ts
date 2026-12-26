@@ -512,3 +512,16 @@ for (const [orientation, device] of [
     });
   });
 }
+
+for (const [where, use, link] of [
+  ['sidebar', { viewport: { width: 1024, height: 720 } }, github],
+  ['phone header in landscape', phoneLandscape, (page: Page) => page.getByRole('banner').getByRole('link', { name: 'OpenKeys on GitHub' })],
+] as const) {
+  test.describe(() => {
+    test.use(use);
+    test(`the GitHub link in the ${where} opens the fork`, async ({ page }) => {
+      await openApp(page);
+      await expect(link(page)).toHaveAttribute('href', 'https://github.com/JoaoAnt42/OpenKeys');
+    });
+  });
+}

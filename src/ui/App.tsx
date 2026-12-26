@@ -220,7 +220,7 @@ export function App() {
             </div>
           </nav>
           <div className="nav-end">
-            <a className="icon-btn" href="https://github.com/PaulJoshi/OpenKeys" target="_blank" rel="noreferrer" aria-label="OpenKeys on GitHub" title="Free and open source, MIT licensed">
+            <a className="icon-btn" href="https://github.com/JoaoAnt42/OpenKeys" target="_blank" rel="noreferrer" aria-label="OpenKeys on GitHub" title="Free and open source, MIT licensed">
               <Icon name="github" />
             </a>
           </div>
