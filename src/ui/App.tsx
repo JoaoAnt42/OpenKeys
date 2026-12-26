@@ -4,6 +4,7 @@ import { runtime } from './runtime';
 import { registerPwa } from './pwa';
 import { keepScreenOn } from './wakeLock';
 import { PHONE_LANDSCAPE, PHONE_PORTRAIT, useDismiss, useEscape, useMedia } from './hooks';
+import { Sidebar } from './sidebar/Sidebar';
 import { FreePlay } from './screens/FreePlay';
 import { Toasts } from './components/Toasts';
 import { ImportSummary } from './components/ImportSummary';
@@ -48,13 +49,14 @@ export function App() {
   const immersive = useApp((s) => s.screen === 'practice' && !!s.score);
   const navOpen = useApp((s) => s.navOpen);
   const navRef = useRef<HTMLElement>(null);
-  useEscape(immersive && navOpen, () => setApp({ navOpen: false }));
   const portrait = useMedia(PHONE_PORTRAIT);
   const landscape = useMedia(PHONE_LANDSCAPE);
   const phone = portrait || landscape;
+  useEscape(phone && immersive && navOpen, () => setApp({ navOpen: false }));
   const [more, setMore] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   useDismiss(moreRef, phone && more, () => setMore(false));
+  useEffect(() => setMore(false), [phone]);
 
   useEffect(() => {
     void loadSettings();
@@ -74,6 +76,7 @@ export function App() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as Element).closest?.('.immersive .sidebar')) return;
       if (e.shiftKey) return; // Shift+letter = practice shortcuts
       // Computer keys play notes only when the virtual input is selected (clicks always work).
       if (useApp.getState().settings.inputSource !== 'virtual') return;
@@ -96,8 +99,9 @@ export function App() {
     };
   }, []);
 
-  // Auto-hiding nav: the mouse at the top edge or a swipe down from the top brings it back.
+  // Auto-hiding phone bar: the mouse at the top edge or a swipe down from the top brings it back.
   useEffect(() => {
+    if (!phone) return;
     if (!immersive) {
       setApp({ navOpen: false });
       return;
@@ -146,7 +150,7 @@ export function App() {
       window.removeEventListener('touchstart', touchStart);
       window.removeEventListener('touchmove', touchMove);
     };
-  }, [immersive, portrait, setApp]);
+  }, [immersive, portrait, phone, setApp]);
 
   // Drag-and-drop import anywhere.
   useEffect(() => {
@@ -199,29 +203,31 @@ export function App() {
   );
 
   return (
-    <div className={`app${screen === 'practice' ? ' practicing' : ''}${immersive ? ' immersive' : ''}${immersive && navOpen ? ' nav-open' : ''}`}>
+    <div className={`app${phone ? '' : ' sided'}${screen === 'practice' ? ' practicing' : ''}${immersive ? ' immersive' : ''}${immersive && navOpen ? ' nav-open' : ''}`}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="nav" key={portrait ? 'bottom' : 'top'} ref={navRef}>
-        <div className="brand">OpenKeys</div>
-        <nav aria-label="Main">
-          <div className="nav-links">{NAV.filter((n) => !phone || !n.more).map(navButton)}</div>
-          {phone && (
+      {phone ? (
+        <header className="nav" key={portrait ? 'bottom' : 'top'} ref={navRef}>
+          <div className="brand">OpenKeys</div>
+          <nav aria-label="Main">
+            <div className="nav-links">{NAV.filter((n) => !n.more).map(navButton)}</div>
             <div className="nav-more" ref={moreRef}>
               <button aria-expanded={more} aria-current={NAV.some((n) => n.more && n.id === screen) ? 'page' : undefined} onClick={() => setMore(!more)}>
                 More
               </button>
               {more && <div className="nav-more-list">{NAV.filter((n) => n.more).map(navButton)}</div>}
             </div>
-          )}
-        </nav>
-        <div className="nav-end">
-          <a className="icon-btn" href="https://github.com/PaulJoshi/OpenKeys" target="_blank" rel="noreferrer" aria-label="OpenKeys on GitHub" title="Free and open source, MIT licensed">
-            <Icon name="github" />
-          </a>
-        </div>
-      </header>
+          </nav>
+          <div className="nav-end">
+            <a className="icon-btn" href="https://github.com/PaulJoshi/OpenKeys" target="_blank" rel="noreferrer" aria-label="OpenKeys on GitHub" title="Free and open source, MIT licensed">
+              <Icon name="github" />
+            </a>
+          </div>
+        </header>
+      ) : (
+        <Sidebar immersive={immersive}>{NAV.map(navButton)}</Sidebar>
+      )}
       <main className="main" id="main" tabIndex={-1}>
         {render ? render() : <div className="page muted">Loading…</div>}
       </main>

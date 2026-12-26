@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openOdeRH, type OK } from './helpers';
+import { goTo, openApp, openOdeRH, toolbarButton, type OK } from './helpers';
 
 test('wait mode: right notes advance, a wrong note is graded and coached', async ({ page }) => {
   await openOdeRH(page);
@@ -55,24 +55,33 @@ test('play-along: timing, a wrong note and a missed note are graded', async ({ p
   await expect(results).toContainText('Trouble spots');
 });
 
-test('the nav hides while a piece is open and comes back at the top edge', async ({ page }) => {
+test('the sidebar stays away while a piece is open, the top edge brings nothing, and Menu opens it', async ({ page }) => {
   await openOdeRH(page);
-  const nav = page.locator('header.nav');
+  const sidebar = page.getByRole('complementary', { name: 'Sidebar' });
+  const screens = page.getByRole('navigation', { name: 'Main' });
+  const menu = toolbarButton(page, 'Menu');
+  await expect(menu).toBeVisible({ timeout: 3000 });
+  await expect(sidebar).toBeHidden();
   await page.mouse.move(400, 400);
-  await expect.poll(() => nav.evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
-  await page.mouse.move(400, 1);
-  await expect.poll(() => nav.evaluate((e) => e.getBoundingClientRect().top)).toBe(0);
-  await page.mouse.move(400, 500, { steps: 4 });
-  await expect.poll(() => nav.evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  await page.mouse.move(400, 1, { steps: 4 });
+  await page.waitForTimeout(300);
+  await expect(screens).toBeHidden({ timeout: 3000 });
+  await expect(sidebar).toBeHidden();
   // Every practice control fits on one line at desktop width.
   const tb = await page.locator('.toolbar').evaluate((e) => ({ h: (e as HTMLElement).offsetHeight, over: e.scrollWidth - e.clientWidth }));
   expect(tb.h).toBeLessThan(56);
   expect(tb.over).toBe(0);
+  await menu.click();
+  await expect(sidebar).toBeVisible({ timeout: 3000 });
+  await expect(screens).toBeVisible({ timeout: 3000 });
 });
 
 test('the sheet fits the screen width and keys stay lit while held', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
-  await openOdeRH(page);
+  await openApp(page);
+  await goTo(page, 'library');
+  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
+  await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
   const sheet = page.locator('.sheet-wrap');
   await expect(sheet.locator('.osmd-host svg')).toBeVisible();
   // No sideways scroll and no scrollbar taking width, also after a small resize.

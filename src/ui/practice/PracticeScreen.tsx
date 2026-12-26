@@ -70,6 +70,7 @@ function Practice({ score }: { score: Score }) {
   const settings = useApp((s) => s.settings);
   const update = useApp((s) => s.updateSettings);
   const go = useApp((s) => s.go);
+  const navOpen = useApp((s) => s.navOpen);
   const dark = useDark();
   const compact = useMedia('(max-height: 560px)');
   const portrait = useMedia(PHONE_PORTRAIT);
@@ -111,6 +112,9 @@ function Practice({ score }: { score: Score }) {
     useApp.getState().set({ versusOpen: next !== null });
   }, []);
   useEffect(() => () => useApp.getState().set({ versusOpen: false }), []);
+  useEffect(() => {
+    if (locked && !phone) useApp.getState().set({ navOpen: false });
+  }, [locked, phone]);
   const micMode = settings.inputSource === 'mic';
   const r = noteRange(score.notes);
   const width = useWindowWidth();
@@ -293,7 +297,7 @@ function Practice({ score }: { score: Score }) {
     const onKey = (e: KeyboardEvent) => {
       if (optionsOpen) return;
       const t = e.target as HTMLElement;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.closest?.('.sidebar') || e.metaKey || e.ctrlKey || e.altKey) return;
       const letterOk = e.shiftKey || settings.inputSource !== 'virtual';
       if (gameRef.current) {
         if (e.key === '?') setHelp(true);
@@ -417,7 +421,14 @@ function Practice({ score }: { score: Score }) {
   return (
     <div className={`practice${running ? ' playing' : ''}`} data-view={settings.view} data-input={settings.inputSource}>
       <div className="toolbar" role="toolbar" aria-label="Practice controls">
-        <button className="icon-btn soft nav-handle" onClick={() => useApp.getState().set({ navOpen: true })} aria-label="Menu" title="Menu">
+        <button
+          className="icon-btn soft nav-handle"
+          onClick={() => useApp.getState().set({ navOpen: phone || !navOpen })}
+          disabled={!phone && locked}
+          aria-expanded={navOpen}
+          aria-label="Menu"
+          title="Menu"
+        >
           <Icon name="menu" size={18} />
         </button>
         <button className={`btn small start${running ? '' : ' primary'}`} onClick={toggle} aria-keyshortcuts="Space" disabled={game !== null && !running}>

@@ -96,22 +96,19 @@ export function builtInEntries(): LibraryEntry[] {
 
 type Arrangements = Pick<LibraryEntry, 'variants' | 'notesMoved'>;
 
-const arrangementCache = new Map<string, Arrangements>();
-
-export function forgetArrangements(id: string): void {
-  arrangementCache.delete(id);
-}
+const arrangementCache = new Map<string, { scoreJson: string; arrangements: Arrangements }>();
 
 function importedArrangements(row: StoredScore): Arrangements {
+  const scoreJson = JSON.stringify(row.score);
   const hit = arrangementCache.get(row.id);
-  if (hit) return hit;
+  if (hit && hit.scoreJson === scoreJson) return hit.arrangements;
   try {
     const levels = deriveLevels(row.score);
     const arrangements = {
       variants: levels.map((s) => ({ id: s.id, label: s.variant!, difficulty: estimateDifficulty(s).level })),
       notesMoved: levels.some((s) => s.level === 2),
     };
-    arrangementCache.set(row.id, arrangements);
+    arrangementCache.set(row.id, { scoreJson, arrangements });
     return arrangements;
   } catch {
     return { variants: [{ id: row.id, label: 'Practise', difficulty: row.difficulty }] };
@@ -134,6 +131,37 @@ export async function importedEntries(): Promise<LibraryEntry[]> {
       measures: r.score?.measures?.length ?? 0,
     };
   });
+}
+
+export type SidebarPiece = LibraryEntry & { openId: string };
+
+const RECENT_PIECES = 5;
+
+const openingEasiest = (entry: LibraryEntry): SidebarPiece => ({ ...entry, openId: entry.variants[0].id });
+
+export async function sidebarPieces(): Promise<{ recent: SidebarPiece[]; mine: SidebarPiece[]; builtIn: SidebarPiece[] }> {
+  const [oldestTakesFirst, imported] = await Promise.all([getDb().sessions.orderBy('startedAt').toArray().catch(() => []), importedEntries().catch(() => [])]);
+  const mine = imported.map(openingEasiest);
+  const builtIn = builtInEntries().map(openingEasiest);
+  const pieces = [...builtIn, ...mine];
+  const pieceOf = new Map([
+    ...pieces.flatMap((piece) => piece.variants.map((v) => [v.id, piece] as const)),
+    ...pieces.map((piece) => [piece.id, piece] as const),
+  ]);
+  const oldestFirst = new Set<SidebarPiece>();
+  for (const { scoreId: id } of oldestTakesFirst) {
+    const level = parseLevelId(id);
+    const piece = pieceOf.get(id) ?? (level && pieceOf.get(level.baseId));
+    if (!piece) continue;
+    if (piece.variants.some((v) => v.id === id)) piece.openId = id;
+    oldestFirst.delete(piece);
+    oldestFirst.add(piece);
+  }
+  return { recent: [...oldestFirst].reverse().slice(0, RECENT_PIECES), mine, builtIn };
+}
+
+export function matchesQuery(entry: Pick<LibraryEntry, 'title' | 'composer'>, query: string): boolean {
+  return `${entry.title} ${entry.composer ?? ''}`.toLowerCase().includes(query.toLowerCase());
 }
 
 export async function importedRow(id: string): Promise<StoredScore | undefined> {
@@ -159,7 +187,6 @@ export async function saveImportedScore(score: Score): Promise<void> {
   const prev = await getDb().scores.get(score.id);
   if (prev) rec.addedAt = prev.addedAt;
   await getDb().scores.put(rec);
-  forgetArrangements(score.id);
 }
 
 export async function deleteImportedScore(id: string): Promise<void> {
@@ -170,7 +197,6 @@ export async function deleteImportedScore(id: string): Promise<void> {
     await db.measureStats.where('scoreId').anyOf(ids).delete();
     await db.reviews.where('scoreId').anyOf(ids).delete();
   });
-  forgetArrangements(id);
 }
 
 function hardestLevelUpTo(score: Score, wanted: Level): Score {

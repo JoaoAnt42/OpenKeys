@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { builtInEntries, importedEntries, loadScore, loadImport, deleteImportedScore, type LibraryEntry } from '../../core/progress/library';
+import { builtInEntries, importedEntries, loadImport, deleteImportedScore, matchesQuery, type LibraryEntry } from '../../core/progress/library';
 import { measureMastery } from '../../core/progress/progress';
 import { serializeScore } from '../../core/score/json';
 import { useApp } from '../store';
 import { pickFiles, downloadText } from '../importer';
 import { heatColor } from '../practice/ResultsPanel';
-import { openPractice } from '../learn/open';
+import { openById } from '../learn/open';
 
 type Filter = 'all' | 'built-in' | 'imported';
 type Sort = 'difficulty' | 'title' | 'recent';
@@ -14,7 +14,6 @@ const LinkImport = import.meta.env.DEV ? lazy(() => import('../linkImport/LinkIm
 
 export function Library() {
   const go = useApp((s) => s.go);
-  const toast = useApp((s) => s.toast);
   const set = useApp((s) => s.set);
   const pendingImport = useApp((s) => s.pendingImport);
   const [imported, setImported] = useState<LibraryEntry[]>([]);
@@ -44,14 +43,8 @@ export function Library() {
   const list = all
     .filter((e) => filter === 'all' || (filter === 'built-in') === e.builtIn)
     .filter((e) => e.difficulty <= maxDiff)
-    .filter((e) => !query || `${e.title} ${e.composer ?? ''}`.toLowerCase().includes(query.toLowerCase()))
+    .filter((e) => matchesQuery(e, query))
     .sort((a, b) => (sort === 'difficulty' ? a.difficulty - b.difficulty || a.maxDifficulty - b.maxDifficulty : sort === 'title' ? a.title.localeCompare(b.title) : (b.lastPlayedAt ?? b.addedAt ?? 0) - (a.lastPlayedAt ?? a.addedAt ?? 0)));
-
-  const open = async (id: string) => {
-    const s = await loadScore(id);
-    if (!s) return toast('Could not open that piece.', 'bad');
-    openPractice(s);
-  };
 
   return (
     <div className="page">
@@ -112,7 +105,7 @@ export function Library() {
             <MasteryStrip measures={e.measures} mastery={mastery.get(e.id)} />
             <div className="row" style={{ marginTop: 10 }}>
               {e.variants.map((v) => (
-                <button key={v.id} className="btn small" onClick={() => void open(v.id)} title={`Difficulty ${v.difficulty}/10`}>
+                <button key={v.id} className="btn small" onClick={() => void openById(v.id)} title={`Difficulty ${v.difficulty}/10`}>
                   {v.label}
                 </button>
               ))}

@@ -372,9 +372,8 @@ test.describe(() => {
   });
 });
 
-const NAV_ITEMS = ['Today', 'Library', 'Practice', 'Course', 'Drills', 'Free play', 'Script editor', 'Progress', 'Settings', 'OpenKeys on GitHub'];
 const TOOLBAR_CONTROLS = [
-  'Start', 'Versus', 'Listen', 'Wait', 'Play along', 'Follow me', 'Loop drill', 'Left', 'Right', 'Both',
+  'Menu', 'Start', 'Versus', 'Listen', 'Wait', 'Play along', 'Follow me', 'Loop drill', 'Left', 'Right', 'Both',
   'Tempo percent', 'Metronome', 'Keyboard shortcuts', 'Sheet', 'Both', 'Notes',
 ];
 const STATUS_CONTROLS = ['Computer keys', 'MIDI keyboard', 'Microphone', 'Library'];
@@ -385,7 +384,6 @@ const DESKTOP: { width: number; height: number; readouts: string[]; boxes: Recor
     height: 800,
     readouts: ['meter', 'feedback-line', 'piece-name'],
     boxes: {
-      'header.nav': [0, -56, 1440, 56],
       '.toolbar': [0, 0, 1440, 48],
       '.sheet-wrap': [0, 50, 1440, 289],
       '.falling-wrap': [0, 339, 1440, 289],
@@ -398,7 +396,6 @@ const DESKTOP: { width: number; height: number; readouts: string[]; boxes: Recor
     height: 700,
     readouts: ['meter', 'feedback-line', 'piece-name'],
     boxes: {
-      'header.nav': [0, -56, 900, 56],
       '.toolbar': [0, 0, 900, 86],
       '.sheet-wrap': [0, 88, 900, 220],
       '.falling-wrap': [0, 308, 900, 220],
@@ -411,7 +408,6 @@ const DESKTOP: { width: number; height: number; readouts: string[]; boxes: Recor
     height: 500,
     readouts: ['feedback-line', 'piece-name'],
     boxes: {
-      'header.nav': [0, -56, 1200, 56],
       '.toolbar': [0, 0, 1200, 40],
       '.sheet-wrap': [0, 42, 1200, 177],
       '.falling-wrap': [0, 219, 1200, 177],
@@ -443,18 +439,17 @@ async function boxesMovedOver2px(page: Page, expected: Record<string, Rect>) {
 }
 
 for (const { width, height, readouts, boxes } of DESKTOP) {
-  test(`AC17 the menu, toolbar and practice layout are unchanged with a mouse at ${width}x${height}`, async ({ page }) => {
+  test(`AC17 the toolbar, with Menu first, and the practice layout are unchanged with a mouse at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openApp(page);
-    expect(await boxesMovedOver2px(page, { 'header.nav': [0, 0, width, 56] })).toEqual([]);
-    expect(await visibleControls(page, 'header.nav')).toEqual(NAV_ITEMS);
-    await openTwoHands(page);
+    await goTo(page, 'library');
+    await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Easy' }).click();
+    await expect(button(page, 'Start')).toBeVisible();
+    await reopenWith(page, {});
     await page.mouse.move(width / 2, height / 2);
     await expect.poll(() => boxesMovedOver2px(page, boxes)).toEqual([]);
     expect(await visibleControls(page, '.toolbar')).toEqual(TOOLBAR_CONTROLS);
     expect(await visibleControls(page, '.status')).toEqual(STATUS_CONTROLS);
     expect(await visibleReadouts(page)).toEqual(readouts);
-    await page.mouse.move(width / 2, 1);
-    await expect.poll(() => boxesMovedOver2px(page, { 'header.nav': [0, 0, width, 56] })).toEqual([]);
   });
 }

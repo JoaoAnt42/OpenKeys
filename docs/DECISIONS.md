@@ -136,12 +136,13 @@ frustrating feedback**. This file records those choices and why.
     stage, white text), and the left hand drawn in the soft purple accent so it stays distinct from the
     blue "play this" right hand and the green/red verdict colours.
 36. **Practice gives the score the height.** With a piece open, the toolbar is one line of button groups
-    (mode, hands, tempo + metronome, view) and the top nav slides away. It comes back when the mouse reaches the
-    top edge, on a swipe down from the top, from the toolbar's menu button on touch screens, or on keyboard
-    focus. Below 1120 px wide the toolbar wraps to two short lines rather than hiding controls off-screen. On
-    phones it's one line with Start, mode and hands, and the rest sits in an Options panel. In landscape the
-    feedback line shares that row, a mic or MIDI message shows under it only until the input is ready, the Sheet
-    view drops the on-screen keys with mic or MIDI, and the sheet is engraved smaller until its first system fits.
+    (mode, hands, tempo + metronome, view) and nothing else takes room from the score. On a computer or tablet the
+    toolbar's menu button opens the sidebar (48). On a phone the nav slides away and comes back from that button
+    or on keyboard focus, and in landscape on a swipe down from the top. Below 1160 px wide the toolbar wraps to
+    two short lines rather than hiding controls off-screen. On phones it's one line with Start, mode and hands,
+    and the rest sits in an Options panel. In landscape the feedback line shares that row, a mic or MIDI message
+    shows under it only until the input is ready, the Sheet view drops the on-screen keys with mic or MIDI, and
+    the sheet is engraved smaller until its first system fits.
 37. **Note names on the sheet are hand-coloured pills** (blue right hand, soft purple left hand, as on the
     keyboard and falling notes) in a row under each staff, so they never read as part of the black engraving
     (or its inverted dark version). Chords stack in pitch order, and the engraving reserves room for the row.
@@ -186,3 +187,9 @@ frustrating feedback**. This file records those choices and why.
     Holds never change stars, since imported lengths are often imprecise. A note isn't *short* when the same hand
     has to play out of reach before it ends, the microphone only reports an abrupt early release (never *long*),
     and rhythm drills aren't judged for holds.
+48. **Pieces and screens share one sidebar.** On a computer or tablet it replaces the top bar, so there is one
+    place to choose everything. The screens stay in view at the bottom while the pieces scroll. From 1024 px it
+    is docked and folds to a rail; from 600 to 1023 px it starts as the rail and opens over the page. With a
+    piece open in Practice it is closed, opens over the sheet so nothing resizes, and is locked during a take
+    or versus game, so neither is lost by accident. Phones keep their bar. It is an exception to the design
+    system's "Sticky header only; nothing else fixed".

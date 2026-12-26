@@ -7,7 +7,7 @@ import { InputStatus } from '../components/InputStatus';
 import { PianoRoll, type RollNote } from '../components/PianoRoll';
 import { RisingNotes } from '../components/RisingNotes';
 import { fitKeyRange } from '../../core/score/keyRange';
-import { useMedia, useWindowWidth } from '../hooks';
+import { PHONE_LANDSCAPE, PHONE_PORTRAIT, useElementWidth, useMedia, useWindowWidth } from '../hooks';
 import { midiToName } from '../../core/music';
 import { liveKeys } from '../live';
 import { notesToMidiFile, notesToScore, type TimedNote } from '../../core/score/fromNotes';
@@ -28,7 +28,12 @@ export function FreePlay() {
   const open = useRef(new Map<number, RollNote>());
   const held = useRef(new Set<number>());
   const touch = useMedia('(hover: none)');
-  const width = useWindowWidth();
+  const page = useRef<HTMLDivElement>(null);
+  const windowWidth = useWindowWidth();
+  const pageWidth = useElementWidth(page);
+  const portrait = useMedia(PHONE_PORTRAIT);
+  const landscape = useMedia(PHONE_LANDSCAPE);
+  const width = portrait || landscape ? windowWidth : pageWidth;
   // On a phone, show the octaves around the playing position instead of 61 slivers.
   const keys = useMemo(() => fitKeyRange(range, width, [baseC, baseC + 12]), [range, width, baseC]);
   const t0 = useRef(performance.now() / 1000);
@@ -148,7 +153,7 @@ export function FreePlay() {
   const best: TimedNote[] | null = transcribed ? transcribed.map((n) => ({ midi: n.midi, start: n.start, duration: n.duration, velocity: n.velocity })) : take?.notes ?? null;
 
   return (
-    <div className="page">
+    <div className="page" ref={page}>
       <h1>Free play</h1>
       <p className="muted">
         {source !== 'virtual' ? (
