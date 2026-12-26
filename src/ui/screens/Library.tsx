@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { builtInEntries, importedEntries, loadScore, loadImport, deleteImportedScore, type LibraryEntry } from '../../core/progress/library';
 import { measureMastery } from '../../core/progress/progress';
 import { serializeScore } from '../../core/score/json';
@@ -9,6 +9,8 @@ import { openPractice } from '../learn/open';
 
 type Filter = 'all' | 'built-in' | 'imported';
 type Sort = 'difficulty' | 'title' | 'recent';
+
+const LinkImport = import.meta.env.DEV ? lazy(() => import('../linkImport/LinkImport')) : null;
 
 export function Library() {
   const go = useApp((s) => s.go);
@@ -59,13 +61,18 @@ export function Library() {
           <button className="btn primary" onClick={pickFiles}>
             Import a file
           </button>
+          {LinkImport && (
+            <Suspense fallback={null}>
+              <LinkImport />
+            </Suspense>
+          )}
           <button className="btn" onClick={() => go('editor')}>
             Paste or write ABC
           </button>
         </div>
       </div>
       <p className="muted small" style={{ marginTop: 0, marginBottom: 16 }}>
-        Drop MusicXML, MIDI, ABC or OpenKeys files anywhere on this page. In MuseScore, use File, Export, MusicXML.
+        Drop MusicXML, MIDI, ABC, OpenKeys or audio files anywhere on this page. In MuseScore, use File, Export, MusicXML.
       </p>
       <div className="row" style={{ marginBottom: 16 }}>
         <input type="search" placeholder="Search title or composer" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search" style={{ minWidth: 240 }} />

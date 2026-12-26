@@ -168,3 +168,7 @@ frustrating feedback**. This file records those choices and why.
     under its own id, and the level equal to the import keeps the import's id, so earlier progress stays with it.
     The melody is the top line, and hands that never sound together count as one. A level equal to the one below
     isn't offered.
+46. **A YouTube link works only on your own computer.** A web page can't read the audio behind a link, so the
+    `npm run dev` server runs `yt-dlp` and hands the audio to the same import as a file. Downloading is against
+    YouTube's terms, so the public build has none of it: the page code loads only in dev, and a test checks that no
+    file in `dist` mentions it. The dev server stops when port 5173 is taken, because songs are saved per address.

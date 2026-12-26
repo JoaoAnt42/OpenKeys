@@ -1,10 +1,10 @@
 import { ModelLoadError, MODEL_RATE, transcribeSong } from '../core/input/mic/transcribe';
 import { recordingToScore } from '../core/score/fromRecording';
 import { ImportError } from '../core/score/import';
+import { MAX_RECORDING_SECONDS } from '../core/score/limits';
 import { NOTE_MODEL_URL } from './runtime';
 import { useApp } from './store';
 
-const MAX_SECONDS = 15 * 60;
 const EXTENSIONS = ['.mp3', '.wav', '.ogg', '.oga', '.opus', '.flac', '.m4a', '.aac', '.webm'];
 
 export const AUDIO_ACCEPT = ['audio/*', 'video/webm', ...EXTENSIONS].join(',');
@@ -58,7 +58,7 @@ export async function importAudio(file: File): Promise<boolean> {
     if (!signal.aborted) set({ transcribing: { name, progress, cancel } });
   };
   const refuseTooLong = (seconds: number) => {
-    if (seconds > MAX_SECONDS && seconds !== Infinity) throw new ImportError(`"${name}" is longer than 15 minutes, the limit for recordings.`);
+    if (seconds > MAX_RECORDING_SECONDS && seconds !== Infinity) throw new ImportError(`"${name}" is longer than ${MAX_RECORDING_SECONDS / 60} minutes, the limit for recordings.`);
   };
   show(0);
   try {

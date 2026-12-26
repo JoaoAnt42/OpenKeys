@@ -40,6 +40,9 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
   Write your own exercises in the built-in **ABC script editor**.
   Import a recording too (MP3, WAV and other audio your browser can read, up to 15 minutes): **Basic Pitch** works
   out the notes on your device and it becomes a piece you can practise.
+  With `npm run dev` on your own computer you can also paste a YouTube link in the library. It needs
+  [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) installed. It isn't in the public build, because downloading is
+  against YouTube's terms. Songs stay on your device.
 - **15 built-in pieces** (public-domain compositions, mostly arranged by the project): Ode to Joy, Für Elise
   and Gymnopédie No. 1 (each the opening, plus the complete piece with fingering), Bach's Prelude in C, Minuet in
   G, Canon in D, Greensleeves and more, each in graded versions.
@@ -56,6 +59,8 @@ npm test           # unit + quick accuracy guards (Vitest)
 npm run e2e        # Playwright end-to-end tests (fake microphone, MIDI-free paths)
 npm run accuracy   # full detector accuracy suite; rewrites docs/ACCURACY.md (needs ffmpeg)
 ```
+
+`npm run dev` always uses port 5173 and stops if it's taken, because songs are saved per address.
 
 Microphone and Web MIDI need a **secure context**: `https://` or `http://localhost`.
 Production deploys run on Vercel from `main` (settings in `vercel.json`); pull requests get preview deployments.

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { linkImport } from './scripts/link-import.ts';
 
 // `base` can be overridden to serve from a sub-path: BASE=/OpenKeys/ npm run build
 const base = process.env.BASE ?? '/';
@@ -9,6 +10,7 @@ export default defineConfig({
   base,
   plugins: [
     react(),
+    linkImport(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
@@ -58,6 +60,8 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  server: { port: 5173, strictPort: true },
+  preview: { strictPort: false },
   worker: { format: 'es' },
   build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 2500 },
 });
