@@ -234,10 +234,6 @@ export class PracticeSession {
     return createHoldRules(this.judged, windows, loops ? this.endBeat : undefined);
   }
 
-  private holdRule(holds: Holds, noteId: string) {
-    return holds.rules(noteId, holds.durationSec);
-  }
-
   private setState(s: SessionState) {
     if (s === this.state) return;
     this.state = s;
@@ -277,7 +273,7 @@ export class PracticeSession {
     const holds = this.followerHolds.get(f);
     if (!this.holds || !holds) return;
     this.holds.reached(this.noteBeats.get(press.noteId)!, press.from);
-    const rule = this.holdRule(holds, press.noteId);
+    const rule = holds.rules(press.noteId, holds.durationSec);
     this.lastPress.set(press.noteId, { rule, pass: this.stats.pass - (f === this.prevFollower?.f ? 1 : 0) });
     if (rule) this.holds.attach({ noteId: press.noteId, midi: press.midi, time: press.time, from: press.from, rule, timed: f.kind === 'playalong' });
   }
@@ -446,7 +442,7 @@ export class PracticeSession {
     for (const r of results) {
       if (r.playedTime === undefined || !(HIT_VERDICTS.has(r.verdict) || r.verdict === 'wrong')) continue;
       const holds = this.resultHolds.get(r);
-      const rule = this.config.mode === 'followme' ? this.lastPress.get(r.noteId)?.rule : holds && this.holdRule(holds, r.noteId);
+      const rule = this.config.mode === 'followme' ? this.lastPress.get(r.noteId)?.rule : holds?.rules(r.noteId, holds.durationSec);
       if (rule) r.hold = this.holds.verdictAt(r.midi, r.playedTime, rule);
     }
   }

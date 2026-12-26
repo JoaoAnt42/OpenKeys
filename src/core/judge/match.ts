@@ -78,7 +78,7 @@ export function matchNotes(expected: readonly ExpectedNote[], played: readonly P
   return { matched, wrong, missed, extra };
 }
 
-function push<K, V>(m: Map<K, V[]>, k: K, v: V) {
+export function push<K, V>(m: Map<K, V[]>, k: K, v: V) {
   const l = m.get(k);
   if (l) l.push(v);
   else m.set(k, [v]);

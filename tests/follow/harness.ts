@@ -57,5 +57,5 @@ export function sessionHarness(score: Score, cfg: Partial<SessionConfig> = {}) {
       ticks.run();
     }
   };
-  return { s, bus, player, sink, played, score, now: () => t, runTo };
+  return { s, bus, player, played, score, now: () => t, runTo };
 }

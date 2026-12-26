@@ -1,5 +1,6 @@
 import type { NoteEvent, ScoreNote } from '../types';
 import { tiedLengthBeats } from '../score/events';
+import { push } from './match';
 import type { HoldFault, HoldVerdict } from './types';
 import type { TimingWindows } from './windows';
 
@@ -15,16 +16,14 @@ export interface HoldRule {
   reachable: boolean;
 }
 
-export type HoldRules = (noteId: string, durationSec: (startBeat: number, beats: number) => number) => HoldRule | null;
+export type DurationSec = (startBeat: number, beats: number) => number;
+
+export type HoldRules = (noteId: string, durationSec: DurationSec) => HoldRule | null;
 
 export function createHoldRules(notes: readonly ScoreNote[], windows: TimingWindows, endBeat = Infinity): HoldRules {
   const sorted = [...notes].sort((a, b) => a.startBeat - b.startBeat);
   const byPitch = new Map<number, ScoreNote[]>();
-  for (const n of sorted) {
-    const samePitch = byPitch.get(n.midi);
-    if (samePitch) samePitch.push(n);
-    else byPitch.set(n.midi, [n]);
-  }
+  for (const n of sorted) push(byPitch, n.midi, n);
   const spans = new Map<string, { startBeat: number; endBeat: number; reachable: boolean }>();
   sorted.forEach((note, i) => {
     if (note.grace || note.tiedFromPrevious) return;
