@@ -63,10 +63,14 @@ function alive(pid: number): boolean {
   }
 }
 
-async function serve(command = FAKE): Promise<number> {
+async function listen(on: Server): Promise<number> {
+  await new Promise<void>((resolve) => on.listen(0, '127.0.0.1', resolve));
+  return (on.address() as AddressInfo).port;
+}
+
+function serve(command = FAKE): Promise<number> {
   server = createServer(linkImportHandler({ command }));
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return (server.address() as AddressInfo).port;
+  return listen(server);
 }
 
 function send(port: number, url: string, origin: string | null = `http://127.0.0.1:${port}`, method = 'POST', body = JSON.stringify({ url })): { req: ClientRequest; reply: Promise<Reply> } {
@@ -171,8 +175,7 @@ describe('link import helper', () => {
 
   it.each(['SIGINT', 'SIGTERM'] as const)('data contract: stopping npm run dev with %s stops the download and removes the partial file', async (stop) => {
     const free = createServer();
-    await new Promise<void>((resolve) => free.listen(0, '127.0.0.1', resolve));
-    const { port } = free.address() as AddressInfo;
+    const port = await listen(free);
     await new Promise((resolve) => free.close(resolve));
     const env = { ...process.env, PATH: `${dirname(FAKE)}${delimiter}${process.env.PATH}` };
     const dev = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(port)], { env });
