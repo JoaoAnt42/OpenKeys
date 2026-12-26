@@ -112,6 +112,7 @@ export class WaitFollower implements Follower {
           startBeat: note.startBeat,
           verdict: this.firstWrong ? 'wrong' : 'perfect',
           playedMidi: this.firstWrong?.midi,
+          pass: this.pass,
           playedTime: time,
           confidence,
         };

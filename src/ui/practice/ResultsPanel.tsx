@@ -164,7 +164,7 @@ export function ResultsPanel({ score, result, micMode, onClose, onRetry, onPract
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div style={{ fontWeight: 500, fontSize: 'var(--type-heading-lg-size)', lineHeight: 'var(--type-heading-lg-lh)' }}>{value}</div>
+      <div className="figure">{value}</div>
       <div className="muted small">{label}</div>
     </div>
   );

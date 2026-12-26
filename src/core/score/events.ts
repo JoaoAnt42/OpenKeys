@@ -46,6 +46,11 @@ export function buildMoments(events: readonly ScoreEvent[]): ScoreEvent[] {
   return out;
 }
 
+/** The notes that need a press: one per key and beat, whichever hand it is written for. */
+export function pressNotes(notes: readonly ScoreNote[]): ScoreNote[] {
+  return buildMoments(buildScoreEvents(notes)).flatMap((m) => m.notes);
+}
+
 export function notesForHands(score: Score, hands: HandSelection): ScoreNote[] {
   if (hands === 'both') return score.notes;
   return score.notes.filter((n) => n.hand === hands || (n.hand === 'unknown' && hands === 'R'));

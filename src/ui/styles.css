@@ -1765,6 +1765,11 @@ input[type='range'],
   color: var(--ok-white);
 }
 
+.figure {
+  font-weight: 500;
+  font-size: var(--type-heading-lg-size);
+  line-height: var(--type-heading-lg-lh);
+}
 .big-number {
   font-family: var(--font-display);
   font-size: 64px;

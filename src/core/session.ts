@@ -3,14 +3,14 @@ import type { Player } from './playback/player';
 import type { Follower, FollowerFeedback } from './follow/types';
 import { WaitFollower, type WaitOptions } from './follow/wait';
 import { PlayAlongFollower } from './follow/playalong';
-import { FollowMeFollower, FOLLOW_ME_WINDOW_TEMPO } from './follow/followme';
+import { FollowMeFollower } from './follow/followme';
 import { summarizeTake } from './judge/scoring';
 import { createHoldRules, HoldTracker, type HoldMark, type HoldRule, type HoldRules } from './judge/hold';
-import { HIT_VERDICTS, windowsFor } from './judge/windows';
+import { FOLLOW_ME_WINDOW_TEMPO, HIT_VERDICTS, windowsFor } from './judge/windows';
 import type { NoteResult, ExtraNote, PracticeReason, TakeResult } from './judge/types';
 import type { TimingPreset } from './settings';
 import { TempoMap, scoreEndBeat } from './score/tempo';
-import { buildMoments, buildScoreEvents, notesForHands, otherHandNotes } from './score/events';
+import { notesForHands, otherHandNotes, pressNotes } from './score/events';
 import { Emitter } from './emitter';
 
 export interface SessionConfig {
@@ -304,6 +304,9 @@ export class PracticeSession {
           this.stats.wrongs++;
           this.stats.streak = 0;
           break;
+        case 'relocate':
+          this.stats.wrongs -= fb.retractedWrongs;
+          break;
         case 'advance':
           if (!this.struckPlayed) this.playOtherHand(fb.eventIndex - 1);
           this.struckPlayed = false;
@@ -450,7 +453,7 @@ export class PracticeSession {
   }
 
   private reachedShare(results: NoteResult[]): number {
-    const total = buildMoments(buildScoreEvents(this.judged)).reduce((sum, m) => sum + m.notes.length, 0);
+    const total = pressNotes(this.judged).length;
     return total ? new Set(results.map((r) => r.noteId)).size / total : 0;
   }
 
@@ -485,15 +488,11 @@ export class PracticeSession {
     if (this.prevFollower) this.collect(this.prevFollower.f, now);
     this.prevFollower = null;
     // For loops, the take is judged on the last complete pass if there was one (plus the partial current pass otherwise).
-    if (this.follower) {
-      const isLoop = this.config.mode === 'loop' || this.config.loop;
-      if (isLoop && this.passes.length > 0 && this.lastCollected.length) {
-        // discard the partial pass
-      } else this.collect(this.follower, now);
-    }
+    const isLoop = this.config.mode === 'loop' || this.config.loop;
+    const lastPass = isLoop && this.lastCollected.length ? this.passes.at(-1) : undefined;
+    if (this.follower && !lastPass) this.collect(this.follower, now);
     this.setState('finished');
     if (this.config.mode === 'listen') return null;
-    const isLoop = this.config.mode === 'loop' || this.config.loop;
     const results = isLoop && this.lastCollected.length ? this.lastCollected : this.allResults;
     const extras = isLoop ? this.allExtras.filter((x) => results.length && x.time >= Math.min(...results.map((r) => r.playedTime ?? Infinity)) - 1) : this.allExtras;
     if (results.length === 0 && this.stats.wrongs === 0) return null;
@@ -503,7 +502,7 @@ export class PracticeSession {
       scoreId: this.score.id,
       mode: this.config.mode,
       hands: this.config.hands,
-      tempoFactor: this.tempoFactor,
+      tempoFactor: lastPass?.tempo ?? this.tempoFactor,
       source: this.config.source,
       startedAt: this.startPerf,
       durationSec: now - this.startedAt,

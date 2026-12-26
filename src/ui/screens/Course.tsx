@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { COURSE, lessonKey, type Lesson } from '../../core/learn/course';
 import { getDb, type LessonRecord } from '../../core/progress/db';
+import { LESSON_PASS_SCORE } from '../../core/progress/progress';
 import { parseAbc } from '../../core/score/abc';
 import { hashId } from '../../core/score/ids';
 import { builtInScore } from '../../core/progress/library';
@@ -15,11 +16,12 @@ export async function lessonRows(): Promise<Map<string, LessonRecord>> {
   return new Map(rows.map((r) => [r.lessonId, r]));
 }
 
+const EXERCISE_PASS_SCORE = 60;
+
 /** Rows saved before scores were done at 2 stars. */
 const lessonDone = (row?: LessonRecord) => !!row?.completedAt || (row?.stars ?? 0) >= 2;
-const exerciseTried = (row?: LessonRecord) => row?.score !== undefined || (row?.stars ?? 0) > 0;
+const exerciseDone = (row?: LessonRecord) => (row?.score ?? 0) >= EXERCISE_PASS_SCORE || (row?.stars ?? 0) > 0;
 
-/** Returns the index of the first lesson whose piece is not done. */
 export function nextLessonIndex(rows: Map<string, LessonRecord>): number {
   const i = COURSE.findIndex((l) => !lessonDone(rows.get(lessonKey(l.id, 'piece'))));
   return i < 0 ? COURSE.length - 1 : i;
@@ -39,7 +41,7 @@ export function Course() {
   return (
     <div className="page">
       <h1>Course</h1>
-      <p className="muted">Seven short lessons from your first notes to complete pieces. A lesson is done when you score 80 or more on its piece. Nothing is locked: skip ahead whenever you like.</p>
+      <p className="muted">Seven short lessons from your first notes to complete pieces. A lesson is done when you score {LESSON_PASS_SCORE} or more on its piece. Nothing is locked: skip ahead whenever you like.</p>
       <div className="lesson-map">
         {COURSE.map((l, i) => {
           const piece = rows.get(lessonKey(l.id, 'piece'));
@@ -76,7 +78,7 @@ function LessonView({ lesson, rows, onBack }: { lesson: Lesson; rows: Map<string
   const row = (k: string) => rows.get(lessonKey(lesson.id, k));
   // One ink button at a time: read the cards, then the first exercise not done yet, then the piece.
   const reading = card < lesson.cards.length - 1;
-  const nextExercise = lesson.exercises.findIndex((ex) => !exerciseTried(row(ex.id)));
+  const nextExercise = lesson.exercises.findIndex((ex) => !exerciseDone(row(ex.id)));
   const startExercise = (i: number) => {
     const ex = lesson.exercises[i];
     const score = { ...parseAbc(ex.abc, { id: hashId(ex.abc, `lesson-${ex.id}`) }), tags: ['lesson'] };
@@ -132,7 +134,7 @@ function LessonView({ lesson, rows, onBack }: { lesson: Lesson; rows: Map<string
       <div className="card row">
         <div className="grow">
           <b>{song.title}</b> <span className="muted">· {song.composer}</span>
-          <div className="muted small">{song.blurb} Score 80 or more to complete the lesson.</div>
+          <div className="muted small">{song.blurb} Score {LESSON_PASS_SCORE} or more to complete the lesson.</div>
         </div>
         <LessonScore row={row('piece')} />
         <button className={`btn${!reading && nextExercise < 0 ? ' primary' : ''}`} onClick={() => openPractice(builtInScore(song, lesson.piece.variant), { mode: lesson.piece.mode, hands: lesson.piece.hands }, lessonKey(lesson.id, 'piece'))}>

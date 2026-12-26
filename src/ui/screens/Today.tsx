@@ -109,7 +109,7 @@ export function Today() {
         {lesson && (
           <section className="card">
             <h3>Next lesson</h3>
-            <div style={{ fontWeight: 500, fontSize: 'var(--type-heading-lg-size)', lineHeight: 'var(--type-heading-lg-lh)' }}>
+            <div className="figure">
               {lesson.number}. {lesson.title}
             </div>
             <div className="muted small" style={{ marginBottom: 10 }}>

@@ -6,7 +6,7 @@ import { DAY_MS, SM2_INITIAL, localDateKey, qualityFromAccuracy, sm2 } from './s
 
 /** EMA weight of the newest take in per-measure mastery. */
 const MASTERY_ALPHA = 0.35;
-const LESSON_PASS_SCORE = 80;
+export const LESSON_PASS_SCORE = 80;
 
 async function titleWithLevel(score: Score): Promise<string> {
   const level = score.level ?? (await loadScore(score.id).catch(() => null))?.level;
@@ -31,7 +31,7 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
     timing: take.timing,
     dynamics: take.dynamics,
     score: take.score,
-    counts: take.practice.length === 0,
+    counts: take.practice.length === 0 && take.score > 0,
     notesPlayed: take.notes.length,
     skills: skillContributions(score, take),
   };
@@ -116,7 +116,6 @@ export async function measureMastery(scoreId: string): Promise<Map<number, numbe
   return new Map(rows.map((r) => [r.measure, r.mastery]));
 }
 
-/** Highest score per score id, over the takes that count. */
 export async function bestScores(): Promise<Map<string, number>> {
   const best = new Map<string, number>();
   await getDb().sessions.each((s) => {

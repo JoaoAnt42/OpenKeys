@@ -12,7 +12,7 @@ export type FollowerFeedback =
   | { type: 'miss'; noteId: string; midi: number }
   | { type: 'uncertain'; noteId: string; midi: number }
   | { type: 'advance'; eventIndex: number }
-  | { type: 'relocate'; eventIndex: number }
+  | { type: 'relocate'; eventIndex: number; retractedWrongs: number }
   | { type: 'done' };
 
 export interface Follower {

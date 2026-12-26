@@ -1,10 +1,9 @@
 import type { HandSelection, InputSource, Score } from '../types';
 import type { ExtraNote, NoteResult, PracticeReason, ScoreParts, TakeResult, TroubleSpot } from './types';
-import { HIT_VERDICTS, TIMING_WEIGHT, windowsFor } from './windows';
+import { FOLLOW_ME_WINDOW_TEMPO, HIT_VERDICTS, TIMING_WEIGHT, windowsFor } from './windows';
 import { coach } from './coaching';
 import { judgeDynamics, scoreHasDynamics } from './dynamics';
 import { judgeFlow } from './flow';
-import { FOLLOW_ME_WINDOW_TEMPO } from '../follow/followme';
 import { notesForHands } from '../score/events';
 import { TempoMap } from '../score/tempo';
 import type { TimingPreset } from '../settings';
@@ -15,7 +14,7 @@ const SLOWEST_NORMAL_PACE = 1 / 0.9;
 export interface TakeMeta {
   scoreId: string;
   mode: string;
-  hands: string;
+  hands: HandSelection;
   tempoFactor: number;
   source: InputSource;
   startedAt: number;
@@ -81,7 +80,7 @@ export function summarizeTake(score: Score, results: NoteResult[], extras: Extra
 
   const tempo = new TempoMap(score.tempoMap);
   const windowTempo = meta.mode === 'followme' ? FOLLOW_ME_WINDOW_TEMPO : meta.tempoFactor;
-  const flow = judgeFlow(notesForHands(score, meta.hands as HandSelection), results, {
+  const flow = judgeFlow(notesForHands(score, meta.hands), results, {
     mode: meta.mode,
     secAt: (beat) => tempo.beatToSec(beat),
     windows: (n) => windowsFor({ preset: meta.preset ?? 'standard', tempoFactor: windowTempo, source: meta.source, grace: n.grace, arpeggiate: n.arpeggiate }),

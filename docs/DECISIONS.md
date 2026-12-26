@@ -68,7 +68,8 @@ frustrating feedback**. This file records those choices and why.
 18. **Follow-me** uses a small HMM-like search over score positions (stay / advance / skip 1–2 / jump back),
     checking a restart *first* (three matching notes in the last measures are stronger evidence than one skipped
     note) and judging timing against an exponentially smoothed local tempo with relaxed windows, so rubato is fine.
-    Going back to replay a phrase keeps the first try. For the score's rhythm, each note is instead timed against the
+    Going back to replay a phrase keeps the first try, and the keys that gave the restart away aren't mistakes: a
+    clean replay costs one hesitation. For the score's rhythm, each note is instead timed against the
     pace of the notes around it, so an exact ritardando isn't marked down (49).
 19. **Loop-drill tempo ramp**: start at 60 % (or lower if the target is lower), +5 % after a clean pass (≥ 95 %, no
     misses), −5 % after two failed passes, stop at the target. The pass is evaluated ~0.2 s before the wrap (the

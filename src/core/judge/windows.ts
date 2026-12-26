@@ -14,6 +14,9 @@ export const TIMING_PRESETS: Record<TimingPreset, TimingWindows> = {
   strict: { perfect: 0.025, good: 0.06, ok: 0.1 },
 };
 
+/** Follow me has no fixed tempo, so its windows are those of a slightly slow practice tempo. */
+export const FOLLOW_ME_WINDOW_TEMPO = 0.8;
+
 export interface WindowContext {
   preset: TimingPreset;
   /** Practice tempo factor (0.25-1.5). Slower tempo widens windows proportionally. */
