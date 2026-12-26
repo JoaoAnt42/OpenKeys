@@ -49,7 +49,7 @@ frustrating feedback**. This file records those choices and why.
     complete when all notes were struck within the chord window (default 120 ms) **or are still held**, so
     beginners can find chord notes one at a time. A long note then also has to be held before the music moves
     on (47), and replaying it improves neither its pitch result nor its hold. Further wrong keys at the same moment
-    only lower the score (48), and a take with nothing but wrong keys scores 0.
+    only lower the score (49), and a take with nothing but wrong keys scores 0.
 13. **Play-along judging is two-pass.** Live feedback uses greedy nearest-in-time matching; the final verdicts
     re-solve the whole take with a per-pitch dynamic-programming alignment (optimal, each expected note matched once),
     then pair leftovers as *wrong pitch* (nearest in time). Extra notes count half a note against accuracy, so a
@@ -63,13 +63,13 @@ frustrating feedback**. This file records those choices and why.
     written level relative to the piece's median, with the learner's spread rescaled to the written spread. A piece
     with a single marking throughout (e.g. only *mf*) isn't judged for dynamics, and neither is the computer
     keyboard (no touch sensitivity). Hairpins must actually rise or fall.
-17. **A lesson is done at a score of 80** (48) on its whole piece, played to the end. Speed and mode don't matter
+17. **A lesson is done at a score of 80** (49) on its whole piece, played to the end. Speed and mode don't matter
     here. A done lesson stays done, and so do lessons finished with 2 or 3 stars, which the score replaced.
 18. **Follow-me** uses a small HMM-like search over score positions (stay / advance / skip 1–2 / jump back),
     checking a restart *first* (three matching notes in the last measures are stronger evidence than one skipped
     note) and judging timing against an exponentially smoothed local tempo with relaxed windows, so rubato is fine.
     Going back to replay a phrase keeps the first try. For the score's rhythm, each note is instead timed against the
-    pace of the notes around it, so an exact ritardando isn't marked down (48).
+    pace of the notes around it, so an exact ritardando isn't marked down (49).
 19. **Loop-drill tempo ramp**: start at 60 % (or lower if the target is lower), +5 % after a clean pass (≥ 95 %, no
     misses), −5 % after two failed passes, stop at the target. The pass is evaluated ~0.2 s before the wrap (the
     scheduler must know the next tempo ahead of time), so a note in the last 0.2 s of a pass can't change the ramp.
@@ -141,12 +141,13 @@ frustrating feedback**. This file records those choices and why.
     stage, white text), and the left hand drawn in the soft purple accent so it stays distinct from the
     blue "play this" right hand and the green/red verdict colours.
 36. **Practice gives the score the height.** With a piece open, the toolbar is one line of button groups
-    (mode, hands, tempo + metronome, view) and the top nav slides away. It comes back when the mouse reaches the
-    top edge, on a swipe down from the top, from the toolbar's menu button on touch screens, or on keyboard
-    focus. Below 1120 px wide the toolbar wraps to two short lines rather than hiding controls off-screen. On
-    phones it's one line with Start, mode and hands, and the rest sits in an Options panel. In landscape the
-    feedback line shares that row, a mic or MIDI message shows under it only until the input is ready, the Sheet
-    view drops the on-screen keys with mic or MIDI, and the sheet is engraved smaller until its first system fits.
+    (mode, hands, tempo + metronome, view) and nothing else takes room from the score. On a computer or tablet the
+    toolbar's menu button opens the sidebar (48). On a phone the nav slides away and comes back from that button
+    or on keyboard focus, and in landscape on a swipe down from the top. Below 1160 px wide the toolbar wraps to
+    two short lines rather than hiding controls off-screen. On phones it's one line with Start, mode and hands,
+    and the rest sits in an Options panel. In landscape the feedback line shares that row, a mic or MIDI message
+    shows under it only until the input is ready, the Sheet view drops the on-screen keys with mic or MIDI, and
+    the sheet is engraved smaller until its first system fits.
 37. **Note names on the sheet are hand-coloured pills** (blue right hand, soft purple left hand, as on the
     keyboard and falling notes) in a row under each staff, so they never read as part of the black engraving
     (or its inverted dark version). Chords stack in pitch order, and the engraving reserves room for the row.
@@ -188,10 +189,16 @@ frustrating feedback**. This file records those choices and why.
     plus the OK timing window, both ways. The sustain pedal counts as holding. Wait stays on the note until then,
     and the first try is what counts; Wait and Follow me have no fixed clock, so *too long* means still down after
     playing something written at or after the note's end.
-    Holds can take off at most 5 % of the score (48), since imported lengths are often imprecise. A note isn't *short* when the same hand
+    Holds can take off at most 5 % of the score (49), since imported lengths are often imprecise. A note isn't *short* when the same hand
     has to play out of reach before it ends, the microphone only reports an abrupt early release (never *long*),
     and rhythm drills aren't judged for holds.
-48. **One score from 0 to 100 for every take**, rounded down, so 100 means nothing was lost. It is the share of
+48. **Pieces and screens share one sidebar.** On a computer or tablet it replaces the top bar, so there is one
+    place to choose everything. The screens stay in view at the bottom while the pieces scroll. From 1024 px it
+    is docked and folds to a rail; from 600 to 1023 px it starts as the rail and opens over the page. With a
+    piece open in Practice it is closed, opens over the sheet so nothing resizes, and is locked during a take
+    or versus game, so neither is lost by accident. Phones keep their bar. It is an exception to the design
+    system's "Sticky header only; nothing else fixed".
+49. **One score from 0 to 100 for every take**, rounded down, so 100 means nothing was lost. It is the share of
     notes reached times the share of right notes (extra and repeated wrong keys count half a note each), less at most
     30 % for rhythm, 15 % for transitions, 10 % for dynamics and 5 % for holds. A weighted average was rejected: 10 %
     right notes played in time would still get about 45. A part that can't be judged takes nothing off. Rhythm is full

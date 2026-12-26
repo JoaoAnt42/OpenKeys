@@ -25,6 +25,7 @@ export interface Settings {
   timingPreset: TimingPreset;
   theme: Theme;
   view: ViewMode;
+  sidebarOpen: boolean;
   showFingering: boolean;
   /** 'auto' fades note names out as mastery grows. */
   noteNames: 'off' | 'on' | 'auto';
@@ -68,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timingPreset: 'standard',
   theme: 'system',
   view: 'both',
+  sidebarOpen: true,
   showFingering: true,
   noteNames: 'auto',
   lookAheadSec: 3,

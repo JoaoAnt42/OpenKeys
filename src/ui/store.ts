@@ -25,7 +25,7 @@ interface AppState {
   calibrationOpen: boolean;
   quickCheckOpen: boolean;
   versusOpen: boolean;
-  /** Top navigation revealed while it auto-hides (practice screen with a piece open). */
+  /** The phone bar brought back while it auto-hides, or the sidebar opened over the page. */
   navOpen: boolean;
   /** "Practise this" request for the practice screen (loop drill on a range). */
   pendingDrill: { start: number; end: number; tempo: number; reviewId?: string } | null;
@@ -44,6 +44,7 @@ interface AppState {
 }
 
 let toastId = 0;
+let changedBeforeLoad: Partial<Settings> = {};
 
 export const useApp = create<AppState>((set, get) => ({
   screen: 'today',
@@ -67,12 +68,15 @@ export const useApp = create<AppState>((set, get) => ({
   updateSettings: (patch) => {
     const settings = { ...get().settings, ...patch };
     set({ settings });
-    void kvSet('settings', settings);
+    if (get().settingsLoaded) void kvSet('settings', settings);
+    else changedBeforeLoad = { ...changedBeforeLoad, ...patch };
   },
   loadSettings: async () => {
     try {
       const stored = await kvGet<Partial<Settings>>('settings');
       set({ settings: mergeSettings(stored), settingsLoaded: true });
+      if (Object.keys(changedBeforeLoad).length) get().updateSettings(changedBeforeLoad);
+      changedBeforeLoad = {};
     } catch {
       set({ settingsLoaded: true });
     }
