@@ -151,6 +151,41 @@ test('AC1 at 1200x500 every row of the sidebar can be reached while search and A
   expect((await box(addMusic(page))).y).toBe(addTop);
 });
 
+for (const { where, device } of [
+  { where: 'docked at 1440x900', device: { viewport: { width: 1440, height: 900 } } },
+  { where: 'docked at 1280x720', device: { viewport: { width: 1280, height: 720 } } },
+  { where: 'over the page by touch at 768x1024', device: { ...phonePortrait, viewport: { width: 768, height: 1024 } } },
+]) {
+  const touch = 'hasTouch' in device;
+
+  test.describe(`screens pinned ${where}`, () => {
+    test.use(device);
+
+    test(`AC1 ${where} every screen and the GitHub link stay in view while only the pieces scroll`, async ({ page }) => {
+      await openApp(page);
+      await expect(sidebar(page)).toBeVisible();
+      await importTune(page, 'Nadia Testa');
+      await seedTakes(page, ['builtin-mary-R', 'builtin-ode-R', 'builtin-twinkle-R', 'builtin-frere-R', 'builtin-jingle-R']);
+      await openApp(page);
+      if (touch) await openButton(page).tap();
+      await expect(group(page, 'Recent').getByRole('button')).toHaveCount(5);
+      await expect(group(page, 'My music').getByRole('button')).toHaveCount(1);
+      await expect(screens(page)).toHaveCount(SCREENS.length);
+      const pinned = [...(await screens(page).all()), github(page)];
+      for (const row of pinned) await expect(row).toBeInViewport({ ratio: 0.99 });
+      const rows = await pieces(page).getByRole('button').all();
+      await expect(rows[0]).toBeInViewport({ ratio: 0.99 });
+      expect((await Promise.all(rows.map(shown))).filter(Boolean).length).toBeGreaterThanOrEqual(3);
+      const before = await Promise.all(pinned.map(box));
+      const last = group(page, 'Built-in').getByRole('button').last();
+      if (touch) await last.scrollIntoViewIfNeeded();
+      else for (let i = 1; i < rows.length; i++) await wheelTo(page, rows[i], rows[i - 1]);
+      await expect(last).toBeInViewport({ ratio: 0.99 });
+      expect(await Promise.all(pinned.map(box))).toEqual(before);
+    });
+  });
+}
+
 test('AC3 search leaves the pieces whose title or composer matches, says when none does and brings the groups back', async ({ page }) => {
   await openApp(page);
   await expect(sidebar(page)).toBeVisible();
