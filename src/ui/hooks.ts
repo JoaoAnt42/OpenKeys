@@ -26,14 +26,14 @@ export function useEscape(open: boolean, close: () => void) {
   }, [open]);
 }
 
-export function useDismiss(ref: RefObject<Element | null>, open: boolean, close: () => void) {
+export function useDismiss(ref: RefObject<Element | null>, open: boolean, close: (press?: PointerEvent) => void) {
   const closeRef = useRef(close);
   closeRef.current = close;
   useEscape(open, close);
   useEffect(() => {
     if (!open) return;
     const down = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) closeRef.current();
+      if (!ref.current?.contains(e.target as Node)) closeRef.current(e);
     };
     window.addEventListener('pointerdown', down);
     return () => window.removeEventListener('pointerdown', down);

@@ -254,9 +254,8 @@ h3 {
 }
 
 /*
- * Practice with a piece open: the nav slides up out of the way and comes back when the mouse
- * reaches the top edge, on a swipe down from the top, from the toolbar's menu button (touch),
- * or when it takes keyboard focus.
+ * Practice with a piece open on a phone: the nav slides out of the way and comes back from the
+ * toolbar's menu button or keyboard focus, and in landscape on a swipe down from the top.
  */
 .app.immersive {
   grid-template-rows: minmax(0, 1fr);
@@ -489,6 +488,10 @@ h3 {
 .sidebar-search input[type='search'] {
   width: 100%;
   padding-left: calc(var(--space-xl) + var(--space-lg));
+}
+
+.sidebar-search input[type='search']:focus {
+  box-shadow: 0 0 0 var(--space-sm) var(--surface-soft);
 }
 
 .sidebar-scroll {
@@ -1195,19 +1198,9 @@ input[type='range'],
   height: 32px;
 }
 
-/* The menu handle is for touch screens, where there is no pointer to bring the nav down. */
-.toolbar .nav-handle {
-  display: none;
-}
-
-.app.immersive .toolbar .nav-handle {
-  display: inline-flex;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .app.immersive .toolbar .nav-handle {
-    display: none;
-  }
+.toolbar .nav-handle:disabled {
+  color: var(--text-tertiary);
+  cursor: not-allowed;
 }
 
 /* No computer keyboard on touch screens: no shortcuts and no letters on the keys. */
@@ -1265,7 +1258,7 @@ input[type='range'],
   }
 }
 
-@media (max-width: 1205px) {
+@media (max-width: 1259px) {
   .toolbar {
     gap: 6px;
     padding: var(--space-sm) var(--space-md);
@@ -1282,7 +1275,7 @@ input[type='range'],
 }
 
 /* Portrait tablets: keep every control reachable on two short lines. */
-@media (max-width: 1119px) {
+@media (max-width: 1159px) {
   .toolbar {
     flex-wrap: wrap;
     row-gap: 6px;
@@ -1847,9 +1840,6 @@ kbd {
     flex-wrap: nowrap;
     gap: var(--space-xs);
     padding: var(--space-xs) var(--space-sm);
-  }
-  .app.immersive .toolbar .nav-handle {
-    display: inline-flex;
   }
   .toolbar .icon-btn {
     width: var(--hit);

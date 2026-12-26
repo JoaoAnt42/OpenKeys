@@ -76,6 +76,7 @@ export function App() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as Element).closest?.('.immersive .sidebar')) return;
       if (e.shiftKey) return; // Shift+letter = practice shortcuts
       // Computer keys play notes only when the virtual input is selected (clicks always work).
       if (useApp.getState().settings.inputSource !== 'virtual') return;
