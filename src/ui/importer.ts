@@ -2,20 +2,29 @@ import { importScoreFile, ImportError } from '../core/score/import';
 import { AUDIO_ACCEPT, importAudio, isAudioFile } from './audioImport';
 import { useApp } from './store';
 
+export function refuseWhileBusy(openSummaryCounts: boolean): boolean {
+  const { toast, transcribing, pendingImport } = useApp.getState();
+  if (transcribing) {
+    const { name, progress } = transcribing;
+    const doing = progress === null ? `downloading ${name}` : `working out the notes in "${name}"`;
+    toast(`Still ${doing}. Wait or cancel first.`, 'warn');
+    return true;
+  }
+  if (openSummaryCounts && pendingImport) {
+    toast('Save or cancel the open import first.', 'warn');
+    return true;
+  }
+  return false;
+}
+
 /** Imports dropped/picked files; the first valid score opens the import summary dialog. */
 export async function importFiles(files: FileList | File[]): Promise<void> {
   const list = Array.from(files);
-  const { toast, set, settings, transcribing } = useApp.getState();
-  if (transcribing) {
-    toast(`Still working out the notes in "${transcribing.name}". Wait or cancel first.`, 'warn');
-    return;
-  }
+  const { toast, set, settings } = useApp.getState();
+  if (refuseWhileBusy(false)) return;
   for (const f of list) {
     if (isAudioFile(f)) {
-      if (useApp.getState().pendingImport) {
-        toast('Save or cancel the open import first.', 'warn');
-        return;
-      }
+      if (refuseWhileBusy(true)) return;
       if (await importAudio(f)) return;
       continue;
     }
