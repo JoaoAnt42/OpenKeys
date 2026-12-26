@@ -13,6 +13,11 @@ export function openPractice(score: Score, preset: { mode?: PracticeMode; hands?
 
 let lastChoice = 0;
 
+export function backToPiece(): void {
+  lastChoice++;
+  useApp.getState().go('practice');
+}
+
 export async function openById(id: string): Promise<void> {
   const choice = ++lastChoice;
   const { screen, score: openScore } = useApp.getState();

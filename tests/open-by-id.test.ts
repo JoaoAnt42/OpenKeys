@@ -2,13 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Score } from '../src/core/types';
 import { loadScore } from '../src/core/progress/library';
-import * as open from '../src/ui/learn/open';
+import { backToPiece, openById } from '../src/ui/learn/open';
 import { useApp } from '../src/ui/store';
 
 vi.mock('../src/core/progress/library', () => ({ loadScore: vi.fn() }));
-
-const { openById } = open;
-const backToPiece = () => (open as { backToPiece?: () => void }).backToPiece?.();
 
 const loads = new Map<string, () => void>();
 const finish = (id: string) => loads.get(id)!();

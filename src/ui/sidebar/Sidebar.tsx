@@ -3,7 +3,7 @@ import { liveQuery } from 'dexie';
 import { matchesQuery, sidebarPieces, type SidebarPiece } from '../../core/progress/library';
 import { useApp } from '../store';
 import { DOCKED_SIDEBAR, useDismiss, useMedia } from '../hooks';
-import { openById } from '../learn/open';
+import { backToPiece, openById } from '../learn/open';
 import { Icon } from '../components/Icon';
 import { AddMusic } from './AddMusic';
 
@@ -32,7 +32,6 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
   const updateSettings = useApp((s) => s.updateSettings);
   const navOpen = useApp((s) => s.navOpen);
   const set = useApp((s) => s.set);
-  const go = useApp((s) => s.go);
   const scoreId = useApp((s) => s.score?.id);
   const [query, setQuery] = useState('');
   const ref = useRef<HTMLElement>(null);
@@ -96,7 +95,7 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
                       {g.label}
                     </div>
                     {g.list.map((p) => (
-                      <button key={p.id} title={p.title} aria-current={isOpenPiece(p) ? 'true' : undefined} onClick={() => (isOpenPiece(p) ? go('practice') : void openById(p.openId))}>
+                      <button key={p.id} title={p.title} aria-current={isOpenPiece(p) ? 'true' : undefined} onClick={() => (isOpenPiece(p) ? backToPiece() : void openById(p.openId))}>
                         <span>{p.title}</span>
                       </button>
                     ))}
