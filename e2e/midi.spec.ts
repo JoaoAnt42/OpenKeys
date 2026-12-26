@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openVersion } from './helpers';
 
 /** A mocked Web MIDI layer: one "CASIO USB-MIDI" input whose messages the test injects. */
 const MOCK = () => {
@@ -35,8 +36,7 @@ test('MIDI keyboard: connects, judges exactly, handles unplugging', async ({ pag
   await page.evaluate(() =>
     (globalThis as unknown as { __openkeys: { useApp: { getState: () => { updateSettings: (p: object) => void } } } }).__openkeys.useApp.getState().updateSettings({ inputSource: 'midi', onboarded: true }),
   );
-  await page.getByRole('button', { name: /Library/ }).first().click();
-  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
+  await openVersion(page, 'builtin-ode-R');
   await page.getByRole('button', { name: 'Connect MIDI keyboard' }).click();
   await expect(page.locator('.meter')).toContainText('CASIO USB-MIDI');
   await page.getByRole('button', { name: 'Wait', exact: true }).click();

@@ -1,6 +1,7 @@
 import { test, expect, chromium, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
+import { openVersion } from './helpers';
 
 type Calibration = { noiseFloorDb?: number; sound?: { tuningCents: number; shiftSemitones: number; levelDb: number } };
 type OK = {
@@ -145,8 +146,7 @@ test('the sound check measures and saves the keyboard', async ({ page }) => {
 
 test('wait mode follows a song through the microphone', async ({ page }) => {
   await openWithRecording(page, 'mic-ode');
-  await page.getByRole('button', { name: /Library/ }).first().click();
-  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
+  await openVersion(page, 'builtin-ode-R');
   await page.getByRole('button', { name: 'Wait', exact: true }).click();
   const allow = page.getByRole('button', { name: /microphone/i });
   if (await allow.first().isVisible()) await allow.first().click();

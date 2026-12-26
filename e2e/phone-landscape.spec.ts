@@ -1,13 +1,13 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { goTo, openApp, openSong, playMoments, setSettings, stubSilentMic, toolbar, toolbarButton as button, toolbarSelect as select, type OK } from './helpers';
+import { goTo, openSong, playMoments, setSettings, stubSilentMic, toolbar, toolbarButton as button, toolbarSelect as select, type OK } from './helpers';
 import { LANDSCAPE, PORTRAIT, phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3000 });
 
 type Rect = [x: number, y: number, width: number, height: number];
 
-async function openPiece(page: Page, title: string, variant: string, request: object = {}) {
-  await openSong(page, title, variant);
+async function openPiece(page: Page, scoreId: string, request: object = {}) {
+  await openSong(page, scoreId);
   await reopenWith(page, request);
 }
 
@@ -19,7 +19,8 @@ async function reopenWith(page: Page, request: object) {
   await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
 }
 
-const openTwoHands = (page: Page, request: object = {}) => openPiece(page, 'Ode to Joy', 'Easy', request);
+const openTwoHands = (page: Page, request: { practicePreset?: object; pendingDrill?: object } = {}) =>
+  openPiece(page, 'builtin-ode-easy', { ...request, practicePreset: { hands: 'R', ...request.practicePreset } });
 
 async function rect(locator: Locator): Promise<Rect> {
   const b = (await locator.boundingBox())!;
@@ -162,9 +163,9 @@ test.describe(() => {
     expect(await coveredPoints(page, await rect(page.locator('.keyboard .keys')), '.keyboard')).toEqual([]);
   });
 
-  for (const [title, variant] of [['Ode to Joy', 'Easy'], ['Für Elise', 'Full']]) {
+  for (const [title, scoreId] of [['Ode to Joy', 'builtin-ode-easy'], ['Für Elise', 'builtin-furElise-full']]) {
     test(`AC6 falling notes and keyboard line up and every note has a key: ${title}`, async ({ page }) => {
-      await openPiece(page, title, variant, { practicePreset: { hands: 'both' } });
+      await openPiece(page, scoreId, { practicePreset: { hands: 'both' } });
       await expect(page.locator('.falling-wrap canvas')).toBeVisible();
       const [notesX, , notesWidth] = await rect(page.locator('.falling-wrap canvas'));
       const [keysX, , keysWidth] = await rect(page.locator('.keyboard .keys'));
@@ -179,19 +180,19 @@ test.describe(() => {
     await expect.poll(() => narrowestWhiteKey(page)).toBeGreaterThanOrEqual(22);
   });
 
-  const openAtBar = async (page: Page, title: string, variant: string, bar: number) => {
+  const openAtBar = async (page: Page, scoreId: string, bar: number) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openPiece(page, title, variant, { pendingDrill: { start: bar - 1, end: bar, tempo: 1 } });
+    await openPiece(page, scoreId, { pendingDrill: { start: bar - 1, end: bar, tempo: 1 } });
     await expect.poll(() => page.locator('.sheet-wrap').evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   };
 
   test("AC5 past the first system, the cursor's system and its names stay in the sheet", async ({ page }) => {
-    await openAtBar(page, 'Ode to Joy', 'Easy', 12);
+    await openAtBar(page, 'builtin-ode-easy', 12);
     await expect.poll(() => outsideSheet(page, 'cursor')).toBeLessThanOrEqual(1);
   });
 
   test('AC5 a system too tall for the sheet still shows both of its staves', async ({ page }) => {
-    await openAtBar(page, 'Gymnopédie', 'Full', 38);
+    await openAtBar(page, 'builtin-gymnopedie-full', 38);
     const cursor = page.locator('.sheet-wrap .osmd-host img[id^="cursorImg"]').first();
     await expect.poll(async () => spill(await rect(cursor), await rect(page.locator('.sheet-wrap')))).toBeLessThanOrEqual(1);
   });
@@ -220,7 +221,7 @@ test.describe(() => {
 
     test('AC5 the first system still fits after rotating to landscape and while the mic message shows', async ({ page }) => {
       await page.setViewportSize(PORTRAIT);
-      await openPiece(page, 'Gymnopédie', 'Full');
+      await openPiece(page, 'builtin-gymnopedie-full');
       await page.setViewportSize(LANDSCAPE);
       await expect.poll(() => outsideSheet(page, 'first')).toBeLessThanOrEqual(1);
       await setSettings(page, { inputSource: 'mic' });
@@ -243,7 +244,7 @@ test.describe(() => {
     });
 
     test('AC7 in the Sheet view with the mic on, the names cover each other no more than at full size', async ({ page }) => {
-      await openPiece(page, 'Gymnopédie', 'Full');
+      await openPiece(page, 'builtin-gymnopedie-full');
       await setSettings(page, { view: 'sheet', inputSource: 'mic' });
       const turnOn = page.getByRole('button', { name: 'Turn on the microphone' });
       await turnOn.click();
@@ -441,10 +442,7 @@ async function boxesMovedOver2px(page: Page, expected: Record<string, Rect>) {
 for (const { width, height, readouts, boxes } of DESKTOP) {
   test(`AC17 the toolbar, with Menu first, and the practice layout are unchanged with a mouse at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await openApp(page);
-    await goTo(page, 'library');
-    await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Easy' }).click();
-    await expect(button(page, 'Start')).toBeVisible();
+    await openSong(page, 'builtin-ode-easy');
     await reopenWith(page, {});
     await page.mouse.move(width / 2, height / 2);
     await expect.poll(() => boxesMovedOver2px(page, boxes)).toEqual([]);

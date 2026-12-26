@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { ABC, addMusic, drop, file, goTo, listenForNotes, nav, notesHeard, openApp, openSong, playMoments, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
+import { ABC, addMusic, drop, file, goTo, listenForNotes, nav, notesHeard, openApp, openSong, playMoments, put, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
 import { phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -31,6 +31,8 @@ const github = (page: Page) => sidebar(page).getByRole('link', { name: 'OpenKeys
 const main = (page: Page) => page.getByRole('main');
 const heading = (page: Page, name: string | RegExp) => main(page).getByRole('heading', { level: 1, name, exact: true });
 const box = async (target: Locator) => (await target.boundingBox())!;
+const pieceName = (page: Page) => page.locator('.piece-name');
+const openedId = (page: Page) => page.evaluate(() => (globalThis as unknown as { __openkeys: { useApp: { getState: () => { score: { id: string } } } } }).__openkeys.useApp.getState().score.id);
 
 const shown = (target: Locator) =>
   target.evaluate(
@@ -60,35 +62,24 @@ async function importTune(page: Page, composer: string) {
 }
 
 const seedTakes = (page: Page, oldestFirst: string[]) =>
-  page.evaluate(async (ids) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('openkeys');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    const tx = db.transaction('sessions', 'readwrite');
-    ids.forEach((scoreId, i) =>
-      tx.objectStore('sessions').add({
-        scoreId,
-        scoreTitle: scoreId,
-        startedAt: Date.now() - (ids.length - i) * 60_000,
-        durationSec: 30,
-        mode: 'wait',
-        hands: 'R',
-        tempoFactor: 1,
-        source: 'virtual',
-        accuracy: 1,
-        timing: 1,
-        dynamics: null,
-        notesPlayed: 10,
-      }),
-    );
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-  }, oldestFirst);
+  put(
+    page,
+    'sessions',
+    oldestFirst.map((scoreId, i) => ({
+      scoreId,
+      scoreTitle: scoreId,
+      startedAt: Date.now() - (oldestFirst.length - i) * 60_000,
+      durationSec: 30,
+      mode: 'wait',
+      hands: 'R',
+      tempoFactor: 1,
+      source: 'virtual',
+      accuracy: 1,
+      timing: 1,
+      dynamics: null,
+      notesPlayed: 10,
+    })),
+  );
 
 const allowBrokenReads = (page: Page) =>
   page.addInitScript((reads) => {
@@ -218,43 +209,46 @@ test('AC3 search leaves the pieces whose title or composer matches, says when no
   await expect(group(page, 'Built-in').getByRole('button')).toHaveCount(BUILT_IN_COUNT);
 });
 
-test('AC4 a piece never practised opens in its easiest arrangement and is marked in the list', async ({ page }) => {
+test('AC3 AC4 a piece chosen in the sidebar opens its one version and is marked in the list', async ({ page }) => {
   await openApp(page);
-  await expect(sidebar(page)).toBeVisible();
-  await piece(page, 'Built-in', 'Ode to Joy').click();
-  await expect(toolbar(page)).toBeVisible();
-  await expect(main(page).getByText('Ode to Joy · Right hand', { exact: true })).toBeVisible();
-  await goTo(page, 'today');
-  await expect(piece(page, 'Built-in', 'Ode to Joy')).toHaveAttribute('aria-current', 'true');
-  await expect(pieces(page).locator('[aria-current="true"]')).toHaveCount(1);
+  for (const [title, id] of [
+    ['Ode to Joy', 'builtin-ode-full'],
+    ['Mary Had a Little Lamb', 'builtin-mary-easy'],
+  ]) {
+    await goTo(page, 'today');
+    await piece(page, 'Built-in', title).click();
+    await expect(pieceName(page)).toHaveText(title);
+    expect(await openedId(page)).toBe(id);
+    await goTo(page, 'today');
+    await expect(piece(page, 'Built-in', title)).toHaveAttribute('aria-current', 'true');
+    await expect(pieces(page).locator('[aria-current="true"]')).toHaveCount(1);
+  }
 });
 
-test('AC4 a practised piece opens in the arrangement practised last and is marked in the list', async ({ page }) => {
+test('AC3 a piece practised on an old version opens its one version from Recent and is marked in the list', async ({ page }) => {
   await openApp(page);
-  await expect(sidebar(page)).toBeVisible();
-  await seedTakes(page, ['builtin-ode-R', 'builtin-ode-full']);
+  await seedTakes(page, ['builtin-ode-R', 'builtin-ode-easy']);
   await openApp(page);
   await piece(page, 'Recent', 'Ode to Joy').click();
-  await expect(main(page).getByText('Ode to Joy · Full', { exact: true })).toBeVisible();
+  await expect(pieceName(page)).toHaveText('Ode to Joy');
+  expect(await openedId(page)).toBe('builtin-ode-full');
   await goTo(page, 'today');
   await expect(piece(page, 'Recent', 'Ode to Joy')).toHaveAttribute('aria-current', 'true');
   await expect(piece(page, 'Built-in', 'Ode to Joy')).toHaveAttribute('aria-current', 'true');
-
-  await piece(page, 'Built-in', 'Ode to Joy').click();
-  await expect(main(page).getByText('Ode to Joy · Full', { exact: true })).toBeVisible();
 });
 
-test('a lesson piece chosen again in the sidebar keeps its arrangement and still counts for the lesson', async ({ page }) => {
-  const lesson = () => page.locator('.lesson-node').nth(3);
+test('AC8 a lesson piece chosen again in the sidebar stays open and still counts for the lesson', async ({ page }) => {
+  const lesson = () => page.locator('.lesson-node').nth(5);
+  const title = 'Twinkle, Twinkle, Little Star';
   await openApp(page);
   await nav(page, 'Course').click();
   await lesson().getByRole('button').click();
   await page.getByRole('button', { name: 'Play the piece' }).click();
-  await expect(main(page).getByText('Ode to Joy · Easy (both hands)', { exact: true })).toBeVisible();
+  await expect(pieceName(page)).toHaveText(title);
   await goTo(page, 'progress');
-  await expect(piece(page, 'Built-in', 'Ode to Joy')).toHaveAttribute('aria-current', 'true');
-  await piece(page, 'Built-in', 'Ode to Joy').click();
-  await expect(main(page).getByText('Ode to Joy · Easy (both hands)', { exact: true })).toBeVisible();
+  await expect(piece(page, 'Built-in', 'Twinkle')).toHaveAttribute('aria-current', 'true');
+  await piece(page, 'Built-in', 'Twinkle').click();
+  await expect(pieceName(page)).toHaveText(title);
 
   await toolbarButton(page, 'Wait').click();
   await toolbarButton(page, 'Right').click();
@@ -277,7 +271,8 @@ test('a lesson piece chosen again in the sidebar keeps its arrangement and still
 test('AC2 a judged take puts the piece first in Recent without a reload, and a finished Listen run adds nothing', async ({ page }) => {
   await openApp(page);
   await seedTakes(page, ['builtin-ode-R']);
-  await openSong(page, 'Mary Had a Little Lamb', 'Easy');
+  await openSong(page, 'builtin-mary-easy');
+  await toolbarButton(page, 'Right').click();
   await toolbarButton(page, 'Start').click();
   await expect(toolbarButton(page, 'Stop')).toBeVisible();
   await playMoments(page, [[64]]);
@@ -289,7 +284,7 @@ test('AC2 a judged take puts the piece first in Recent without a reload, and a f
   await expect(recent).toHaveText(['Mary Had a Little Lamb', 'Ode to Joy']);
 
   await piece(page, 'Recent', 'Ode to Joy').click();
-  await expect(main(page).getByText('Ode to Joy · Right hand', { exact: true })).toBeVisible();
+  await expect(pieceName(page)).toHaveText('Ode to Joy');
   await toolbarButton(page, 'Listen').click();
   for (let bar = 0; bar < 20; bar++) await page.keyboard.press('ArrowRight');
   await toolbarButton(page, 'Start').click();
@@ -510,7 +505,7 @@ for (const [orientation, device] of [
       await expect(heading(page, 'Library')).toBeVisible();
       await expect(main(page).getByRole('button', { name: 'Import a file' })).toBeVisible();
       await expect(sidebar(page)).toHaveCount(0);
-      await openSong(page, 'Ode to Joy', 'Right hand');
+      await openSong(page, 'builtin-ode-R');
       await expect(nav(page, 'Library')).not.toBeInViewport();
       await expect(sidebar(page)).toHaveCount(0);
       await toolbarButton(page, 'Menu').tap();

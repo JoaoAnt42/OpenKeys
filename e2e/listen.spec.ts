@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openVersion } from './helpers';
 
 type OK = { useApp: { getState: () => { settingsLoaded: boolean; updateSettings: (p: object) => void } } };
 
@@ -16,9 +17,7 @@ async function openOde(page: Page, settings: object) {
   await page.goto('/');
   await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().settingsLoaded);
   await page.evaluate((s) => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ countInBars: 0, metronome: false, onboarded: true, ...s }), settings);
-  await page.getByRole('button', { name: /Library/ }).first().click();
-  await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Right hand' }).click();
-  await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
+  await openVersion(page, 'builtin-ode-R');
 }
 
 test('listen: options appear only in listen mode and the keys play along', async ({ page }) => {

@@ -57,7 +57,7 @@ test('audio import: shows progress, then the summary, and the saved piece opens 
   expect(opened.title).toContain('clip');
   expect(opened.notes).toBeGreaterThan(0);
   await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().go('library'));
-  await expect(page.locator('.card', { hasText: 'clip' }).getByRole('button', { name: 'Level 1' })).toBeVisible();
+  await expect(page.locator('.card', { hasText: 'clip' }).getByRole('button', { name: 'Practise', exact: true })).toBeVisible();
 });
 
 test('audio import: a silent file says no notes were found and saves nothing', async ({ page }) => {

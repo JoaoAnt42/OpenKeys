@@ -83,7 +83,7 @@ async function scrollToEnd(page: Page) {
 }
 
 async function openPiece(page: Page) {
-  await openSong(page, 'Ode to Joy', 'Right hand');
+  await openSong(page, 'builtin-ode-R');
   await expect.poll(() => barInView(page)).toBe(false);
 }
 

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { goTo, openApp, openOdeRH, openSong, playMoments, toolbar, toolbarButton, type OK } from './helpers';
+import { goTo, openApp, openOdeRH, openSong, openVersion, playMoments, put, toolbar, toolbarButton, type OK } from './helpers';
 
 const SCORE = /^\d{1,3} \/ 100$/;
 
@@ -52,21 +52,7 @@ const session = (patch: object) => ({
   ...patch,
 });
 
-const seedSessions = (page: Page, rows: object[]) =>
-  page.evaluate(async (rows) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const open = indexedDB.open('openkeys');
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error);
-    });
-    const tx = db.transaction('sessions', 'readwrite');
-    for (const row of rows) tx.objectStore('sessions').add(row);
-    await new Promise((resolve, reject) => {
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-  }, rows);
+const seedSessions = (page: Page, rows: object[]) => put(page, 'sessions', rows);
 
 test('the results lead with the score and the judged parts, with hesitations and no stars', async ({ page }) => {
   await openOdeRH(page);
@@ -95,7 +81,7 @@ test('a take that cannot be the best score is marked as practice with the reason
   const results = takeResults(page);
   const practiceLine = results.getByText(/^Practice:/);
 
-  await openSong(page, 'Mary Had a Little Lamb', 'Easy');
+  await openSong(page, 'builtin-mary-easy');
   await toolbarButton(page, 'Left').click();
   const leftHand = await melody(page, 'L');
   await startTake(page, 'Wait');
@@ -122,26 +108,28 @@ test('a take that cannot be the best score is marked as practice with the reason
   await expect(practiceLine).toHaveCount(0);
 });
 
-test('the library shows the best score of each arrangement, and a practice take leaves it alone', async ({ page }) => {
+test('the library shows the best score of the version that opens, and a practice take leaves it alone', async ({ page }) => {
   await openApp(page);
   await seedSessions(page, [
-    session({ score: 71, counts: true }),
     session({ score: 88, counts: true }),
+    session({ scoreId: 'builtin-ode-full', score: 71, counts: true }),
     session({ scoreId: 'builtin-ode-full', score: 92, counts: true }),
     session({ scoreId: 'builtin-ode-full', score: 99, counts: false }),
-    session({ scoreId: 'builtin-mary-R', scoreTitle: 'Mary Had a Little Lamb', score: 77, counts: false }),
+    session({ scoreId: 'builtin-mary-R', scoreTitle: 'Mary Had a Little Lamb', score: 93, counts: true }),
+    session({ scoreId: 'builtin-mary-easy', scoreTitle: 'Mary Had a Little Lamb', score: 77, counts: false }),
   ]);
   const best = card(page, 'Ode to Joy').getByText(/^Best:/);
-  const expected = /^Best: (Right hand 88 · Full 92|Full 92 · Right hand 88)$/;
+  const expected = /^Best: \D*92$/;
   await goTo(page, 'library');
   await expect(best).toHaveText(expected);
   await expect(card(page, 'Mary Had a Little Lamb').getByText(/^Best:/)).toHaveCount(0);
 
-  await openOdeRH(page);
+  await openVersion(page, 'builtin-ode-full');
+  await toolbarButton(page, 'Right').click();
   const notes = await melody(page, 'R');
   await startTake(page, 'Wait');
   await playMoments(page, notes);
-  await expect(takeResults(page).getByText(/^(89|9\d|100) \/ 100$/)).toBeVisible();
+  await expect(takeResults(page).getByText(/^(9[3-9]|100) \/ 100$/)).toBeVisible();
   await goTo(page, 'library');
   await expect(best).toHaveText(expected);
 });
@@ -162,12 +150,13 @@ test('the progress table shows a score per take, and a dash for takes saved befo
   await expect(scoreOf('Old take')).toHaveText('–');
 });
 
-test('the library shows where a Full version comes from, only on songs that have one from elsewhere', async ({ page }) => {
+test('the library shows where a song comes from, only on songs from elsewhere, without naming other versions', async ({ page }) => {
   await openApp(page);
   await goTo(page, 'library');
 
-  await expect(card(page, 'The Entertainer')).toContainText('Full: Public-domain composition and Mutopia Project edition');
-  await expect(card(page, 'Old MacDonald')).not.toContainText('Full:');
+  await expect(card(page, 'The Entertainer')).toContainText('Public-domain composition and Mutopia Project edition');
+  await expect(card(page, 'The Entertainer')).not.toContainText('Full');
+  await expect(card(page, 'Old MacDonald')).not.toContainText('Public-domain');
 });
 
 test('playing a note colours it on the sheet and leaves the note names as they were drawn', async ({ page }) => {
