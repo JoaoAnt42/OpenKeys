@@ -3,6 +3,7 @@ import { useApp } from './store';
 
 export const PHONE_PORTRAIT = '(max-width: 599px)';
 export const PHONE_LANDSCAPE = '(max-height: 540px) and (orientation: landscape) and (pointer: coarse)';
+export const DOCKED_SIDEBAR = '(min-width: 1024px)';
 
 const layers: { current: () => void }[] = [];
 
@@ -65,6 +66,18 @@ export function useWindowWidth(): number {
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
+  return w;
+}
+
+/** An element's content width in CSS pixels, 0 until measured. */
+export function useElementWidth(ref: RefObject<Element | null>): number {
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    if (!ref.current) return;
+    const observer = new ResizeObserver(([entry]) => setW(entry.contentRect.width));
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [ref]);
   return w;
 }
 

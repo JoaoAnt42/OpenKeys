@@ -25,7 +25,7 @@ interface AppState {
   calibrationOpen: boolean;
   quickCheckOpen: boolean;
   versusOpen: boolean;
-  /** Top navigation revealed while it auto-hides (practice screen with a piece open). */
+  /** The phone bar brought back while it auto-hides, or the sidebar opened over the page. */
   navOpen: boolean;
   /** "Practise this" request for the practice screen (loop drill on a range). */
   pendingDrill: { start: number; end: number; tempo: number; reviewId?: string } | null;
