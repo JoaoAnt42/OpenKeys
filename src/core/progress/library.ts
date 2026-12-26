@@ -52,6 +52,7 @@ export interface LibraryEntry {
   variants: { id: string; label: string; difficulty: number }[];
   notesMoved?: boolean;
   blurb?: string;
+  fullLicense?: string;
   addedAt?: number;
   lastPlayedAt?: number;
   measures: number;
@@ -89,6 +90,7 @@ export function builtInEntries(): LibraryEntry[] {
       pieceId: song.id,
       variants,
       blurb: song.blurb,
+      fullLicense: song.fullLicense,
       measures: easy.measures.length,
     };
   });

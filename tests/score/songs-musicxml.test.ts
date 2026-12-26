@@ -23,7 +23,11 @@ describe('bundled MusicXML full versions', () => {
         expect(n.midi).toBeGreaterThanOrEqual(21);
         expect(n.midi).toBeLessThanOrEqual(108);
       }
-      expect(lastBar(s, 'L')).toBe(lastBar(s, 'R'));
+      if (song.id === 'clementiSonatina') expect(lastBar(s, 'L')).toBe(lastBar(s, 'R'));
+      else {
+        const end = (h: string) => Math.max(...s.notes.filter((n) => n.hand === h).map((n) => n.startBeat + n.durationBeats));
+        expect(Math.abs(end('L') - end('R'))).toBeLessThan(0.01);
+      }
       const d = estimateDifficulty(s).level;
       expect(d).toBeGreaterThanOrEqual(1);
       expect(d).toBeLessThanOrEqual(10);

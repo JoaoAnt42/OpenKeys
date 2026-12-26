@@ -57,7 +57,9 @@ Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional me
   it out in full as in Satie's original, moved the left-hand chords to the bass staff, and added fingering,
   pedalling and a starting dynamic for the left hand; those additions are CC0.
 - **Six more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. OpenKeys
-  converted the notes, dynamics and fingering to MusicXML and set the tempo:
+  converted the notes, dynamics, articulation, pedalling and fingering to MusicXML, left out slurs and text markings,
+  and set the tempo. Two changes from the editions: a B flat in bar 85 of the waltz, as in bar 12, where the edition has
+  B natural, and the left-hand fingering of bar 7 of the Arabesque, which was upside down:
 
   | Piece | File in `src/core/content/scores` | Edition | Typeset by |
   | --- | --- | --- | --- |

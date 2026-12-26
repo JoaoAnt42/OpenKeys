@@ -216,7 +216,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '6/8'],
     easy: H('Silent Night', 'C:Franz Xaver Gruber\nM:6/8\nL:1/8\nQ:3/8=44\nK:C\n') +
       `V:1 clef=treble\n!p!G3/2 A/ G E3 | G3/2 A/ G E3 | d2 d B3 | c2 c G3 | A2 A c3/2 B/ A | G3/2 A/ G E3 | A2 A c3/2 B/ A | G3/2 A/ G E3 | d2 d f3/2 d/ B | c3 e3 | c G E G3/2 F/ D | C6 |]\n` +
-      `V:2 clef=bass\nC,6 | C,6 | G,,6 | C,6 | F,,6 | C,6 | F,,6 | C,6 | G,,6 | C,6 | C,3 G,,3 | C,6 |]\n`,
+      `V:2 clef=bass\n!p!C,6 | C,6 | G,,6 | C,6 | F,,6 | C,6 | F,,6 | C,6 | G,,6 | C,6 | C,3 G,,3 | C,6 |]\n`,
   },
   {
     id: 'largo',
@@ -226,7 +226,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Largo from the New World Symphony', 'C:Antonín Dvořák\nM:4/4\nL:1/4\nQ:1/4=56\nK:C\n') +
       `V:1 clef=treble\n!p!E3/2 G/ G2 | E3/2 D/ C2 | D E G3/2 E/ | D4 | E3/2 G/ G2 | E3/2 D/ C2 | D E D3/2 C/ | C4 | A3/2 c/ c2 | B G A2 | A3/2 c/ B G | A4 | E3/2 G/ G2 | E3/2 D/ C2 | D E D3/2 C/ | C4 |]\n` +
-      `V:2 clef=bass\nC,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | C,4 | F,,4 | E,,2 F,,2 | F,,2 E,,2 | F,,4 | C,4 | C,4 | G,,4 | C,4 |]\n`,
+      `V:2 clef=bass\n!p!C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | C,4 | F,,4 | E,,2 F,,2 | F,,2 E,,2 | F,,4 | C,4 | C,4 | G,,4 | C,4 |]\n`,
   },
   {
     id: 'musetteD',
@@ -248,7 +248,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['intermediate', 'C major'],
     easy: H('Sonatina in C (opening)', 'C:Muzio Clementi\nM:2/2\nL:1/8\nQ:1/4=104\nK:C\n') +
       `V:1 clef=treble\n!f!c2 ec G2 G2 | c2 ec G2 g2 | !p!fedc BcBc | dcBA G2 z2 | !f!c2 ec G2 G2 | e2 ge c2 ec | dBcA BGA^F | GABc de^fg | A2 a2 a2 a2 | Bcde ^fgab | c2 c'2 c'2 c'2 | dgbd' c'bag | ^fegf agfe | edcB dcBA | G4 z4 |]\n` +
-      `V:2 clef=bass\nC,8 | C,8 | C,4 C,4 | G,,8 | C,8 | C,8 | G,,4 D,4 | G,,8 | D,8 | G,,8 | D,8 | G,,8 | C,8 | D,8 | G,,4 z4 |]\n`,
+      `V:2 clef=bass\n!f!C,8 | C,8 | !p!C,4 C,4 | G,,8 | !f!C,8 | C,8 | G,,4 D,4 | G,,8 | D,8 | G,,8 | D,8 | G,,8 | C,8 | D,8 | G,,4 z4 |]\n`,
     fullMusicXml: clementiFullXml,
     fullLicense: MUTOPIA_LICENSE,
   },
@@ -272,7 +272,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['advanced', 'D flat major', '3/4'],
     easy: H('Minute Waltz (opening, in C)', 'C:Frédéric Chopin\nM:3/4\nL:1/8\nQ:1/4=132\nK:C\n') +
       `V:1 clef=treble\n!p!G2 ^FGBA | ^FGAGBA | ^FGBAFG | BA^FGBA | ^FGBAFG | BA^FGBA | ^FGBAFG | ABcdef | a3 gfe | edd^cd2 | a3 gfe | ed^cdeA | ^FGBAFG | BA^FGBA | ^FGBAFG | ABcdef | a3 gfe | edd^cd2 | a3 gfe | dedcB2 | c6 |]\n` +
-      `V:2 clef=bass\nz6 | z6 | z6 | z6 | C,2 G,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | C,6 |]\n`,
+      `V:2 clef=bass\nz6 | z6 | z6 | z6 | !p!C,2 G,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | C,2 G,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | G,,2 F,4 | C,6 |]\n`,
     fullMusicXml: minuteWaltzFullXml,
     fullLicense: MUTOPIA_LICENSE,
   },
@@ -284,7 +284,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['advanced', 'A minor', '2/4'],
     easy: H('Rondo alla Turca (first theme)', 'C:Wolfgang Amadeus Mozart\nM:2/4\nL:1/16\nQ:1/4=88\nK:Am\n') +
       `V:1 clef=treble\n!p!BA^GA | c2z2 dcBc | e2z2 fe^de | ba^ga baga | c'4 a2c'2 | b2a2 g2a2 | b2a2 g2a2 | b2a2 g2^f2 | e4 e2f2 | g2g2 agfe | d4 e2f2 | g2g2 agfe | d4 c2d2 | e2e2 fedc | B4 c2d2 | e2e2 fedc | B4 BA^GA | c2z2 dcBc | e2z2 fe^de | ba^ga baga | c'4 a2b2 | c'2b2 a2^g2 | a2e2 f2d2 | c4 B4 | A4 |]\n` +
-      `V:2 clef=bass\nz4 | A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | E,4 B,4 | E,4 B,4 | E,4 B,,4 | E,8 | C,4 E,4 | G,8 | C,4 E,4 | G,8 | A,,4 C,4 | E,8 | A,,4 C,4 | E,8 | A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | F,4 A,4 | E,4 D,4 | C,4 D,4 | E,4 E,,4 | A,,4 |]\n`,
+      `V:2 clef=bass\nz4 | !p!A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | E,4 B,4 | E,4 B,4 | E,4 B,,4 | E,8 | C,4 E,4 | G,8 | C,4 E,4 | G,8 | A,,4 C,4 | E,8 | A,,4 C,4 | E,8 | A,,4 E,4 | A,,4 E,4 | A,,4 E,4 | F,4 A,4 | E,4 D,4 | C,4 D,4 | E,4 E,,4 | A,,4 |]\n`,
     fullMusicXml: turkishMarchFullXml,
     fullLicense: MUTOPIA_LICENSE,
   },

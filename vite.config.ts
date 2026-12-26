@@ -63,5 +63,5 @@ export default defineConfig({
   server: { port: 5173, strictPort: true },
   preview: { strictPort: false },
   worker: { format: 'es' },
-  build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 2500 },
+  build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 3500 },
 });

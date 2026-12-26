@@ -161,3 +161,11 @@ test('the progress table shows a score per take, and a dash for takes saved befo
   await expect(scoreOf('New take')).toHaveText(/^77( \/ 100)?$/);
   await expect(scoreOf('Old take')).toHaveText('–');
 });
+
+test('the library shows where a Full version comes from, only on songs that have one from elsewhere', async ({ page }) => {
+  await openApp(page);
+  await goTo(page, 'library');
+
+  await expect(card(page, 'The Entertainer')).toContainText('Full: Public-domain composition and Mutopia Project edition');
+  await expect(card(page, 'Old MacDonald')).not.toContainText('Full:');
+});

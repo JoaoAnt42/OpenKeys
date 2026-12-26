@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { measureAtBeat } from '../src/core/score/tempo';
 import type { Hand, Score } from '../src/core/types';
 
 export function fixturePath(rel: string): string {
@@ -16,5 +17,5 @@ export function readFixtureBytes(rel: string): Uint8Array {
 
 export function lastBar(score: Score, hand: Hand): number {
   const end = Math.max(...score.notes.filter((n) => n.hand === hand).map((n) => n.startBeat + n.durationBeats));
-  return score.measures.findLastIndex((m) => m.startBeat < end - 0.01);
+  return measureAtBeat(score, end - 0.01);
 }
