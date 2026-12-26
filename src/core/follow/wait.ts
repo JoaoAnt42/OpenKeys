@@ -14,7 +14,7 @@ export interface WaitOptions {
   minConfidence: number;
   /** Repeat from the first event after the last (loop drill in wait mode). */
   loop: boolean;
-  hold?: { rules: HoldRules; secPerBeat: (beat: number) => number };
+  hold?: { rules: HoldRules; durationSec: (startBeat: number, beats: number) => number };
 }
 
 /**
@@ -152,8 +152,8 @@ export class WaitFollower implements Follower {
   private blockingRule(note: ScoreNote): HoldRule | null {
     const hold = this.opts.hold;
     if (!hold) return null;
-    const secPerBeat = hold.secPerBeat(note.startBeat);
-    const rule = hold.rules(note.id, secPerBeat);
+    const secPerBeat = hold.durationSec(note.startBeat, 1);
+    const rule = hold.rules(note.id, hold.durationSec);
     const next = this.moments[this.index + 1];
     return rule && (!next || (rule.endBeat - next.startBeat) * secPerBeat <= rule.tolerance) ? rule : null;
   }

@@ -53,7 +53,7 @@ export type SessionState = 'idle' | 'countIn' | 'running' | 'finished';
 
 interface Holds {
   rules: HoldRules;
-  secPerBeat: (beat: number) => number;
+  durationSec: (startBeat: number, beats: number) => number;
 }
 
 export interface PassSummary {
@@ -205,7 +205,7 @@ export class PracticeSession {
         relocateLookbackBeats: 16,
       });
       this.follower = follower;
-      this.followerHolds.set(follower, { rules: this.holdRulesFor(FOLLOW_ME_WINDOW_TEMPO), secPerBeat: () => follower.localSecPerBeat });
+      this.followerHolds.set(follower, { rules: this.holdRulesFor(FOLLOW_ME_WINDOW_TEMPO), durationSec: (_startBeat, beats) => beats * follower.localSecPerBeat });
       this.setState('running');
     }
     this.unsubs.push(this.deps.onTick(() => this.tick()));
@@ -228,7 +228,7 @@ export class PracticeSession {
 
   private holdsAt(tempoFactor: number): Holds {
     const tm = new TempoMap(this.score.tempoMap, tempoFactor);
-    return { rules: this.holdRulesFor(tempoFactor), secPerBeat: (b) => tm.secPerBeatAt(b) };
+    return { rules: this.holdRulesFor(tempoFactor), durationSec: (startBeat, beats) => tm.durationSec(startBeat, beats) };
   }
 
   private holdRulesFor(tempoFactor: number): HoldRules {
@@ -238,7 +238,7 @@ export class PracticeSession {
   }
 
   private holdRule(holds: Holds, noteId: string) {
-    return holds.rules(noteId, holds.secPerBeat(this.noteBeats.get(noteId)!));
+    return holds.rules(noteId, holds.durationSec);
   }
 
   private setState(s: SessionState) {

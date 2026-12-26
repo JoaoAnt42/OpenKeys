@@ -17,15 +17,15 @@ export interface HoldRule {
   reachable: boolean;
 }
 
-export type HoldRules = (noteId: string, secPerBeat: number) => HoldRule | null;
+export type HoldRules = (noteId: string, durationSec: (startBeat: number, beats: number) => number) => HoldRule | null;
 
 export function createHoldRules(notes: readonly ScoreNote[], windows: TimingWindows, endBeat = Infinity): HoldRules {
   const byId = new Map(notes.map((n) => [n.id, n]));
-  return (noteId, secPerBeat) => {
+  return (noteId, durationSec) => {
     const note = byId.get(noteId);
     if (!note || note.grace) return null;
     const end = Math.min(endBeat, note.startBeat + tiedLengthBeats(notes, note));
-    const written = (end - note.startBeat) * secPerBeat;
+    const written = (end - note.startBeat) * durationSec(note.startBeat, 1);
     if (written < MIN_WRITTEN) return null;
     const tolerance = 0.25 * written + windows.ok;
     const reachable = !notes.some(

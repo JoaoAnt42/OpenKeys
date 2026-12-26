@@ -1,69 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { PracticeSession, type SessionConfig } from '../../src/core/session';
-import { Player, type TickSource } from '../../src/core/playback/player';
-import { RecordingSink } from '../../src/core/playback/sink';
+import type { SessionConfig } from '../../src/core/session';
 import type { NoteEvent } from '../../src/core/types';
 import { odeRH, chords } from '../synth';
-
-class Ticks implements TickSource {
-  cbs = new Set<() => void>();
-  onTick(cb: () => void) {
-    this.cbs.add(cb);
-    return () => this.cbs.delete(cb);
-  }
-  run() {
-    for (const cb of [...this.cbs]) cb();
-  }
-}
-
-const base: SessionConfig = {
-  mode: 'playalong',
-  hands: 'R',
-  tempoFactor: 1,
-  range: null,
-  loop: false,
-  ramp: { enabled: true, start: 0.6, step: 0.05, target: 1 },
-  preset: 'standard',
-  source: 'virtual',
-  accompaniment: true,
-  appAudioAllowed: true,
-  metronome: false,
-  subdivision: 1,
-  countInBars: 0,
-  chordWindow: 0.12,
-  confidenceThreshold: 0.55,
-};
+import { sessionHarness } from './harness';
 
 function harness(cfg: Partial<SessionConfig>, score = odeRH()) {
-  let t = 1;
-  const ticks = new Ticks();
-  const sink = new RecordingSink();
-  const player = new Player(() => t, ticks, sink, sink);
-  player.setScore(score);
-  const played: number[] = [];
-  const held = new Set<number>();
-  const s = new PracticeSession(score, { ...base, ...cfg }, {
-    player,
-    now: () => t,
-    onTick: (cb) => ticks.onTick(cb),
-    isHeld: (midi) => held.has(midi),
-    pedalDown: () => false,
-    playNow: (notes) => played.push(...notes.map((n) => n.midi)),
-  });
-  const step = (until: number, onTime?: (t: number) => void) => {
-    while (t < until) {
-      t += 0.01;
-      onTime?.(t);
-      ticks.run();
-    }
-  };
-  return { s, player, sink, step, played, held, now: () => t, score };
+  const h = sessionHarness(score, { mode: 'playalong', ramp: { enabled: true, start: 0.6, step: 0.05, target: 1 }, source: 'virtual', ...cfg });
+  return { ...h, step: h.runTo };
 }
 
 function press(h: ReturnType<typeof harness>, midi: number, confidence = 1) {
-  h.held.clear();
-  h.held.add(midi);
-  h.s.handleNote({ kind: 'noteOn', midi, time: h.now(), velocity: 0.6, confidence, source: 'virtual' });
+  h.bus.held.clear();
+  h.bus.push({ kind: 'noteOn', midi, time: h.now(), velocity: 0.6, confidence, source: 'virtual' });
 }
 
 describe('PracticeSession', () => {
