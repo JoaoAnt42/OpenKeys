@@ -76,14 +76,6 @@ export function keySignatureAccidentals(fifths: number): Map<number, 1 | -1> {
   return out;
 }
 
-/** Major-scale pitch classes for a key given in fifths (major mode tonic). */
-export function scalePitchClasses(fifths: number, mode: 'major' | 'minor' = 'major'): number[] {
-  const tonicMajor = (((fifths * 7) % 12) + 12) % 12;
-  const tonic = mode === 'major' ? tonicMajor : (tonicMajor + 9) % 12;
-  const steps = mode === 'major' ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10];
-  return steps.map((s) => (tonic + s) % 12);
-}
-
 export function clamp(x: number, lo: number, hi: number): number {
   return x < lo ? lo : x > hi ? hi : x;
 }

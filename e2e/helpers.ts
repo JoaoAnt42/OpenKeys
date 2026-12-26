@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SR, synthPiano } from '../tests/audio/synth';
+import type { Score } from '../src/core/types';
 import { writeWav } from '../tests/audio/wav';
 
 export type OK = {
@@ -15,6 +16,7 @@ export type OK = {
       set: (patch: object) => void;
       go: (screen: string) => void;
       toast: (text: string) => void;
+      lessonId: string | null;
       score: { tempoMap: { bpm: number }[]; notes: { midi: number; startBeat: number; hand: string }[] };
     };
   };
@@ -80,6 +82,13 @@ export async function openSong(page: Page, scoreId: string) {
 }
 
 export const openOdeRH = (page: Page) => openSong(page, 'builtin-ode-R');
+
+export const pieceName = (page: Page) => page.locator('.piece-name');
+
+export async function openedScore(page: Page) {
+  await expect(toolbar(page)).toBeVisible();
+  return page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().score as unknown as Score);
+}
 
 export const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Practice controls' });
 export const toolbarButton = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });

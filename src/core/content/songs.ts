@@ -39,7 +39,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'twinkle',
     title: 'Twinkle, Twinkle, Little Star',
     composer: 'Traditional',
-    blurb: 'Five-finger position in C with one stretch to A.',
+    blurb: 'A five-finger melody with one stretch to A, over chords.',
     tags: ['beginner', 'C major'],
     easy: H('Twinkle, Twinkle, Little Star', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\n!1!C C !5!G G | !6!A A !5!G2 | !4!F F E E | D D !1!C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]\n` +
@@ -52,7 +52,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'mary',
     title: 'Mary Had a Little Lamb',
     composer: 'Traditional',
-    blurb: 'Three notes, steady quarter notes.',
+    blurb: 'Four notes, steady quarter notes.',
     tags: ['beginner', 'C major'],
     easy: H('Mary Had a Little Lamb', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\n!3!E !2!D !1!C D | E E E2 | D D D2 | E G G2 | E D C D | E E E E | D D E D | C4 |]\n` +
@@ -158,7 +158,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'furElise',
     title: 'Für Elise',
     composer: 'Ludwig van Beethoven',
-    blurb: 'The whole piece, fingered.',
+    blurb: 'Starts with the hands alternating.',
     tags: ['intermediate', 'A minor', '3/8'],
     easy: H('Für Elise (opening)', 'C:Ludwig van Beethoven\nM:3/8\nL:1/16\nQ:3/8=40\nK:Am\n') +
       `V:1 clef=treble\n!pp!e^d | e^d e B =d c | A2 z C E A | B2 z E ^G B | c2 z E e^d | e^d e B =d c | A2 z C E A | B2 z E c B | A6 |]\n` +

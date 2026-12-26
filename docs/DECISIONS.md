@@ -210,5 +210,5 @@ frustrating feedback**. This file records those choices and why.
 50. **Hard built-in pieces come from public-domain Mutopia Project editions.** Written from memory, long pieces risk wrong
     notes that no test catches. The notes, staves and spelling were read from the LilyPond source and written as compact
     MusicXML outside the repo, then compared note by note with Mutopia's own MIDI. A MIDI import alone would lose the
-    spelling and the voices. Every difficulty from 2 to 9 has at least 2 of the pieces added then; when one falls short,
-    the arrangement changes, not the rating formula. Easy versions are written by the project.
+    spelling and the voices. Counting every version, each difficulty from 2 to 9 has at least 2 of the pieces added then; when
+    one falls short, the arrangement changes, not the rating formula. Easy versions are written by the project.

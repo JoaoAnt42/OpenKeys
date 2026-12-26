@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import type { Hand, Score, ScoreNote } from '../src/core/types';
-import { goTo, nav, openLibrary, openVersion, put, summary, toolbar, toolbarButton, type OK } from './helpers';
+import { goTo, nav, openedScore, openLibrary, openVersion, pieceName, put, summary, toolbar, toolbarButton, type OK } from './helpers';
 
 function piece(id: string, title: string, melody: number[], bass: [startBeat: number, midi: number][]): Score {
   const note = (hand: Hand, startBeat: number, durationBeats: number, midi: number): ScoreNote => ({
@@ -34,7 +34,6 @@ const BUILT_IN_COUNT = 24;
 
 const card = (page: Page, title: string) => page.locator('.card', { has: page.getByRole('heading', { name: title, exact: true }) });
 const ratings = (page: Page) => page.locator('.card').getByText(/\/10$/);
-const pieceName = (page: Page) => page.locator('.piece-name');
 const sidebarPiece = (page: Page, group: 'My music' | 'Built-in', title: string) =>
   page.getByRole('navigation', { name: 'Pieces' }).getByRole('group', { name: group, exact: true }).getByRole('button', { name: title, exact: true });
 
@@ -92,10 +91,7 @@ async function exportedScore(page: Page, title: string) {
   return (JSON.parse(file) as { score: Score }).score;
 }
 
-async function openedScore(page: Page) {
-  await expect(toolbar(page)).toBeVisible();
-  return page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().score as unknown as Score);
-}
+const openedLesson = (page: Page) => page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().lessonId);
 
 function expectAsImported(score: Score, imported: Score) {
   expect(score.id).toBe(imported.id);
@@ -213,6 +209,7 @@ test('AC8 a lesson opens its own version and hands, and the sidebar then opens t
   await expect(pieceName(page)).toHaveText('Ode to Joy · Easy (both hands)');
   await expectHands(page, 'Both');
   expect((await openedScore(page)).id).toBe('builtin-ode-easy');
+  expect(await openedLesson(page)).not.toBeNull();
 
   await goTo(page, 'progress');
   const ode = sidebarPiece(page, 'Built-in', 'Ode to Joy');
@@ -220,6 +217,7 @@ test('AC8 a lesson opens its own version and hands, and the sidebar then opens t
   await ode.click();
   await expect(pieceName(page)).toHaveText('Ode to Joy');
   expect((await openedScore(page)).id).toBe('builtin-ode-full');
+  expect(await openedLesson(page)).toBeNull();
 });
 
 test('AC9 a review saved on an old version still opens, and so does Continue on an old level', async ({ page }) => {

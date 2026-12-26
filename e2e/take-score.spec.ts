@@ -52,8 +52,6 @@ const session = (patch: object) => ({
   ...patch,
 });
 
-const seedSessions = (page: Page, rows: object[]) => put(page, 'sessions', rows);
-
 test('the results lead with the score and the judged parts, with hesitations and no stars', async ({ page }) => {
   await openOdeRH(page);
   const notes = await melody(page, 'R');
@@ -110,7 +108,7 @@ test('a take that cannot be the best score is marked as practice with the reason
 
 test('the library shows the best score of the version that opens, and a practice take leaves it alone', async ({ page }) => {
   await openApp(page);
-  await seedSessions(page, [
+  await put(page, 'sessions', [
     session({ score: 88, counts: true }),
     session({ scoreId: 'builtin-ode-full', score: 71, counts: true }),
     session({ scoreId: 'builtin-ode-full', score: 92, counts: true }),
@@ -136,7 +134,7 @@ test('the library shows the best score of the version that opens, and a practice
 
 test('the progress table shows a score per take, and a dash for takes saved before scores', async ({ page }) => {
   await openApp(page);
-  await seedSessions(page, [session({ scoreTitle: 'Old take', stars: 3 }), session({ scoreTitle: 'New take', score: 77, counts: true })]);
+  await put(page, 'sessions', [session({ scoreTitle: 'Old take', stars: 3 }), session({ scoreTitle: 'New take', score: 77, counts: true })]);
   await goTo(page, 'progress');
   await page.getByRole('button', { name: 'Table', exact: true }).click();
   const table = page.getByRole('table');

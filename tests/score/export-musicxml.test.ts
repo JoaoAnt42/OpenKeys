@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import type { Score } from '../../src/core/types';
+import { BUILT_IN_SONGS } from '../../src/core/content/songs';
+import { builtInScore } from '../../src/core/progress/library';
 import { exportMusicXml } from '../../src/core/score/export-musicxml';
 import { parseMusicXml } from '../../src/core/score/musicxml';
 import { piece, type Written } from '../synth';
@@ -11,6 +13,11 @@ const written = (score: Score) =>
   score.notes
     .map((n) => [round(n.startBeat), round(n.durationBeats), n.midi, n.hand] as const)
     .sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+
+const inMeasures = (score: Score) =>
+  score.notes
+    .map((n) => [n.measure, round(n.startBeat - score.measures[n.measure].startBeat), n.midi] as const)
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
 
 const FAST: Written[] = [
   [0, 1 / 8, 72], [1 / 8, 1 / 8, 74], [1 / 4, 1 / 8, 76], [3 / 8, 1 / 8, 77],
@@ -34,6 +41,16 @@ describe('sheet of a score with fast notes', () => {
     };
 
     expect(written(parseMusicXml(exportMusicXml(score)))).toEqual(written(score));
+  });
+
+  it('keeps every main note of Für Elise in its bar, after the pickup bar', () => {
+    const whole = builtInScore(BUILT_IN_SONGS.find((x) => x.id === 'furElise')!, 'full');
+    const song = { ...whole, notes: whole.notes.filter((n) => !n.grace), musicxml: undefined };
+    expect(song.measures[0].lengthBeats).toBeLessThan(song.measures[1].lengthBeats);
+
+    const sheet = parseMusicXml(exportMusicXml(song));
+
+    expect(inMeasures(sheet)).toEqual(inMeasures(song));
   });
 
   it('still snaps every other source to 16ths and triplet eighths', () => {

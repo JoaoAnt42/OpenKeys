@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { ABC, addMusic, drop, file, goTo, listenForNotes, nav, notesHeard, openApp, openSong, playMoments, put, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
+import { ABC, addMusic, drop, file, goTo, listenForNotes, nav, notesHeard, openApp, openedScore, openSong, pieceName, playMoments, put, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
 import { phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -31,8 +31,6 @@ const github = (page: Page) => sidebar(page).getByRole('link', { name: 'OpenKeys
 const main = (page: Page) => page.getByRole('main');
 const heading = (page: Page, name: string | RegExp) => main(page).getByRole('heading', { level: 1, name, exact: true });
 const box = async (target: Locator) => (await target.boundingBox())!;
-const pieceName = (page: Page) => page.locator('.piece-name');
-const openedId = (page: Page) => page.evaluate(() => (globalThis as unknown as { __openkeys: { useApp: { getState: () => { score: { id: string } } } } }).__openkeys.useApp.getState().score.id);
 
 const shown = (target: Locator) =>
   target.evaluate(
@@ -218,7 +216,7 @@ test('AC3 AC4 a piece chosen in the sidebar opens its one version and is marked 
     await goTo(page, 'today');
     await piece(page, 'Built-in', title).click();
     await expect(pieceName(page)).toHaveText(title);
-    expect(await openedId(page)).toBe(id);
+    expect((await openedScore(page)).id).toBe(id);
     await goTo(page, 'today');
     await expect(piece(page, 'Built-in', title)).toHaveAttribute('aria-current', 'true');
     await expect(pieces(page).locator('[aria-current="true"]')).toHaveCount(1);
@@ -231,7 +229,7 @@ test('AC3 a piece practised on an old version opens its one version from Recent 
   await openApp(page);
   await piece(page, 'Recent', 'Ode to Joy').click();
   await expect(pieceName(page)).toHaveText('Ode to Joy');
-  expect(await openedId(page)).toBe('builtin-ode-full');
+  expect((await openedScore(page)).id).toBe('builtin-ode-full');
   await goTo(page, 'today');
   await expect(piece(page, 'Recent', 'Ode to Joy')).toHaveAttribute('aria-current', 'true');
   await expect(piece(page, 'Built-in', 'Ode to Joy')).toHaveAttribute('aria-current', 'true');

@@ -442,8 +442,7 @@ async function boxesMovedOver2px(page: Page, expected: Record<string, Rect>) {
 for (const { width, height, readouts, boxes } of DESKTOP) {
   test(`AC17 the toolbar, with Menu first, and the practice layout are unchanged with a mouse at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await openSong(page, 'builtin-ode-easy');
-    await reopenWith(page, {});
+    await openPiece(page, 'builtin-ode-easy');
     await page.mouse.move(width / 2, height / 2);
     await expect.poll(() => boxesMovedOver2px(page, boxes)).toEqual([]);
     expect(await visibleControls(page, '.toolbar')).toEqual(TOOLBAR_CONTROLS);
