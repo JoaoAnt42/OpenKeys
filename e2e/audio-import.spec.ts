@@ -1,10 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import midiPackage from '@tonejs/midi';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { rng, SR, synthPiano } from '../tests/audio/synth';
-import { writeWav } from '../tests/audio/wav';
+import { rng, SR } from '../tests/audio/synth';
 import type { Score } from '../src/core/types';
-import { nav, openLibrary } from './helpers';
+import { ABC, clip, drop, expectNothingSaved, file, holdModel, MODEL, openLibrary, SLOW, summary, toasts, wavFile, working } from './helpers';
 
 type OK = {
   useApp: { getState: () => { settingsLoaded: boolean; screen: string; score: Score | null; updateSettings: (p: object) => void; go: (s: string) => void } };
@@ -14,47 +12,10 @@ const { Midi } = midiPackage;
 
 test.use({ serviceWorkers: 'block' });
 
-const MODEL = '**/models/**';
-const SLOW = 40_000;
-const ABC = 'X:1\nT:Little tune\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |\n';
-
-function wavFile(name: string, samples: Float32Array, sampleRate = SR): string {
-  const path = test.info().outputPath(name);
-  writeWav(path, samples, sampleRate);
-  return path;
-}
-
-function clip(): string {
-  const notes = [60, 62, 64, 65, 67, 69, 71, 72, 67].map((midi, i) => ({ midi, start: 0.2 + i * 0.5, dur: 0.45 }));
-  return wavFile('clip.wav', synthPiano(notes, 5));
-}
-
-function file(name: string, data: string | Uint8Array): string {
-  const path = test.info().outputPath(name);
-  writeFileSync(path, data);
-  return path;
-}
-
-const working = (page: Page) => page.getByRole('dialog', { name: 'Working out the notes' });
-const summary = (page: Page) => page.getByRole('dialog', { name: 'Import summary' });
-const toasts = (page: Page) => page.locator('.toasts');
-
 async function pick(page: Page, path: string) {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Import a file' }).click();
   await (await chooser).setFiles(path);
-}
-
-async function drop(page: Page, ...files: { path: string; type: string }[]) {
-  const dataTransfer = await page.evaluateHandle(
-    (files) => {
-      const dt = new DataTransfer();
-      for (const { name, type, base64 } of files) dt.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name, { type }));
-      return dt;
-    },
-    files.map(({ path, type }) => ({ name: path.split(/[\\/]/).pop()!, type, base64: readFileSync(path).toString('base64') })),
-  );
-  await page.dispatchEvent('body', 'drop', { dataTransfer });
 }
 
 function midiFile(name: string): string {
@@ -62,24 +23,6 @@ function midiFile(name: string): string {
   const track = midi.addTrack();
   [60, 64, 67].forEach((m, i) => track.addNote({ midi: m, time: i * 0.5, duration: 0.5 }));
   return file(name, midi.toArray());
-}
-
-async function holdModel(page: Page) {
-  let release = () => {};
-  const gate = new Promise<void>((resolve) => (release = resolve));
-  await page.route(MODEL, async (route) => {
-    await gate;
-    await route.continue().catch(() => {});
-  });
-  return release;
-}
-
-async function expectNothingSaved(page: Page) {
-  await nav(page, 'Today').click();
-  await nav(page, 'Library').click();
-  await page.getByRole('button', { name: 'My imports' }).click();
-  await page.waitForTimeout(500);
-  await expect(page.locator('.card')).toHaveCount(0);
 }
 
 test('audio import: shows progress, then the summary, and the saved piece opens in practice', async ({ page }) => {

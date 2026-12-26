@@ -1,4 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { SR, synthPiano } from '../tests/audio/synth';
+import { writeWav } from '../tests/audio/wav';
 
 export type OK = {
   runtime: { bus: { push: (e: object) => void }; engine: { now: () => number; player: { timeline: { timeAt: (b: number) => number } } } };
@@ -45,4 +48,59 @@ export const nav = (page: Page, name: string) => page.getByRole('navigation', { 
 export async function openLibrary(page: Page) {
   await openApp(page);
   await nav(page, 'Library').click();
+}
+
+export const MODEL = '**/models/**';
+export const SLOW = 40_000;
+export const ABC = 'X:1\nT:Little tune\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |\n';
+
+export function wavFile(name: string, samples: Float32Array, sampleRate = SR): string {
+  const path = test.info().outputPath(name);
+  writeWav(path, samples, sampleRate);
+  return path;
+}
+
+export function clip(): string {
+  const notes = [60, 62, 64, 65, 67, 69, 71, 72, 67].map((midi, i) => ({ midi, start: 0.2 + i * 0.5, dur: 0.45 }));
+  return wavFile('clip.wav', synthPiano(notes, 5));
+}
+
+export function file(name: string, data: string | Uint8Array): string {
+  const path = test.info().outputPath(name);
+  writeFileSync(path, data);
+  return path;
+}
+
+export const working = (page: Page) => page.getByRole('dialog', { name: 'Working out the notes' });
+export const summary = (page: Page) => page.getByRole('dialog', { name: 'Import summary' });
+export const toasts = (page: Page) => page.locator('.toasts');
+
+export async function drop(page: Page, ...files: { path: string; type: string }[]) {
+  const dataTransfer = await page.evaluateHandle(
+    (files) => {
+      const dt = new DataTransfer();
+      for (const { name, type, base64 } of files) dt.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name, { type }));
+      return dt;
+    },
+    files.map(({ path, type }) => ({ name: path.split(/[\\/]/).pop()!, type, base64: readFileSync(path).toString('base64') })),
+  );
+  await page.dispatchEvent('body', 'drop', { dataTransfer });
+}
+
+export async function holdModel(page: Page) {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(MODEL, async (route) => {
+    await gate;
+    await route.continue().catch(() => {});
+  });
+  return release;
+}
+
+export async function expectNothingSaved(page: Page) {
+  await nav(page, 'Today').click();
+  await nav(page, 'Library').click();
+  await page.getByRole('button', { name: 'My imports' }).click();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.card')).toHaveCount(0);
 }
