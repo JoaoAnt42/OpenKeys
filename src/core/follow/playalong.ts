@@ -3,7 +3,7 @@ import type { ExtraNote, NoteResult } from '../judge/types';
 import { classifyOffset, matchWindow, windowsFor, type TimingWindows } from '../judge/windows';
 import { matchNotes } from '../judge/match';
 import type { TimingPreset } from '../settings';
-import { buildScoreEvents } from '../score/events';
+import { buildMoments, buildScoreEvents } from '../score/events';
 import { measureAtBeat } from '../score/tempo';
 import type { Follower, FollowerFeedback } from './types';
 
@@ -52,8 +52,8 @@ export class PlayAlongFollower implements Follower {
   done = false;
 
   constructor(notes: readonly ScoreNote[], private readonly opts: PlayAlongOptions) {
-    this.expected = notes
-      .filter((n) => !n.tiedFromPrevious)
+    this.expected = buildMoments(buildScoreEvents(notes))
+      .flatMap((m) => m.notes)
       .map((n) => ({
         note: n,
         time: opts.timeAt(n.startBeat),
