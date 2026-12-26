@@ -41,11 +41,12 @@ function harness(cfg: Partial<SessionConfig>, score = odeRH()) {
   const player = new Player(() => t, ticks, sink, sink);
   player.setScore(score);
   const played: number[] = [];
+  const held = new Set<number>();
   const s = new PracticeSession(score, { ...base, ...cfg }, {
     player,
     now: () => t,
     onTick: (cb) => ticks.onTick(cb),
-    isHeld: () => false,
+    isHeld: (midi) => held.has(midi),
     pedalDown: () => false,
     playNow: (notes) => played.push(...notes.map((n) => n.midi)),
   });
@@ -56,10 +57,12 @@ function harness(cfg: Partial<SessionConfig>, score = odeRH()) {
       ticks.run();
     }
   };
-  return { s, player, sink, step, played, now: () => t, score };
+  return { s, player, sink, step, played, held, now: () => t, score };
 }
 
 function press(h: ReturnType<typeof harness>, midi: number, confidence = 1) {
+  h.held.clear();
+  h.held.add(midi);
   h.s.handleNote({ kind: 'noteOn', midi, time: h.now(), velocity: 0.6, confidence, source: 'virtual' });
 }
 
@@ -125,10 +128,10 @@ describe('PracticeSession', () => {
     ended.s.finished.on((r) => (result = r));
     ended.s.start();
     for (const n of ended.score.notes) {
-      ended.step(ended.now() + 0.5);
+      ended.step(ended.now() + 1);
       press(ended, n.midi);
     }
-    ended.step(25);
+    ended.step(45);
     await Promise.resolve();
     expect(ended.s.state).toBe('finished');
     expect(result!.completed).toBe(true);

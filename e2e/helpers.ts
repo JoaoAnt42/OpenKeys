@@ -60,19 +60,20 @@ export const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Practi
 export const toolbarButton = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });
 export const toolbarSelect = (page: Page, name: string) => toolbar(page).getByRole('combobox', { name, exact: true });
 
-export async function playMoments(page: Page, moments: number[][], holdMs = 0) {
+export async function playMoments(page: Page, moments: number[][], holdMs = 0, heldSec = 4) {
   for (const midis of moments) {
     await page.evaluate(
-      async ({ midis, holdMs }) => {
+      async ({ midis, holdMs, heldSec }) => {
         const { runtime } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
-        const send = (kind: string, velocity: number) => {
-          for (const midi of midis) runtime.bus.push({ kind, midi, time: runtime.engine.now(), velocity, confidence: 1, source: 'virtual' });
+        const pressed = runtime.engine.now();
+        const send = (kind: string, velocity: number, time: number) => {
+          for (const midi of midis) runtime.bus.push({ kind, midi, time, velocity, confidence: 1, source: 'virtual' });
         };
-        send('noteOn', 0.6);
+        send('noteOn', 0.6, pressed);
         if (holdMs) await new Promise((r) => setTimeout(r, holdMs));
-        send('noteOff', 0);
+        send('noteOff', 0, pressed + heldSec);
       },
-      { midis, holdMs },
+      { midis, holdMs, heldSec },
     );
   }
 }
