@@ -137,7 +137,10 @@ frustrating feedback**. This file records those choices and why.
 36. **Practice gives the score the height.** With a piece open, the toolbar is one line of button groups
     (mode, hands, tempo + metronome, view) and the top nav slides away. It comes back when the mouse reaches the
     top edge, on a swipe down from the top, from the toolbar's menu button on touch screens, or on keyboard
-    focus. Below 1120 px wide the toolbar wraps to two short lines rather than hiding controls off-screen.
+    focus. Below 1120 px wide the toolbar wraps to two short lines rather than hiding controls off-screen. On
+    phones it's one line with Start, mode and hands, and the rest sits in an Options panel. In landscape the
+    feedback line shares that row, a mic or MIDI message shows under it only until the input is ready, the Sheet
+    view drops the on-screen keys with mic or MIDI, and the sheet is engraved smaller until its first system fits.
 37. **Note names on the sheet are hand-coloured pills** (blue right hand, soft purple left hand, as on the
     keyboard and falling notes) in a row under each staff, so they never read as part of the black engraving
     (or its inverted dark version). Chords stack in pitch order, and the engraving reserves room for the row.
@@ -147,10 +150,12 @@ frustrating feedback**. This file records those choices and why.
     `sitemap.xml`. They use the same tokens and fonts, need no JavaScript, and are excluded from the service
     worker's app fallback. Claims about other apps stay general, dated and honest about what OpenKeys lacks.
 39. **Notes run into the keys that play them.** The falling notes and the keyboard use the same geometry, edge to
-    edge, with nothing between them; input, feedback and title sit below the keys. Notes keep a gap when a key
-    repeats, black-key notes are a shade darker, and the lane of a pressed key gets a flat tint (neutral when
-    pressed, green or red once judged). No glow, particles or bounce: the design system rules them out, and they
-    compete with the one thing to look at. Free play is the same view in reverse: notes rise out of the keys.
+    edge, with nothing between them; input, feedback and title sit below the keys. A phone in landscape is the
+    exception: in the Both view the sheet takes the left half and the notes with their keys the right, because
+    there isn't the height to stack them, and there's no status row. Notes keep a gap when a key repeats,
+    black-key notes are a shade darker, and the lane of a pressed key gets a flat tint (neutral when pressed,
+    green or red once judged). No glow, particles or bounce: the design system rules them out, and they compete
+    with the one thing to look at. Free play is the same view in reverse: notes rise out of the keys.
 40. **A take shows only what matters.** While it runs, the toolbar hides the options that can't be changed, a
     thin line shows how far along the piece is, and the count-in is shown as well as clicked.
 41. **Phones show the octaves in use.** When the keyboard range would make white keys narrower than 22 px, the

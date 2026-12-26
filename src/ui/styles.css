@@ -985,8 +985,8 @@ input[type='range'],
   .status-line .meter .bar {
     width: 72px;
   }
-  .status-line .btn {
-    margin-left: auto;
+  .status-notes .notice > .grow {
+    flex-basis: 100%;
   }
 }
 
@@ -1092,6 +1092,10 @@ input[type='range'],
   flex-direction: column;
   gap: 6px;
   padding: var(--space-sm) var(--space-md);
+}
+
+.status-notes {
+  display: contents;
 }
 
 /* Where the take is: a thin ink line under the toolbar. */
@@ -1652,5 +1656,82 @@ kbd {
   .options .listen-menu {
     right: calc(100% + var(--space-sm));
     bottom: 0;
+  }
+  .options .notice {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) and (pointer: coarse) {
+  .practice {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  }
+  .practice > .toolbar {
+    grid-area: 1 / 1;
+  }
+  .practice > .play-progress {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .practice > .stage {
+    grid-area: 4 / 1 / auto / -1;
+  }
+  .practice > .bottom,
+  .practice .bottom .status {
+    display: contents;
+  }
+  .practice .keyboard {
+    grid-area: 5 / 1 / auto / -1;
+  }
+  .practice .status-line {
+    grid-area: 1 / 2;
+    min-width: 0;
+    flex-wrap: nowrap;
+    padding-right: var(--space-sm);
+    box-shadow: var(--elevation-inset);
+  }
+  .practice .status-line .feedback-line {
+    flex: 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-height: 0;
+    white-space: normal;
+    font-size: var(--type-caption-md-size);
+    line-height: var(--type-caption-md-lh);
+  }
+  .practice .status-line .piece-name {
+    display: none;
+  }
+  .practice .status-notes {
+    grid-area: 3 / 1 / auto / -1;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-xs) var(--space-sm) 0;
+  }
+  .practice .status-notes:empty {
+    display: none;
+  }
+  .practice[data-view='both'] > .stage {
+    grid-row: 4 / 6;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: subgrid;
+  }
+  .practice[data-view='both'] .sheet-wrap {
+    grid-area: 1 / 1 / 3;
+  }
+  .practice[data-view='both'] .falling-wrap {
+    grid-area: 1 / 2;
+  }
+  .practice[data-view='both'] .count-in {
+    grid-area: 1 / 2 / 2 / 3;
+  }
+  .practice[data-view='both'] .keyboard {
+    justify-self: end;
+    width: 50%;
+  }
+  .practice[data-view='sheet']:not([data-input='virtual']) .keyboard {
+    display: none;
   }
 }

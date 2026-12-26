@@ -89,7 +89,8 @@ function Practice({ score }: { score: Score }) {
   const [line, setLine] = useState<string>('');
   const [streak, setStreak] = useState(0);
   const [rampTempo, setRampTempo] = useState<number | null>(null);
-  const [nameOpacity, setNameOpacity] = useState(settings.noteNames === 'on' ? 1 : 0);
+  const [masteryOpacity, setNameOpacity] = useState<number | null>(settings.noteNames === 'auto' ? null : settings.noteNames === 'on' ? 1 : 0);
+  const nameOpacity = masteryOpacity ?? 0;
   const [baseC, setBaseC] = useState(runtime.virtual.baseC);
   const pulseRef = useRef<HTMLDivElement>(null);
   const [reviewId, setReviewId] = useState<string | null>(null);
@@ -113,12 +114,13 @@ function Practice({ score }: { score: Score }) {
   const micMode = settings.inputSource === 'mic';
   const r = noteRange(score.notes);
   const width = useWindowWidth();
+  const keysWidth = landscape && settings.view === 'both' ? width / 2 : width;
   // Phones can't fit 61 keys, so they show the octaves this piece (or the practised hand) uses.
   const { low, high } = useMemo(() => {
     const full = { low: Math.min(settings.range.low, r.low), high: Math.max(settings.range.high, r.high) };
     const mine = score.notes.filter((n) => hands === 'both' || (n.hand === 'L') === (hands === 'L'));
-    return fitKeyRange(full, width, score.notes.map((n) => n.midi), mine.map((n) => n.midi));
-  }, [settings.range.low, settings.range.high, r.low, r.high, width, score, hands]);
+    return fitKeyRange(full, keysWidth, score.notes.map((n) => n.midi), mine.map((n) => n.midi));
+  }, [settings.range.low, settings.range.high, r.low, r.high, keysWidth, score, hands]);
 
   useEffect(() => {
     practice.setScore(score);
@@ -156,7 +158,10 @@ function Practice({ score }: { score: Score }) {
       setNameOpacity(settings.noteNames === 'on' ? 1 : 0);
       return;
     }
-    void measureMastery(score.id).then((m) => setNameOpacity(Math.max(0, 1 - pieceMastery(m, score.measures.length) / 0.7)));
+    void measureMastery(score.id).then(
+      (m) => setNameOpacity(Math.max(0, 1 - pieceMastery(m, score.measures.length) / 0.7)),
+      () => setNameOpacity(0),
+    );
   }, [score, settings.noteNames, result]);
 
   useEffect(() => runtime.virtual.octaveChange.on(setBaseC), []);
@@ -205,6 +210,7 @@ function Practice({ score }: { score: Score }) {
 
   const start = useCallback(
     (over?: Partial<{ mode: PracticeMode; range: typeof range; tempo: number; loop: boolean }>) => {
+      setOptions(false);
       setResult(null);
       setLine('');
       setStreak(0);
@@ -357,6 +363,7 @@ function Practice({ score }: { score: Score }) {
       Versus
     </button>
   );
+  const beatDot = <div ref={pulseRef} className="pulse-dot" aria-hidden="true" title="Beat" />;
   const tempoGroup = (
     <div className="group tempo" role="group" aria-label="Tempo and metronome">
       <label title="Tempo (+/−)">
@@ -374,7 +381,7 @@ function Practice({ score }: { score: Score }) {
       >
         <Icon name="timer" size={16} />
       </button>
-      <div ref={pulseRef} className="pulse-dot" aria-hidden="true" title="Beat" />
+      {beatDot}
     </div>
   );
   const loopBars = range && !game && (
@@ -396,9 +403,19 @@ function Practice({ score }: { score: Score }) {
   );
   const sourceSwitch = <SourceSwitch disabled={locked} />;
   const listenOptions = mode === 'listen' && <ListenOptions />;
+  const micNotes = (
+    <>
+      {twoHandsInMic && <div className="notice info small">Chord detection is approximate in mic mode; unclear notes are marked unsure and never count against you.</div>}
+      {micMode && !settings.micAllowSpeakerPlayback && mode !== 'listen' && hands !== 'both' && settings.accompaniment && (
+        <div className="notice small">
+          App accompaniment is muted in mic mode so the microphone only hears you. Use headphones and enable “speaker playback” in Settings to hear it.
+        </div>
+      )}
+    </>
+  );
 
   return (
-    <div className={`practice${running ? ' playing' : ''}`}>
+    <div className={`practice${running ? ' playing' : ''}`} data-view={settings.view} data-input={settings.inputSource}>
       <div className="toolbar" role="toolbar" aria-label="Practice controls">
         <button className="icon-btn soft nav-handle" onClick={() => useApp.getState().set({ navOpen: true })} aria-label="Menu" title="Menu">
           <Icon name="menu" size={18} />
@@ -437,7 +454,7 @@ function Practice({ score }: { score: Score }) {
             {loopBars}
           </>
         ) : (
-          !playingTurn && (
+          !running && (
             <>
               <select aria-label="Mode" value={mode} disabled={locked} onChange={(e) => setMode(e.target.value as PracticeMode)}>
                 {MODES.map((m) => (
@@ -456,6 +473,12 @@ function Practice({ score }: { score: Score }) {
             </>
           )
         )}
+        {phone && running && (
+          <>
+            {beatDot}
+            {mode === 'loop' && <span className="tempo-value">{Math.round((rampTempo ?? practice.session?.stats.currentTempo ?? tempo) * 100)}%</span>}
+          </>
+        )}
         <div className="grow" />
         {!phone ? (
           <>
@@ -465,7 +488,7 @@ function Practice({ score }: { score: Score }) {
             {viewGroup}
           </>
         ) : (
-          !playingTurn && (
+          !running && (
             <PracticeOptions open={optionsOpen} onOpen={() => setOptions(true)} onClose={() => setOptions(false)}>
               {versusButton}
               {tempoGroup}
@@ -473,6 +496,7 @@ function Practice({ score }: { score: Score }) {
               {sourceSwitch}
               {loopBars}
               {listenOptions}
+              {micNotes}
             </PracticeOptions>
           )
         )}
@@ -485,10 +509,11 @@ function Practice({ score }: { score: Score }) {
           <SheetView
             score={score}
             showFingering={settings.showFingering}
-            noteNameOpacity={nameOpacity}
+            noteNameOpacity={masteryOpacity}
             dark={dark}
             onMeasureClick={(m) => jumpMeasure(m)}
             onLoopSelect={(a, b) => !locked && setLoopRange(a, b)}
+            fitHeight={landscape}
           />
         )}
         {showFalling && <FallingNotes score={score} low={low} high={high} hands={hands} lookAheadSec={settings.lookAheadSec} dark={dark} showNames={nameOpacity > 0.3} />}
@@ -543,18 +568,17 @@ function Practice({ score }: { score: Score }) {
               {score.title}
               {score.variant ? ` · ${score.variant}` : ''}
             </span>
-            <button className="btn small" onClick={() => go('library')} disabled={locked}>
-              Library
-            </button>
+            {!phone && (
+              <button className="btn small" onClick={() => go('library')} disabled={locked}>
+                Library
+              </button>
+            )}
           </div>
-          <InputStatus setupDisabled={game !== null} />
-          {anyPitch && <div className="notice info small">Rhythm drill: any key counts; only your timing is judged.</div>}
-          {twoHandsInMic && <div className="notice info small">Chord detection is approximate in mic mode; unclear notes are marked unsure and never count against you.</div>}
-          {micMode && !settings.micAllowSpeakerPlayback && mode !== 'listen' && hands !== 'both' && settings.accompaniment && (
-            <div className="notice small">
-              App accompaniment is muted in mic mode so the microphone only hears you. Use headphones and enable “speaker playback” in Settings to hear it.
-            </div>
-          )}
+          <div className="status-notes">
+            <InputStatus setupDisabled={game !== null} />
+            {anyPitch && <div className="notice info small">Rhythm drill: any key counts; only your timing is judged.</div>}
+            {!phone && micNotes}
+          </div>
         </div>
       </div>
     </div>

@@ -11,9 +11,10 @@ interface Props {
   score: Score;
   showFingering: boolean;
   /** 0 = hidden, 1 = fully visible beginner note names */
-  noteNameOpacity: number;
+  noteNameOpacity: number | null;
   dark: boolean;
   zoom?: number;
+  fitHeight?: boolean;
   /** Performance measure clicked. */
   onMeasureClick?: (measure: number) => void;
   /** Performance measures dragged across (loop). */
@@ -97,12 +98,20 @@ function reservePillSpace(osmd: OSMDType, pillBase: WeakMap<object, number>) {
   };
 }
 
+function firstSystemBottom(osmd: OSMDType): number {
+  const lines = osmd.GraphicSheet.MusicPages[0]?.MusicSystems[0]?.StaffLines;
+  const last = lines?.[lines.length - 1];
+  if (!last) return 0;
+  const depth = (last as unknown as CalcStaffLine).SkyBottomLineCalculator.BottomLine.reduce((a, b) => Math.max(a, b), 4);
+  return (last.PositionAndShape.AbsolutePosition.y + depth) * 10 * osmd.zoom;
+}
+
 /**
  * Sheet music view (OpenSheetMusicDisplay / VexFlow). The cursor follows the current score
  * event, the page auto-scrolls a line ahead, played notes are coloured in place (plus an icon
  * so colour is never the only signal), and wrong pitches show a small red ghost notehead.
  */
-export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 1, onMeasureClick, onLoopSelect }: Props) {
+export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 1, fitHeight = false, onMeasureClick, onLoopSelect }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<SVGSVGElement>(null);
@@ -118,10 +127,14 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
   const dragStart = useRef<number | null>(null);
   /** How low each OSMD staff line's notes reach (staff units); the name pills hang below it. */
   const pillBase = useRef(new WeakMap<object, number>());
-  const namesShown = noteNameOpacity > 0.02;
+  const namesShown = noteNameOpacity === null ? null : noteNameOpacity > 0.02;
+  const fitHeightRef = useRef(fitHeight);
+  fitHeightRef.current = fitHeight;
+  const engraved = useRef({ width: 0, height: 0 });
 
   // Load + render.
   useEffect(() => {
+    if (namesShown === null) return;
     let cancelled = false;
     setStatus('loading');
     (async () => {
@@ -169,13 +182,18 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
    * sheet always fits the screen's width and never scrolls sideways.
    */
   const renderFit = (osmd: OSMDType) => {
+    const avail = wrapRef.current?.clientWidth ?? 0;
+    const height = wrapRef.current?.clientHeight ?? 0;
+    engraved.current = { width: avail, height };
     osmd.zoom = zoom;
     osmd.render();
-    for (let i = 0; i < 3; i++) {
-      const avail = wrapRef.current?.clientWidth ?? 0;
+    for (let i = 0; i < 4; i++) {
       const drawn = hostRef.current?.querySelector('svg')?.getBoundingClientRect().width ?? 0;
-      if (!avail || drawn <= avail + 0.5) return;
-      osmd.zoom = Math.max(0.3, osmd.zoom * (avail / drawn) * 0.98);
+      const tooWide = avail && drawn > avail + 0.5 ? drawn / avail : 1;
+      const tooTall = fitHeightRef.current && height ? firstSystemBottom(osmd) / height : 1;
+      const over = Math.max(tooWide, tooTall);
+      if (over <= 1) return;
+      osmd.zoom = Math.max(0.3, (osmd.zoom / over) * 0.98);
       osmd.render();
     }
   };
@@ -206,19 +224,17 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
     colored.current.clear();
   };
 
-  // Re-render on width changes.
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    let w = el.clientWidth;
     let timer: number | undefined;
     const ro = new ResizeObserver(() => {
-      if (el.clientWidth === w) return;
-      w = el.clientWidth;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const osmd = osmdRef.current;
         if (!osmd || status !== 'ready') return;
+        const { width, height } = engraved.current;
+        if (el.clientWidth === width && (!fitHeightRef.current || el.clientHeight === height)) return;
         renderFit(osmd);
         buildSteps(osmd);
         setRenderGen((g) => g + 1);
@@ -239,7 +255,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
     buildSteps(osmd);
     setRenderGen((g) => g + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zoom]);
+  }, [zoom, fitHeight]);
 
   // Cursor follow + autoscroll at display rate.
   useEffect(() => {
@@ -274,7 +290,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
     const top = el.offsetTop;
     const h = el.offsetHeight;
     // Keep the cursor's line in the upper third so the next line is visible ahead.
-    const want = top - wrap.clientHeight * 0.18;
+    const want = top - (fitHeight ? Math.max(0, wrap.clientHeight - h) * 0.4 : wrap.clientHeight * 0.18);
     if (top < wrap.scrollTop + 10 || top + h > wrap.scrollTop + wrap.clientHeight * 0.7) {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       wrap.scrollTo({ top: Math.max(0, want), behavior: reduce ? 'auto' : 'smooth' });
