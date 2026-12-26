@@ -1,6 +1,6 @@
 import type { NoteEvent, ScoreEvent, ScoreNote } from '../types';
 import type { ExtraNote, NoteResult } from '../judge/types';
-import type { HoldRule, HoldRules } from '../judge/hold';
+import { heldEnough, type HoldRule, type HoldRules } from '../judge/hold';
 import { buildMoments, buildScoreEvents } from '../score/events';
 import { clamp } from '../music';
 import type { Follower, FollowerFeedback } from './types';
@@ -53,10 +53,6 @@ export class WaitFollower implements Follower {
     return this.moments[this.index] ?? null;
   }
 
-  get holding(): string[] {
-    return this.current?.notes.filter((n) => this.waiting.has(n.midi)).map((n) => n.id) ?? [];
-  }
-
   onNote(e: NoteEvent): FollowerFeedback[] {
     if (this.done) return [];
     const out = this.settle(e.time);
@@ -82,7 +78,7 @@ export class WaitFollower implements Follower {
     const next = this.moments[this.index + 1] ?? (this.opts.loop ? this.moments[0] : undefined);
     if (next?.notes.some((n) => n.midi === midi)) {
       this.early.set(midi, { time, confidence });
-      if ([...this.waiting.values()].every((w) => this.heldEnough(w, time))) out.push(...this.advance(time));
+      if ([...this.waiting.values()].every((w) => heldEnough(w.from, w.rule, time))) out.push(...this.advance(time));
     } else if (next && !this.current!.notes.some((n) => n.midi === midi) && !this.justPlayed(midi, time)) {
       this.earlyWrong ??= { midi, time };
       out.push({ type: 'wrong', midi, nearNoteId: nearestByPitch(next.notes, midi)?.id, time, confidence });
@@ -105,7 +101,6 @@ export class WaitFollower implements Follower {
     if (!this.struck.has(midi)) {
       const first = this.tried.get(note.id);
       if (first) {
-        if (!this.sent.has(midi)) first.playedTime = time;
         out.push({ type: 'hit', noteId: note.id, midi, verdict: first.verdict === 'perfect' ? 'perfect' : 'ok', time, replay: true });
       } else {
         const prevResult = this.results.get(note.id);
@@ -152,10 +147,9 @@ export class WaitFollower implements Follower {
   private blockingRule(note: ScoreNote): HoldRule | null {
     const hold = this.opts.hold;
     if (!hold) return null;
-    const secPerBeat = hold.durationSec(note.startBeat, 1);
     const rule = hold.rules(note.id, hold.durationSec);
     const next = this.moments[this.index + 1];
-    return rule && (!next || (rule.endBeat - next.startBeat) * secPerBeat <= rule.tolerance) ? rule : null;
+    return rule && (!next || hold.durationSec(next.startBeat, rule.endBeat - next.startBeat) <= rule.tolerance) ? rule : null;
   }
 
   private complete(at: number): FollowerFeedback[] {
@@ -165,29 +159,27 @@ export class WaitFollower implements Follower {
     let endBeat = 0;
     for (const n of this.current!.notes) {
       if (this.kept.has(n.midi)) continue;
+      const time = this.struck.get(n.midi)!;
+      if (!this.sent.has(n.midi)) this.tried.get(n.id)!.playedTime = time;
+      this.sent.add(n.midi);
       const rule = this.blockingRule(n);
       if (rule) {
         this.waiting.set(n.midi, { from: at, rule });
         seconds = Math.max(seconds, rule.written);
         endBeat = Math.max(endBeat, rule.endBeat);
-      } else if (this.sent.has(n.midi)) continue;
-      this.sent.add(n.midi);
-      out.push({ type: 'pressed', noteId: n.id, midi: n.midi, time: this.struck.get(n.midi)!, from: at });
+      } else this.kept.add(n.midi);
+      out.push({ type: 'pressed', noteId: n.id, midi: n.midi, time, from: at });
     }
     if (!this.waiting.size) return [...out, ...this.advance(at)];
     this.clock = { from: at, seconds, endBeat };
     return out;
   }
 
-  private heldEnough({ from, rule }: { from: number; rule: HoldRule }, time: number): boolean {
-    return !rule.reachable || time >= from + rule.shortest;
-  }
-
   private lift(midi: number, time: number): FollowerFeedback[] {
     const w = this.waiting.get(midi);
     if (!w) return [];
     this.waiting.delete(midi);
-    if (this.heldEnough(w, time)) {
+    if (heldEnough(w.from, w.rule, time)) {
       this.kept.add(midi);
       return this.settle(time);
     }

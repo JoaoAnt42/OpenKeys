@@ -36,6 +36,8 @@ export interface NoteBar {
 
 type LaneKey = { left: number; width: number; black: boolean };
 
+const laneFont = (size: number) => `500 ${size}px Inter, system-ui, sans-serif`;
+
 function barBox(key: LaneKey, w: number) {
   const x = Math.round((key.left / 100) * w) + 1;
   const bw = Math.max(3, Math.round((key.width / 100) * w) - 2);
@@ -45,7 +47,7 @@ function barBox(key: LaneKey, w: number) {
 /** A word at the bottom of a key's lane, reading upwards when the lane is too narrow for it. */
 export function drawLaneWord(ctx: CanvasRenderingContext2D, key: LaneKey, w: number, word: string, color: string, top: number, bottom: number) {
   const { x, bw, size } = barBox(key, w);
-  ctx.font = `500 ${size}px Inter, system-ui, sans-serif`;
+  ctx.font = laneFont(size);
   const length = ctx.measureText(word).width;
   const upright = length > bw - 2;
   const tall = upright ? length : size;
@@ -81,7 +83,7 @@ export function drawNoteBar(ctx: CanvasRenderingContext2D, key: LaneKey, w: numb
   else if (n.label && bottom - top > size + 6 && bw > 12) {
     ctx.globalAlpha = 1;
     ctx.fillStyle = onFill;
-    ctx.font = `500 ${size}px Inter, system-ui, sans-serif`;
+    ctx.font = laneFont(size);
     ctx.textAlign = 'center';
     // The name rides at the bottom edge and stays readable while the note runs into its key.
     ctx.fillText(n.label, x + bw / 2, bottom - 6);

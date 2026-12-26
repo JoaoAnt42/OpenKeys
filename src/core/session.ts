@@ -1,7 +1,7 @@
 import type { HandSelection, InputSource, NoteEvent, PracticeMode, Score, ScoreEvent, ScoreNote } from './types';
 import type { Player } from './playback/player';
 import type { Follower, FollowerFeedback } from './follow/types';
-import { WaitFollower } from './follow/wait';
+import { WaitFollower, type WaitOptions } from './follow/wait';
 import { PlayAlongFollower } from './follow/playalong';
 import { FollowMeFollower, FOLLOW_ME_WINDOW_TEMPO } from './follow/followme';
 import { summarizeTake } from './judge/scoring';
@@ -51,10 +51,7 @@ export interface SessionStats {
 
 export type SessionState = 'idle' | 'countIn' | 'running' | 'finished';
 
-interface Holds {
-  rules: HoldRules;
-  durationSec: (startBeat: number, beats: number) => number;
-}
+type Holds = NonNullable<WaitOptions['hold']>;
 
 export interface PassSummary {
   pass: number;
@@ -95,7 +92,7 @@ export class PracticeSession {
   private holds: HoldTracker | null = null;
   private readonly followerHolds = new WeakMap<Follower, Holds>();
   private readonly resultHolds = new WeakMap<NoteResult, Holds>();
-  private readonly followMeRules = new Map<string, HoldRule | null>();
+  private readonly lastPress = new Map<string, { rule: HoldRule | null; pass: number }>();
   private noteBeats = new Map<string, number>();
   private struckPlayed = false;
 
@@ -273,7 +270,7 @@ export class PracticeSession {
   }
 
   private dispatchHolds(marks: HoldMark[]) {
-    for (const m of marks) this.feedback.emit({ type: 'hold', ...m, pass: this.stats.pass });
+    for (const m of marks) this.feedback.emit({ type: 'hold', ...m, pass: this.lastPress.get(m.noteId)!.pass });
   }
 
   private attachHold(press: Extract<FollowerFeedback, { type: 'pressed' }>, f: Follower) {
@@ -281,7 +278,7 @@ export class PracticeSession {
     if (!this.holds || !holds) return;
     this.holds.reached(this.noteBeats.get(press.noteId)!, press.from);
     const rule = this.holdRule(holds, press.noteId);
-    if (f.kind === 'followme') this.followMeRules.set(press.noteId, rule);
+    this.lastPress.set(press.noteId, { rule, pass: this.stats.pass - (f === this.prevFollower?.f ? 1 : 0) });
     if (rule) this.holds.attach({ noteId: press.noteId, midi: press.midi, time: press.time, from: press.from, rule, timed: f.kind === 'playalong' });
   }
 
@@ -414,7 +411,7 @@ export class PracticeSession {
   skip(): void {
     const f = this.follower;
     if (!(f instanceof WaitFollower)) return;
-    for (const id of f.holding) this.holds?.drop(id);
+    this.holds?.dropSounding();
     this.dispatch(f.skip(this.deps.now()), f);
   }
 
@@ -449,7 +446,7 @@ export class PracticeSession {
     for (const r of results) {
       if (r.playedTime === undefined || !(HIT_VERDICTS.has(r.verdict) || r.verdict === 'wrong')) continue;
       const holds = this.resultHolds.get(r);
-      const rule = this.config.mode === 'followme' ? this.followMeRules.get(r.noteId) : holds && this.holdRule(holds, r.noteId);
+      const rule = this.config.mode === 'followme' ? this.lastPress.get(r.noteId)?.rule : holds && this.holdRule(holds, r.noteId);
       if (rule) r.hold = this.holds.verdictAt(r.midi, r.playedTime, rule);
     }
   }

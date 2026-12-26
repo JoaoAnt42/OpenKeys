@@ -1,9 +1,7 @@
 import type { NoteEvent, ScoreNote } from '../types';
 import { tiedLengthBeats } from '../score/events';
-import type { HoldVerdict } from './types';
+import type { HoldFault, HoldVerdict } from './types';
 import type { TimingWindows } from './windows';
-
-export type { HoldVerdict };
 
 const EPS = 1e-6;
 const MIN_WRITTEN = 0.4;
@@ -20,25 +18,44 @@ export interface HoldRule {
 export type HoldRules = (noteId: string, durationSec: (startBeat: number, beats: number) => number) => HoldRule | null;
 
 export function createHoldRules(notes: readonly ScoreNote[], windows: TimingWindows, endBeat = Infinity): HoldRules {
-  const byId = new Map(notes.map((n) => [n.id, n]));
+  const sorted = [...notes].sort((a, b) => a.startBeat - b.startBeat);
+  const byPitch = new Map<number, ScoreNote[]>();
+  for (const n of sorted) {
+    const samePitch = byPitch.get(n.midi);
+    if (samePitch) samePitch.push(n);
+    else byPitch.set(n.midi, [n]);
+  }
+  const spans = new Map<string, { startBeat: number; endBeat: number; reachable: boolean }>();
+  sorted.forEach((note, i) => {
+    if (note.grace || note.tiedFromPrevious) return;
+    const samePitch = byPitch.get(note.midi)!;
+    const strikes = samePitch.filter((n) => !n.tiedFromPrevious && n.startBeat > note.startBeat - EPS);
+    const together = strikes.filter((n) => n.startBeat <= note.startBeat + EPS);
+    const again = strikes[together.length]?.startBeat ?? Infinity;
+    const end = Math.min(endBeat, again, Math.max(...together.map((n) => n.startBeat + tiedLengthBeats(samePitch, n))));
+    let reachable = true;
+    for (let j = i + 1; j < sorted.length && sorted[j].startBeat < end - EPS; j++) {
+      const n = sorted[j];
+      if (!n.tiedFromPrevious && n.hand === note.hand && n.startBeat > note.startBeat + EPS && Math.abs(n.midi - note.midi) > HAND_REACH) reachable = false;
+    }
+    spans.set(note.id, { startBeat: note.startBeat, endBeat: end, reachable });
+  });
   return (noteId, durationSec) => {
-    const note = byId.get(noteId);
-    if (!note || note.grace) return null;
-    const end = Math.min(endBeat, note.startBeat + tiedLengthBeats(notes, note));
-    const written = (end - note.startBeat) * durationSec(note.startBeat, 1);
-    if (written < MIN_WRITTEN) return null;
+    const span = spans.get(noteId);
+    if (!span) return null;
+    const written = durationSec(span.startBeat, span.endBeat - span.startBeat);
+    if (written < MIN_WRITTEN - EPS) return null;
     const tolerance = 0.25 * written + windows.ok;
-    const reachable = !notes.some(
-      (n) => !n.tiedFromPrevious && n.hand === note.hand && n.startBeat > note.startBeat + EPS && n.startBeat < end - EPS && Math.abs(n.midi - note.midi) > HAND_REACH,
-    );
-    return { written, tolerance, shortest: written - tolerance, endBeat: end, reachable };
+    return { written, tolerance, shortest: written - tolerance, endBeat: span.endBeat, reachable: span.reachable };
   };
 }
+
+export const heldEnough = (from: number, rule: HoldRule, until: number) => !rule.reachable || until >= from + rule.shortest;
 
 export interface HoldMark {
   noteId: string;
   midi: number;
-  verdict: 'short' | 'long';
+  verdict: HoldFault;
   time: number;
 }
 
@@ -51,20 +68,17 @@ interface Press {
   reachedAt?: number;
   keyUp?: number;
   soundEnd?: number;
-  marked?: HoldMark['verdict'];
+  marked?: HoldFault;
   dropped?: boolean;
 }
 
 const pressKey = (midi: number, time: number) => `${midi}@${time}`;
-
-const cutShort = (p: Press, rule: HoldRule, soundEnd: number) => rule.reachable && soundEnd < p.from + rule.shortest;
 
 export class HoldTracker {
   private pedalDown: boolean;
   private readonly judgeLong: boolean;
   private readonly presses = new Map<string, Press>();
   private readonly sounding = new Map<number, Press>();
-  private readonly byNote = new Map<string, Press>();
   private seen = -Infinity;
 
   constructor(opts: { pedalDown: boolean; judgeLong: boolean }) {
@@ -101,7 +115,6 @@ export class HoldTracker {
     press.from = p.from;
     press.rule = p.rule;
     press.timed = p.timed;
-    this.byNote.set(p.noteId, press);
   }
 
   reached(beat: number, time: number): void {
@@ -110,9 +123,8 @@ export class HoldTracker {
     }
   }
 
-  drop(noteId: string): void {
-    const press = this.byNote.get(noteId);
-    if (press) press.dropped = true;
+  dropSounding(): void {
+    for (const p of this.sounding.values()) p.dropped = true;
   }
 
   tick(now: number): HoldMark[] {
@@ -129,8 +141,13 @@ export class HoldTracker {
     if (!p || p.dropped) return undefined;
     const long = p.keyUp === undefined ? p.marked === 'long' : this.overheld(p, rule, p.keyUp);
     if (long) return 'long';
-    if (p.soundEnd !== undefined) return cutShort(p, rule, p.soundEnd) ? 'short' : 'ok';
-    return p.keyUp !== undefined && this.seen >= p.from + rule.shortest ? 'ok' : undefined;
+    if (p.keyUp === undefined) return undefined;
+    if (!this.cutShort(p, rule, p.soundEnd ?? this.seen)) return 'ok';
+    return p.soundEnd === undefined ? undefined : 'short';
+  }
+
+  private cutShort(p: Press, rule: HoldRule, soundEnd: number): boolean {
+    return p.reachedAt === undefined && !heldEnough(p.from, rule, soundEnd);
   }
 
   private overheld(p: Press, rule: HoldRule, keyDownUntil: number): boolean {
@@ -147,10 +164,10 @@ export class HoldTracker {
     if (p.keyUp === undefined) this.release(p, time, marks);
     p.soundEnd = time;
     this.sounding.delete(p.midi);
-    if (p.rule && cutShort(p, p.rule, time)) this.mark(p, 'short', time, marks);
+    if (p.rule && this.cutShort(p, p.rule, time)) this.mark(p, 'short', time, marks);
   }
 
-  private mark(p: Press, verdict: HoldMark['verdict'], time: number, marks: HoldMark[]): void {
+  private mark(p: Press, verdict: HoldFault, time: number, marks: HoldMark[]): void {
     if (p.noteId === undefined || p.dropped || p.marked) return;
     p.marked = verdict;
     marks.push({ noteId: p.noteId, midi: p.midi, verdict, time });

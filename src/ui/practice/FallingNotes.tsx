@@ -117,11 +117,11 @@ export function FallingNotes({ score, low, high, hands, lookAheadSec, dark, show
         const hold = practiceLive.holds.get(n.id);
         drawNoteBar(ctx, k, w, { top, bottom, floor: h, fill, alpha, label: showNames && cue ? midiToName(n.midi, false, false) : undefined, word: hold && HOLD_WORD[hold] });
       }
-      // A note held too long has already run into its key.
+      // A note held too long has already run into its key, or was pressed before the loop restarted.
       for (const [midi, id] of practiceLive.overheld) {
         const n = byId.get(id);
         const k = lanes.get(midi);
-        if (n && k && yOf(n.startBeat + n.durationBeats) >= h) drawLaneWord(ctx, k, w, HOLD_WORD.long, col.head, 0, h);
+        if (n && k && (!practiceLive.holds.has(id) || yOf(n.startBeat + n.durationBeats) >= h)) drawLaneWord(ctx, k, w, HOLD_WORD.long, col.head, 0, h);
       }
     };
     raf = requestAnimationFrame(draw);
