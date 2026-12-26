@@ -1,5 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { useApp } from './store';
+
+export const PHONE_PORTRAIT = '(max-width: 599px)';
+export const PHONE_LANDSCAPE = '(max-height: 540px) and (orientation: landscape) and (pointer: coarse)';
+
+export function useDismiss(ref: RefObject<Element | null>, open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) close();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    window.addEventListener('pointerdown', down);
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('pointerdown', down);
+      window.removeEventListener('keydown', key);
+    };
+  }, [ref, open, close]);
+}
 
 /** True when the effective theme is dark. */
 export function useDark(): boolean {
