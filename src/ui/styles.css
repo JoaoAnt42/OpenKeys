@@ -1766,7 +1766,7 @@ input[type='range'],
 }
 
 .figure {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   font-size: var(--type-heading-lg-size);
   line-height: var(--type-heading-lg-lh);
 }

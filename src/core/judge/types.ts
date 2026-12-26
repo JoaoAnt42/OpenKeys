@@ -21,7 +21,6 @@ export interface NoteResult {
   playedMidi?: number;
   playedTime?: number;
   expectedTime?: number;
-  /** Looping Wait: the pass the press belongs to. */
   pass?: number;
   velocity?: number;
   hold?: HoldVerdict;
