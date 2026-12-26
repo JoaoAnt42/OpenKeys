@@ -308,11 +308,17 @@ test('versus: the button is off where a game makes no sense, and the toolbar fit
     await expect(control(page, 'Versus')).toBeDisabled();
   }
   await control(page, 'Wait').click();
-  for (const width of [1440, 1366, 1365, 1206, 1205, 1120, 1119, 412]) {
+  const overflow = () => toolbar(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+  for (const width of [1440, 1366, 1365, 1206, 1205, 1120, 1119]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(control(page, 'Versus')).toBeVisible();
-    expect(await toolbar(page).evaluate((el) => el.scrollWidth - el.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
+    expect(await overflow(), `${width} px`).toBeLessThanOrEqual(0);
   }
+  await page.setViewportSize({ width: 412, height: 800 });
+  await expect(control(page, 'Options')).toBeVisible({ timeout: 3000 });
+  expect(await overflow(), '412 px').toBeLessThanOrEqual(0);
+  await control(page, 'Options').click();
+  await expect(page.getByRole('dialog', { name: 'Options', exact: true }).getByRole('button', { name: 'Versus', exact: true })).toBeVisible({ timeout: 3000 });
   await page.setViewportSize({ width: 1440, height: 800 });
   await openApp(page);
   await page.getByRole('button', { name: 'Drills' }).first().click();
