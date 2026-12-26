@@ -5,6 +5,8 @@ import { WaitFollower } from './follow/wait';
 import { PlayAlongFollower } from './follow/playalong';
 import { FollowMeFollower } from './follow/followme';
 import { summarizeTake } from './judge/scoring';
+import { createHoldRules, HoldTracker, type HoldMark, type HoldRules } from './judge/hold';
+import { HIT_VERDICTS, windowsFor } from './judge/windows';
 import type { NoteResult, ExtraNote, TakeResult } from './judge/types';
 import type { TimingPreset } from './settings';
 import { TempoMap, scoreEndBeat } from './score/tempo';
@@ -49,6 +51,11 @@ export interface SessionStats {
 
 export type SessionState = 'idle' | 'countIn' | 'running' | 'finished';
 
+interface Holds {
+  rules: HoldRules;
+  secPerBeat: (beat: number) => number;
+}
+
 export interface PassSummary {
   pass: number;
   tempo: number;
@@ -85,6 +92,11 @@ export class PracticeSession {
   private tempoFactor: number;
   private startBeat = 0;
   private endBeat = 0;
+  private holds: HoldTracker | null = null;
+  private readonly followerHolds = new WeakMap<Follower, Holds>();
+  private readonly resultHolds = new WeakMap<NoteResult, Holds>();
+  private noteBeats = new Map<string, number>();
+  private struckPlayed = false;
 
   constructor(
     readonly score: Score,
@@ -128,10 +140,15 @@ export class PracticeSession {
     const inRange = (n: ScoreNote) => n.startBeat >= start - 1e-6 && n.startBeat < end - 1e-6;
     this.judged = notesForHands(this.score, this.config.hands).filter(inRange);
     this.accompanimentNotes = this.config.accompaniment && this.config.appAudioAllowed ? otherHandNotes(this.score, this.config.hands).filter(inRange) : [];
+    this.noteBeats = new Map(this.judged.map((n) => [n.id, n.startBeat]));
     this.startedAt = this.deps.now();
     this.startPerf = Date.now();
     const p = this.deps.player;
     const mode = this.config.mode;
+    const mic = this.config.source === 'mic';
+    if (mode !== 'listen' && !this.config.anyPitch && (!mic || mode === 'playalong' || mode === 'loop')) {
+      this.holds = new HoldTracker({ pedalDown: this.deps.pedalDown(), judgeLong: !mic });
+    }
 
     if (mode === 'listen' || mode === 'playalong' || mode === 'loop') {
       const loop = mode === 'loop' || this.config.loop;
@@ -166,12 +183,15 @@ export class PracticeSession {
         }),
       );
     } else if (mode === 'wait') {
+      const hold = this.holdsAt(this.tempoFactor);
       this.follower = new WaitFollower(this.judged, {
         chordWindow: this.config.chordWindow,
         isHeld: this.deps.isHeld,
         minConfidence: this.config.confidenceThreshold,
         loop: this.config.loop,
+        hold: this.holds ? hold : undefined,
       });
+      this.followerHolds.set(this.follower, hold);
       this.setState('running');
     } else if (mode === 'followme') {
       const tm = new TempoMap(this.score.tempoMap, this.config.tempoFactor);
@@ -183,6 +203,7 @@ export class PracticeSession {
         minConfidence: this.config.confidenceThreshold,
         relocateLookbackBeats: 16,
       });
+      this.followerHolds.set(this.follower, this.holdsAt(this.tempoFactor));
       this.setState('running');
     }
     this.unsubs.push(this.deps.onTick(() => this.tick()));
@@ -191,7 +212,7 @@ export class PracticeSession {
   private makePlayAlong(segStart: number): PlayAlongFollower {
     const tl = this.deps.player.timeline;
     const tm = new TempoMap(this.score.tempoMap, this.tempoFactor);
-    return new PlayAlongFollower(this.judged, {
+    const follower = new PlayAlongFollower(this.judged, {
       preset: this.config.preset,
       tempoFactor: this.tempoFactor,
       source: this.config.source,
@@ -202,6 +223,19 @@ export class PracticeSession {
       judgeRelease: true,
       measures: this.score.measures,
     });
+    this.followerHolds.set(follower, this.holdsAt(this.tempoFactor));
+    return follower;
+  }
+
+  private holdsAt(tempoFactor: number): Holds {
+    const windows = windowsFor({ preset: this.config.preset, tempoFactor, source: this.config.source });
+    const loops = this.config.mode === 'loop' || this.config.loop;
+    const tm = new TempoMap(this.score.tempoMap, tempoFactor);
+    return { rules: createHoldRules(this.judged, windows, loops ? this.endBeat : undefined), secPerBeat: (b) => tm.secPerBeatAt(b) };
+  }
+
+  private holdRule(holds: Holds, noteId: string) {
+    return holds.rules(noteId, holds.secPerBeat(this.noteBeats.get(noteId)!));
   }
 
   private setState(s: SessionState) {
@@ -218,8 +252,9 @@ export class PracticeSession {
       this.lastPlayedAt = Math.max(this.lastPlayedAt, e.time);
     }
     const f = this.routeByTime(e.time);
+    if (this.holds && !(e.kind === 'noteOff' && e.source === 'mic' && !e.abrupt)) this.dispatchHolds(this.holds.event(e));
     if (!f) return;
-    this.dispatch(f.onNote(e));
+    this.dispatch(f.onNote(e), f);
   }
 
   /** Expected notes near now, so the mic detector knows what to listen for. */
@@ -234,10 +269,30 @@ export class PracticeSession {
     return this.follower;
   }
 
-  private dispatch(fbs: FollowerFeedback[]) {
+  private dispatchHolds(marks: HoldMark[]) {
+    for (const m of marks) this.feedback.emit({ type: 'hold', ...m, pass: this.stats.pass });
+  }
+
+  private attachHold(press: Extract<FollowerFeedback, { type: 'pressed' }>, f: Follower) {
+    const holds = this.followerHolds.get(f);
+    if (!this.holds || !holds) return;
+    this.holds.reached(this.noteBeats.get(press.noteId)!, press.from);
+    const rule = this.holdRule(holds, press.noteId);
+    if (rule) this.holds.attach({ noteId: press.noteId, midi: press.midi, time: press.time, from: press.from, rule, timed: f.kind === 'playalong' });
+  }
+
+  private dispatch(fbs: FollowerFeedback[], f: Follower) {
     for (const fb of fbs) {
       switch (fb.type) {
+        case 'pressed':
+          this.attachHold(fb, f);
+          continue;
+        case 'struck':
+          this.struckPlayed = true;
+          this.playOtherHand(fb.eventIndex);
+          break;
         case 'hit':
+          if (fb.replay) break;
           if (fb.verdict === 'early' || fb.verdict === 'late') this.stats.streak = 0;
           else this.stats.bestStreak = Math.max(this.stats.bestStreak, ++this.stats.streak);
           this.stats.hits++;
@@ -251,7 +306,8 @@ export class PracticeSession {
           this.stats.streak = 0;
           break;
         case 'advance':
-          this.onAdvance(fb.eventIndex);
+          if (!this.struckPlayed) this.playOtherHand(fb.eventIndex - 1);
+          this.struckPlayed = false;
           break;
         case 'done':
           if (this.config.mode === 'wait' || this.config.mode === 'followme') queueMicrotask(() => this.finish(true));
@@ -263,29 +319,30 @@ export class PracticeSession {
     }
   }
 
-  /** Wait / follow-me: accompaniment plays the other hand when an event is completed. */
-  private onAdvance(index: number) {
+  /** Wait / follow-me: the app plays the other hand along with an event. */
+  private playOtherHand(index: number) {
     if (!this.accompanimentNotes.length) return;
     const f = this.follower as WaitFollower | FollowMeFollower | null;
     if (!f || !('moments' in f)) return;
-    const prev = f.moments[index - 1];
-    if (!prev) return;
+    const moment = f.moments[index];
+    if (!moment) return;
     const tm = new TempoMap(this.score.tempoMap, this.config.tempoFactor);
-    const next = f.moments[index];
-    const toPlay = this.accompanimentNotes.filter((n) => n.startBeat >= prev.startBeat - 1e-6 && n.startBeat < (next?.startBeat ?? Infinity) - 1e-6);
+    const next = f.moments[index + 1];
+    const toPlay = this.accompanimentNotes.filter((n) => n.startBeat >= moment.startBeat - 1e-6 && n.startBeat < (next?.startBeat ?? Infinity) - 1e-6);
     this.deps.playNow(toPlay.map((n) => ({ midi: n.midi, velocity: n.velocity, durationSec: Math.min(3, tm.durationSec(n.startBeat, n.durationBeats)) })));
   }
 
   private tick() {
     const now = this.deps.now();
     if (this.prevFollower) {
-      this.dispatch(this.prevFollower.f.tick(now).filter((x) => x.type !== 'done'));
+      this.dispatch(this.prevFollower.f.tick(now).filter((x) => x.type !== 'done'), this.prevFollower.f);
       if (now > this.prevFollower.until) {
         this.collect(this.prevFollower.f, now);
         this.prevFollower = null;
       }
     }
-    if (this.follower) this.dispatch(this.follower.tick(now).filter((x) => x.type !== 'done' || this.config.mode !== 'playalong'));
+    if (this.follower) this.dispatch(this.follower.tick(now).filter((x) => x.type !== 'done' || this.config.mode !== 'playalong'), this.follower);
+    if (this.holds) this.dispatchHolds(this.holds.tick(now));
   }
 
   /** Loop drill: decide the tempo for the next pass (called just before the wrap). */
@@ -342,6 +399,8 @@ export class PracticeSession {
 
   private collect(f: Follower, now: number) {
     const { results, extras } = f.finish(now);
+    const holds = this.followerHolds.get(f);
+    if (holds) for (const r of results) this.resultHolds.set(r, holds);
     this.lastCollected = results;
     this.allResults.push(...results);
     this.allExtras.push(...extras);
@@ -350,7 +409,9 @@ export class PracticeSession {
   /** Learner skips the current wait-mode event. */
   skip(): void {
     const f = this.follower;
-    if (f instanceof WaitFollower) this.dispatch(f.skip(this.deps.now()));
+    if (!(f instanceof WaitFollower)) return;
+    for (const id of f.holding) this.holds?.drop(id);
+    this.dispatch(f.skip(this.deps.now()), f);
   }
 
   viewBeat(now: number): number {
@@ -379,6 +440,16 @@ export class PracticeSession {
     return this.finish();
   }
 
+  private stampHolds(results: NoteResult[]) {
+    if (!this.holds) return;
+    for (const r of results) {
+      if (r.playedTime === undefined || !(HIT_VERDICTS.has(r.verdict) || r.verdict === 'wrong')) continue;
+      const holds = this.resultHolds.get(r);
+      const rule = holds && this.holdRule(holds, r.noteId);
+      if (rule) r.hold = this.holds.verdictAt(r.midi, r.playedTime, rule);
+    }
+  }
+
   private finished_ = false;
   private result: TakeResult | null = null;
 
@@ -404,6 +475,7 @@ export class PracticeSession {
     const results = isLoop && this.lastCollected.length ? this.lastCollected : this.allResults;
     const extras = isLoop ? this.allExtras.filter((x) => results.length && x.time >= Math.min(...results.map((r) => r.playedTime ?? Infinity)) - 1) : this.allExtras;
     if (results.length === 0) return null;
+    this.stampHolds(results);
     this.result = summarizeTake(this.score, results, extras, {
       scoreId: this.score.id,
       mode: this.config.mode,
