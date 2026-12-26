@@ -1,5 +1,5 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
-import { openSong, playMoments, toolbar, toolbarButton as inToolbar, toolbarSelect as select, type OK } from './helpers';
+import { nav, openSong, playMoments, toolbar, toolbarButton as inToolbar, toolbarFaults, toolbarSelect as select, type OK } from './helpers';
 import { LANDSCAPE, phoneLandscape, phonePortrait, PORTRAIT } from './phone';
 
 type Watched = { touches: string[] };
@@ -26,25 +26,6 @@ async function chooseBarsThreeAndFour(page: Page) {
   for (const key of ['ArrowRight', 'ArrowRight', 'Shift+L']) await page.keyboard.press(key);
   await expect(loopHighlight(page)).toHaveCount(2);
 }
-
-const lineFaults = (page: Page) =>
-  toolbar(page).evaluate((bar) => {
-    const controls = [...bar.querySelectorAll<HTMLElement>('button, select, input')].filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 1);
-    const centre = (r: DOMRect) => r.top + r.height / 2;
-    const line = centre(controls[0].getBoundingClientRect());
-    const faults = controls.flatMap((el) => {
-      const name = el.getAttribute('aria-label') ?? el.textContent!.trim();
-      const r = el.getBoundingClientRect();
-      const parent = el.parentElement!.getBoundingClientRect();
-      return [
-        Math.abs(centre(r) - line) > 2 && `${name}: off the line`,
-        (r.left < -0.5 || r.right > window.innerWidth + 0.5) && `${name}: past the screen edge`,
-        (r.left < parent.left - 0.5 || r.right > parent.right + 0.5 || r.top < parent.top - 0.5 || r.bottom > parent.bottom + 0.5) && `${name}: clipped by its parent`,
-        el.tagName === 'BUTTON' && el.scrollWidth - el.clientWidth > 1 && `${name}: label cut`,
-      ].filter(Boolean);
-    });
-    return bar.scrollWidth > bar.clientWidth ? [...faults, 'the toolbar scrolls sideways'] : faults;
-  });
 
 const smallControls = (page: Page) =>
   toolbar(page)
@@ -103,7 +84,7 @@ for (const [viewport, phone] of [
 
     test(`AC8 at ${size}: the practice toolbar is one uncut line of menu, Start, mode, hands and Options, each 44 px or more`, async ({ page }) => {
       await openMary(page);
-      await expect.poll(() => lineFaults(page)).toEqual([]);
+      await expect.poll(() => toolbarFaults(page)).toEqual([]);
       for (const control of [inToolbar(page, 'Menu'), inToolbar(page, 'Start'), select(page, 'Mode'), select(page, 'Hands'), inToolbar(page, 'Options')]) {
         await expect(control).toBeVisible();
         await expect(control).toBeInViewport({ ratio: 1 });
@@ -181,11 +162,16 @@ for (const [viewport, phone] of [
       await expect(animate).not.toHaveAttribute('aria-checked', animated!);
     });
 
-    test(`AC8 at ${size}: after choosing a mode in the select, Space starts the take`, async ({ page }) => {
+    test(`AC8 at ${size}: after choosing a mode in the select, Space starts the take, during which Menu still opens the bar`, async ({ page }) => {
       await openMary(page);
       await select(page, 'Mode').focus();
       await select(page, 'Mode').selectOption({ label: 'Play along' });
       await page.keyboard.press('Space');
+      await expect(inToolbar(page, 'Stop')).toBeVisible();
+      await expect(nav(page, 'Library')).not.toBeInViewport();
+      await expect(inToolbar(page, 'Menu')).toBeEnabled();
+      await inToolbar(page, 'Menu').tap();
+      await expect(nav(page, 'Library')).toBeInViewport();
       await expect(inToolbar(page, 'Stop')).toBeVisible();
     });
 
@@ -227,7 +213,7 @@ for (const [viewport, phone] of [
       const quit = inToolbar(page, 'Quit game');
       await expect(player).toBeInViewport({ ratio: 1 });
       await expectUsable(quit);
-      await expect.poll(() => lineFaults(page)).toEqual([]);
+      await expect.poll(() => toolbarFaults(page)).toEqual([]);
       const centre = async (item: Locator) => {
         const box = (await item.boundingBox())!;
         return box.y + box.height / 2;

@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { ABC, drop, file, goTo, nav, openApp, openSong, setSettings, summary, toasts, toolbar, toolbarButton } from './helpers';
+import { ABC, drop, file, goTo, listenForNotes, nav, notesHeard, openApp, openSong, playMoments, setSettings, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
 import { phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -94,9 +94,9 @@ const seedTakes = (page: Page, oldestFirst: string[]) =>
   }, oldestFirst);
 
 const allowBrokenReads = (page: Page) =>
-  page.addInitScript(() => {
+  page.addInitScript((reads) => {
     for (const source of [IDBIndex.prototype, IDBObjectStore.prototype] as unknown as Record<string, (...args: unknown[]) => unknown>[]) {
-      for (const method of ['get', 'getAll', 'getAllKeys', 'openCursor', 'openKeyCursor', 'count']) {
+      for (const method of reads) {
         const read = source[method];
         source[method] = function (this: IDBIndex | IDBObjectStore, ...args: unknown[]) {
           const store = 'objectStore' in this ? this.objectStore : this;
@@ -107,7 +107,7 @@ const allowBrokenReads = (page: Page) =>
         };
       }
     }
-  });
+  }, READS);
 
 const breakReads = (page: Page, store: string, methods: string[]) =>
   page.evaluate((broken) => sessionStorage.setItem('broken', JSON.stringify(broken)), { store, methods });
@@ -247,6 +247,96 @@ test('AC4 a practised piece opens in the arrangement practised last and is marke
   await expect(main(page).getByText('Ode to Joy · Full', { exact: true })).toBeVisible();
 });
 
+test('a lesson piece chosen again in the sidebar keeps its arrangement and still counts for the lesson', async ({ page }) => {
+  const lesson = () => page.locator('.lesson-node').nth(3);
+  await openApp(page);
+  await nav(page, 'Course').click();
+  await lesson().getByRole('button').click();
+  await page.getByRole('button', { name: 'Play the piece' }).click();
+  await expect(main(page).getByText('Ode to Joy · Easy (both hands)', { exact: true })).toBeVisible();
+  await goTo(page, 'progress');
+  await expect(piece(page, 'Built-in', 'Ode to Joy')).toHaveAttribute('aria-current', 'true');
+  await piece(page, 'Built-in', 'Ode to Joy').click();
+  await expect(main(page).getByText('Ode to Joy · Easy (both hands)', { exact: true })).toBeVisible();
+
+  await toolbarButton(page, 'Wait').click();
+  await toolbarButton(page, 'Right').click();
+  await toolbarButton(page, 'Start').click();
+  await expect(toolbarButton(page, 'Stop')).toBeVisible();
+  const moments = await page.evaluate(() => {
+    const { notes } = (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().score;
+    const right = notes.filter((n) => n.hand !== 'L');
+    const beats = [...new Set(right.map((n) => n.startBeat))].sort((a, b) => a - b);
+    return beats.map((beat) => right.filter((n) => n.startBeat === beat).map((n) => n.midi));
+  });
+  await playMoments(page, moments);
+  await expect(page.getByRole('dialog', { name: 'Take results' })).toBeVisible({ timeout: 10_000 });
+
+  await toolbarButton(page, 'Menu').click();
+  await nav(page, 'Course').click();
+  await expect(lesson().getByRole('img', { name: /^[1-3] of 3 stars$/ })).toBeVisible();
+});
+
+test('AC2 a judged take puts the piece first in Recent without a reload, and a finished Listen run adds nothing', async ({ page }) => {
+  await openApp(page);
+  await seedTakes(page, ['builtin-ode-R']);
+  await openSong(page, 'Mary Had a Little Lamb', 'Easy');
+  await toolbarButton(page, 'Start').click();
+  await expect(toolbarButton(page, 'Stop')).toBeVisible();
+  await playMoments(page, [[64]]);
+  await toolbarButton(page, 'Stop').click();
+  await expect(page.getByRole('dialog', { name: 'Take results' })).toBeVisible();
+
+  const recent = group(page, 'Recent').getByRole('button');
+  await toolbarButton(page, 'Menu').click();
+  await expect(recent).toHaveText(['Mary Had a Little Lamb', 'Ode to Joy']);
+
+  await piece(page, 'Recent', 'Ode to Joy').click();
+  await expect(main(page).getByText('Ode to Joy · Right hand', { exact: true })).toBeVisible();
+  await toolbarButton(page, 'Listen').click();
+  for (let bar = 0; bar < 20; bar++) await page.keyboard.press('ArrowRight');
+  await toolbarButton(page, 'Start').click();
+  await expect(toolbarButton(page, 'Stop')).toBeVisible();
+  await expect(toolbarButton(page, 'Start')).toBeVisible({ timeout: 20_000 });
+  await toolbarButton(page, 'Menu').click();
+  await expect(recent).toHaveText(['Mary Had a Little Lamb', 'Ode to Joy']);
+});
+
+test.describe('docked sidebar by touch at 1024x768', () => {
+  test.use({ ...phonePortrait, viewport: { width: 1024, height: 768 } });
+
+  test('AC1 touch at 1024x768: a swipe reaches every row, and everything below the search scrolls together', async ({ page }) => {
+    await openApp(page);
+    await expect(group(page, 'Built-in').getByRole('button')).toHaveCount(BUILT_IN_COUNT);
+    const rows = [...(await pieces(page).getByRole('button').all()), ...(await screens(page).all()), github(page)];
+    await expect(rows[0]).toBeInViewport({ ratio: 0.99 });
+    const tops = async () => Promise.all([search(page), rows[0], screens(page).first()].map(async (part) => (await box(part)).y));
+    const before = await tops();
+    const panel = await box(sidebar(page));
+    const touch = await page.context().newCDPSession(page);
+    const swipeUp = async () => {
+      const start = Date.now() / 1000;
+      const at = (type: 'touchStart' | 'touchMove' | 'touchEnd', seconds: number, ...fromTop: number[]) =>
+        touch.send('Input.dispatchTouchEvent', { type, timestamp: start + seconds, touchPoints: fromTop.map((share) => ({ x: panel.x + panel.width / 2, y: panel.height * share })) });
+      await at('touchStart', 0, 0.7);
+      await at('touchMove', 0.1, 0.62);
+      await at('touchMove', 0.2, 0.55);
+      await at('touchMove', 0.6, 0.55);
+      await at('touchEnd', 0.7);
+    };
+    for (const row of rows) {
+      await expect(async () => {
+        if (!(await shown(row))) await swipeUp();
+        await expect(row).toBeInViewport({ ratio: 0.99, timeout: 200 });
+      }).toPass({ timeout: 5_000 });
+    }
+    const after = await tops();
+    expect(after[0]).toBe(before[0]);
+    expect(before[1] - after[1]).toBeGreaterThan(0);
+    expect(Math.abs(before[1] - after[1] - (before[2] - after[2]))).toBeLessThanOrEqual(1);
+  });
+});
+
 test('AC5 a piece that cannot be read says so and the screen stays where it was', async ({ page }) => {
   await allowBrokenReads(page);
   await openApp(page);
@@ -264,7 +354,7 @@ test('AC5 a piece that cannot be read says so and the screen stays where it was'
 });
 
 for (const { store, what, kept, keptTitle, gone } of [
-  { store: 'scores', what: 'list of imported pieces', kept: 'Recent', keptTitle: null, gone: 'My music' },
+  { store: 'scores', what: 'list of imported pieces', kept: 'Recent', keptTitle: 'Mary Had a Little Lamb', gone: 'My music' },
   { store: 'sessions', what: 'history', kept: 'My music', keptTitle: 'Little tune', gone: 'Recent' },
 ] as const) {
   test(`AC5 the built-in pieces still show when the ${what} cannot be read`, async ({ page }) => {
@@ -277,7 +367,7 @@ for (const { store, what, kept, keptTitle, gone } of [
     await openApp(page);
     await expect(group(page, 'Built-in').getByRole('button')).toHaveCount(BUILT_IN_COUNT);
     await expect.poll(() => readFailed(page)).toBe(true);
-    if (keptTitle) await expect(piece(page, kept, keptTitle)).toBeVisible();
+    await expect(piece(page, kept, keptTitle)).toBeVisible();
     await expect(group(page, gone)).toBeHidden();
   });
 }
@@ -311,6 +401,10 @@ test('AC6 collapsing leaves a rail with the menu and add buttons, the page takes
   await openApp(page);
   await expect(search(page)).toBeVisible();
   expect(await box(main(page))).toEqual(before);
+
+  await closeButton(page).click();
+  await page.reload();
+  await expectRail();
 });
 
 for (const { input, device } of [
@@ -343,6 +437,7 @@ for (const { input, device } of [
       };
 
       await open();
+      if (touch) await expect(search(page)).not.toBeFocused();
       const field = await box(search(page));
       expect(field.x + field.width).toBeGreaterThan(before.x);
       expect(await box(main(page))).toEqual(before);
@@ -379,6 +474,11 @@ test('AC14 in Free play with the sidebar docked the whole keyboard is visible an
   await expect(sidebar(page)).toBeVisible();
   await setSettings(page, { range: { low: 21, high: 108 } });
   await nav(page, 'Free play').click();
+  await expect(heading(page, 'Free play')).toBeVisible();
+  await listenForNotes(page);
+  await expect(nav(page, 'Free play')).toBeFocused();
+  await page.keyboard.press('d');
+  await expect.poll(() => notesHeard(page)).toBe(1);
   const keyboard = page.getByRole('group', { name: /Piano keyboard/ });
   await keyboard.scrollIntoViewIfNeeded();
   await expect(keyboard).toBeInViewport({ ratio: 0.99 });

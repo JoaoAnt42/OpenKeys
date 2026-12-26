@@ -7,6 +7,8 @@ import { BUILT_IN_SONGS } from '../src/core/content/songs';
 import * as library from '../src/core/progress/library';
 import { builtInEntries, builtInScore, deleteImportedScore, importedEntries, loadScore, saveImportedScore, type LibraryEntry, type Variant } from '../src/core/progress/library';
 import { recordTake } from '../src/core/progress/progress';
+import { estimateDifficulty } from '../src/core/score/difficulty';
+import { deriveLevels } from '../src/core/score/levels';
 import { summarizeTake } from '../src/core/judge/scoring';
 import { piece, type Written } from './synth';
 
@@ -111,6 +113,18 @@ describe('pieces of the sidebar', () => {
     const openIds = new Map(opens(groups.builtIn) as [string, string][]);
     expect(openIds.get('builtin-twinkle-easy')).toBe('builtin-twinkle-full');
     expect(openIds.get('builtin-mary-easy')).toBe('builtin-mary-R');
+  });
+
+  it('lists the new arrangements after a score is changed straight in the database', async () => {
+    await saveImportedScore(song('mine'));
+    const before = (await sidebarPieces()).mine[0].variants;
+    const changed = { ...piece(MELODY), id: 'mine', title: 'mine' };
+    await getDb().scores.update('mine', { score: changed });
+
+    const after = (await sidebarPieces()).mine[0].variants;
+
+    expect(after).not.toEqual(before);
+    expect(after).toEqual(deriveLevels(changed).map((s) => ({ id: s.id, label: s.variant, difficulty: estimateDifficulty(s).level })));
   });
 
   it('AC2 leaves only Recent empty when the history cannot be read', async () => {

@@ -60,6 +60,37 @@ export const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Practi
 export const toolbarButton = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });
 export const toolbarSelect = (page: Page, name: string) => toolbar(page).getByRole('combobox', { name, exact: true });
 
+export const toolbarFaults = (page: Page, { oneLine = true } = {}) =>
+  toolbar(page).evaluate((bar, oneLine) => {
+    const controls = [...bar.querySelectorAll<HTMLElement>('button, select, input')].filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 1);
+    const centre = (r: DOMRect) => r.top + r.height / 2;
+    const line = centre(controls[0].getBoundingClientRect());
+    const faults = controls.flatMap((el) => {
+      const name = el.getAttribute('aria-label') ?? el.textContent!.trim();
+      const r = el.getBoundingClientRect();
+      const parent = el.parentElement!.getBoundingClientRect();
+      return [
+        oneLine && Math.abs(centre(r) - line) > 2 && `${name}: off the line`,
+        (r.left < -0.5 || r.right > window.innerWidth + 0.5) && `${name}: past the screen edge`,
+        (r.left < parent.left - 0.5 || r.right > parent.right + 0.5 || r.top < parent.top - 0.5 || r.bottom > parent.bottom + 0.5) && `${name}: clipped by its parent`,
+        el.tagName === 'BUTTON' && el.scrollWidth - el.clientWidth > 1 && `${name}: label cut`,
+      ].filter(Boolean);
+    });
+    return bar.scrollWidth > bar.clientWidth ? [...faults, 'the toolbar scrolls sideways'] : faults;
+  }, oneLine);
+
+export async function listenForNotes(page: Page) {
+  await page.evaluate(() => {
+    const state = window as unknown as { heard: number };
+    state.heard = 0;
+    (globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.bus.events.on((e) => {
+      if (e.kind === 'noteOn') state.heard++;
+    });
+  });
+}
+
+export const notesHeard = (page: Page) => page.evaluate(() => (window as unknown as { heard: number }).heard);
+
 export async function playMoments(page: Page, moments: number[][], holdMs = 0) {
   for (const midis of moments) {
     await page.evaluate(

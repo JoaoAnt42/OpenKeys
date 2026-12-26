@@ -1,7 +1,5 @@
 import { expect as baseExpect, test, type Page } from '@playwright/test';
-import { goTo, openApp, setSettings, toolbar, toolbarButton as button, type OK } from './helpers';
-
-type Heard = { heard: number };
+import { goTo, listenForNotes, notesHeard, openApp, setSettings, toolbar, toolbarButton as button, toolbarFaults, type OK } from './helpers';
 
 const expect = baseExpect.configure({ timeout: 3000 });
 
@@ -10,6 +8,8 @@ const DESKTOP = { width: 1440, height: 800 };
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Sidebar' });
 const menu = (page: Page) => button(page, 'Menu');
 const closeSidebar = (page: Page) => sidebar(page).getByRole('button', { name: 'Close sidebar' });
+const addMusic = (page: Page) => sidebar(page).getByRole('button', { name: 'Add music' });
+const importFile = (page: Page) => page.getByRole('button', { name: 'Import a file' });
 const search = (page: Page) => sidebar(page).getByRole('searchbox', { name: 'Search pieces' });
 const piece = (page: Page, title: string) =>
   sidebar(page)
@@ -56,40 +56,6 @@ async function rowsNotReachedByTab(page: Page) {
   return rows.evaluateAll((all) => all.filter((row) => row.hasAttribute('data-unreached')).map((row) => row.textContent!.trim()));
 }
 
-const toolbarFaults = (page: Page) =>
-  toolbar(page).evaluate((bar) => {
-    const controls = [...bar.querySelectorAll<HTMLElement>('button, select, input')].filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 1);
-    const faults = controls.flatMap((el) => {
-      const name = el.getAttribute('aria-label') ?? el.textContent!.trim();
-      const r = el.getBoundingClientRect();
-      const parent = el.parentElement!.getBoundingClientRect();
-      return [
-        (r.left < -0.5 || r.right > window.innerWidth + 0.5) && `${name}: past the screen edge`,
-        (r.left < parent.left - 0.5 || r.right > parent.right + 0.5 || r.top < parent.top - 0.5 || r.bottom > parent.bottom + 0.5) && `${name}: clipped by its parent`,
-        el.tagName === 'BUTTON' && el.scrollWidth - el.clientWidth > 1 && `${name}: label cut`,
-      ].filter(Boolean);
-    });
-    return bar.scrollWidth > bar.clientWidth ? [...faults, 'the toolbar scrolls sideways'] : faults;
-  });
-
-const controlsOffTheLine = (page: Page) =>
-  toolbar(page).evaluate((bar) => {
-    const controls = [...bar.querySelectorAll<HTMLElement>('button, select, input')].filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 1);
-    const centre = (el: Element) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
-    return controls.filter((el) => Math.abs(centre(el) - centre(controls[0])) > 2).map((el) => el.getAttribute('aria-label') ?? el.textContent!.trim());
-  });
-
-const listenForNotes = (page: Page) =>
-  page.evaluate(() => {
-    const state = window as unknown as Heard;
-    state.heard = 0;
-    (globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.bus.events.on((e) => {
-      if (e.kind === 'noteOn') state.heard++;
-    });
-  });
-
-const notesHeard = (page: Page) => page.evaluate(() => (window as unknown as Heard).heard);
-
 const SHORTCUTS_AND_NOTE_KEYS = ['d', 'Shift+L', 'Shift+H', '-', '?', 'ArrowRight'];
 
 async function expectPracticeUntouched(page: Page) {
@@ -126,6 +92,18 @@ test('AC10 with a mouse, Menu opens the sidebar over the sheet without moving it
   await piece(page, 'Ode to Joy').click();
   await expect(sidebar(page)).toBeHidden();
   await expect(openedPiece(page, 'Ode to Joy')).toBeVisible();
+
+  await menu(page).click();
+  await addMusic(page).click();
+  await expect(importFile(page)).toBeVisible();
+  await sidebar(page).getByText('OpenKeys', { exact: true }).click();
+  await expect(importFile(page)).toBeHidden();
+  await expect(sidebar(page)).toBeVisible();
+  await addMusic(page).click();
+  const chooser = page.waitForEvent('filechooser');
+  await importFile(page).click();
+  await chooser;
+  await expect(sidebar(page)).toBeHidden();
 });
 
 test.describe(() => {
@@ -199,6 +177,14 @@ test('AC12 keys pressed inside the sidebar play no note and trigger no shortcut,
   await expect(menu(page)).toBeVisible();
   await menu(page).click();
 
+  await sidebar(page).getByText('Built-in', { exact: true }).click();
+  for (const key of SHORTCUTS_AND_NOTE_KEYS) await page.keyboard.press(key);
+  await expectPracticeUntouched(page);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await expectPracticeUntouched(page);
+  await expect(sidebar(page)).toBeVisible();
+
   await search(page).click();
   for (const key of [...SHORTCUTS_AND_NOTE_KEYS, 'Space']) await page.keyboard.press(key);
   await expect(search(page)).toHaveValue('dLH-? ');
@@ -224,11 +210,10 @@ test('AC13 with Menu in it, the toolbar cuts nothing around its breakpoints and 
   await page.setViewportSize(DESKTOP);
   await openMary(page);
   await expect(menu(page)).toBeVisible();
-  for (const width of [1119, 1120, 1205, 1206, 1280, 1365, 1366, 1440]) {
+  for (const width of [1119, 1120, 1159, 1160, 1205, 1206, 1259, 1260, 1280, 1365, 1366, 1440]) {
     await page.setViewportSize({ width, height: DESKTOP.height });
     await expect(menu(page)).toBeInViewport({ ratio: 1 });
-    await expect.poll(() => toolbarFaults(page), { message: `${width}px` }).toEqual([]);
-    if (width === 1280) expect(await controlsOffTheLine(page)).toEqual([]);
+    await expect.poll(() => toolbarFaults(page, { oneLine: width === 1280 }), { message: `${width}px` }).toEqual([]);
   }
 });
 
@@ -268,9 +253,18 @@ test('AC16 by keyboard, the practice sidebar takes the focus, reaches every row 
   await page.keyboard.press('Enter');
   await expect(openedPiece(page, 'Ode to Joy')).toBeVisible();
   await expectClosedOnMenu();
+
+  await openWithEnter();
+  await addMusic(page).focus();
+  await page.keyboard.press('Enter');
+  await importFile(page).focus();
+  await page.keyboard.press('Escape');
+  await expect(importFile(page)).toBeHidden();
+  await expect(sidebar(page)).toBeVisible();
+  await expect(addMusic(page)).toBeFocused();
 });
 
-test('AC16 by keyboard, the sidebar opened from the rail takes the focus and gives it back when it closes', async ({ page }) => {
+test('AC16 by keyboard, the sidebar opened from the rail has one toggle, takes the focus and gives it back when it closes', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 700 });
   await openApp(page);
   const opener = sidebar(page).getByRole('button', { name: 'Open sidebar' });
@@ -279,7 +273,7 @@ test('AC16 by keyboard, the sidebar opened from the rail takes the focus and giv
   const openWithEnter = async () => {
     await page.keyboard.press('Enter');
     await expect(closeSidebar(page)).toHaveAttribute('aria-expanded', 'true');
-    await expect(opener).not.toBeFocused();
+    await expect(opener).toHaveCount(0);
     await expect.poll(() => focusInSidebar(page)).toBe(true);
   };
   const expectClosedOnOpener = async () => {
@@ -297,5 +291,11 @@ test('AC16 by keyboard, the sidebar opened from the rail takes the focus and giv
   await openWithEnter();
   await closeSidebar(page).focus();
   await page.keyboard.press('Enter');
+  await expectClosedOnOpener();
+
+  await openWithEnter();
+  await sidebar(page).getByRole('button', { name: 'Progress', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Progress' })).toBeVisible();
   await expectClosedOnOpener();
 });
