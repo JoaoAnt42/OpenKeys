@@ -34,9 +34,10 @@ const PILL_GAP = 2;
 const PILL_TOP = 6;
 /** Half the widest pill (px), so the reserved space covers the pills on either side of a notehead. */
 const PILL_HALF_W = 15;
+const MIN_FIT_HEIGHT_ZOOM = 0.5;
 
 // The parts of OSMD's (untyped, internal) layout calculator that the pill spacing touches.
-type SkyBottom = { BottomLine: number[]; SamplingUnit: number };
+type SkyBottom = { SkyLine: number[]; BottomLine: number[]; SamplingUnit: number };
 type CalcNote = { sourceNote: { isRest: () => boolean; NoteTie?: { StartNote: unknown } } };
 type CalcEntry = {
   PositionAndShape: { RelativePosition: { x: number }; BorderLeft: number; BorderRight: number };
@@ -44,6 +45,11 @@ type CalcEntry = {
 };
 type CalcStaffLine = { Measures: { PositionAndShape: { RelativePosition: { x: number } }; staffEntries: CalcEntry[] }[]; SkyBottomLineCalculator: SkyBottom };
 type Calc = { musicSystems: { StaffLines: CalcStaffLine[] }[]; calculateSkyBottomLines: () => void; calculateLyricsPosition: () => void };
+type StaffLines = OSMDType['GraphicSheet']['MusicPages'][number]['MusicSystems'][number]['StaffLines'];
+
+function staffDepth(line: CalcStaffLine): number {
+  return line.SkyBottomLineCalculator.BottomLine.reduce((a, b) => Math.max(a, b), 4);
+}
 
 /** Notes that get a name pill in a staff entry (rests and tied continuations get none). */
 function pillCount(e: CalcEntry): number {
@@ -64,19 +70,19 @@ function pillCount(e: CalcEntry): number {
  * that chord's stack of pills. The gap below a staff then grows with the chords in that system,
  * not with the biggest chord anywhere in the piece.
  */
-function reservePillSpace(osmd: OSMDType, pillBase: WeakMap<object, number>) {
+function reservePillSpace(osmd: OSMDType, pillBase: WeakMap<object, number>, pillScale: () => number) {
   const calc = osmd.GraphicSheet.GetCalculator as unknown as Calc;
   const skyLines = calc.calculateSkyBottomLines.bind(calc);
   calc.calculateSkyBottomLines = () => {
     skyLines();
     for (const sys of calc.musicSystems) {
-      for (const line of sys.StaffLines) pillBase.set(line, line.SkyBottomLineCalculator.BottomLine.reduce((a, b) => Math.max(a, b), 4));
+      for (const line of sys.StaffLines) pillBase.set(line, staffDepth(line));
     }
   };
   const lyrics = calc.calculateLyricsPosition.bind(calc);
   calc.calculateLyricsPosition = () => {
     lyrics();
-    const unit = 10 * osmd.zoom;
+    const unit = (10 * osmd.zoom) / pillScale();
     for (const sys of calc.musicSystems) {
       for (const line of sys.StaffLines) {
         const top = (pillBase.get(line) ?? 4) + PILL_TOP / unit;
@@ -98,12 +104,20 @@ function reservePillSpace(osmd: OSMDType, pillBase: WeakMap<object, number>) {
   };
 }
 
+/** Top and bottom (px from the top of the engraving) of a system: all it draws, name pills included. */
+function systemSpan(osmd: OSMDType, lines: StaffLines): { top: number; bottom: number } {
+  const first = lines[0];
+  const last = lines[lines.length - 1];
+  const height = (first as unknown as CalcStaffLine).SkyBottomLineCalculator.SkyLine.reduce((a, b) => Math.min(a, b), 0);
+  return {
+    top: (first.PositionAndShape.AbsolutePosition.y + height) * 10 * osmd.zoom,
+    bottom: (last.PositionAndShape.AbsolutePosition.y + staffDepth(last as unknown as CalcStaffLine)) * 10 * osmd.zoom,
+  };
+}
+
 function firstSystemBottom(osmd: OSMDType): number {
   const lines = osmd.GraphicSheet.MusicPages[0]?.MusicSystems[0]?.StaffLines;
-  const last = lines?.[lines.length - 1];
-  if (!last) return 0;
-  const depth = (last as unknown as CalcStaffLine).SkyBottomLineCalculator.BottomLine.reduce((a, b) => Math.max(a, b), 4);
-  return (last.PositionAndShape.AbsolutePosition.y + depth) * 10 * osmd.zoom;
+  return lines?.length ? systemSpan(osmd, lines).bottom : 0;
 }
 
 /**
@@ -130,6 +144,9 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
   const namesShown = noteNameOpacity === null ? null : noteNameOpacity > 0.02;
   const fitHeightRef = useRef(fitHeight);
   fitHeightRef.current = fitHeight;
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const pillScale = () => (fitHeightRef.current && osmdRef.current ? osmdRef.current.zoom / zoomRef.current : 1);
   const engraved = useRef({ width: 0, height: 0 });
 
   // Load + render.
@@ -158,7 +175,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
         osmdRef.current = osmd;
         await osmd.load(score.musicxml ?? exportMusicXml(score));
         if (cancelled) return;
-        if (namesShown) reservePillSpace(osmd, pillBase.current);
+        if (namesShown) reservePillSpace(osmd, pillBase.current, pillScale);
         renderFit(osmd);
         buildSteps(osmd);
         setStatus('ready');
@@ -191,9 +208,11 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
       const drawn = hostRef.current?.querySelector('svg')?.getBoundingClientRect().width ?? 0;
       const tooWide = avail && drawn > avail + 0.5 ? drawn / avail : 1;
       const tooTall = fitHeightRef.current && height ? firstSystemBottom(osmd) / height : 1;
-      const over = Math.max(tooWide, tooTall);
-      if (over <= 1) return;
-      osmd.zoom = Math.max(0.3, (osmd.zoom / over) * 0.98);
+      const forWidth = tooWide > 1 ? (osmd.zoom / tooWide) * 0.98 : osmd.zoom;
+      const forHeight = tooTall > 1 ? Math.max(MIN_FIT_HEIGHT_ZOOM, (osmd.zoom / tooTall) * 0.98) : osmd.zoom;
+      const next = Math.max(0.3, Math.min(forWidth, forHeight));
+      if (next >= osmd.zoom) return;
+      osmd.zoom = next;
       osmd.render();
     }
   };
@@ -285,16 +304,26 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
 
   const scrollToCursor = () => {
     const wrap = wrapRef.current;
-    const el = osmdRef.current?.cursor?.cursorElement;
-    if (!wrap || !el) return;
-    const top = el.offsetTop;
-    const h = el.offsetHeight;
-    // Keep the cursor's line in the upper third so the next line is visible ahead.
-    const want = top - (fitHeight ? Math.max(0, wrap.clientHeight - h) * 0.4 : wrap.clientHeight * 0.18);
-    if (top < wrap.scrollTop + 10 || top + h > wrap.scrollTop + wrap.clientHeight * 0.7) {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      wrap.scrollTo({ top: Math.max(0, want), behavior: reduce ? 'auto' : 'smooth' });
+    const osmd = osmdRef.current;
+    const el = osmd?.cursor?.cursorElement;
+    if (!wrap || !osmd || !el) return;
+    let want: number;
+    if (fitHeight) {
+      const measure = stepsRef.current[curStep.current]?.measureIndex;
+      const lines = osmd.GraphicSheet.MeasureList[measure ?? -1]?.find(Boolean)?.ParentStaffLine.ParentMusicSystem.StaffLines;
+      const svg = hostRef.current?.querySelector('svg');
+      if (!lines || !svg) return;
+      const { top, bottom } = systemSpan(osmd, lines);
+      const svgTop = svg.getBoundingClientRect().top - wrap.getBoundingClientRect().top + wrap.scrollTop;
+      want = svgTop + top - Math.max(0, wrap.clientHeight - (bottom - top)) * 0.4;
+    } else {
+      const top = el.offsetTop;
+      if (top >= wrap.scrollTop + 10 && top + el.offsetHeight <= wrap.scrollTop + wrap.clientHeight * 0.7) return;
+      // Keep the cursor's line in the upper third so the next line is visible ahead.
+      want = top - wrap.clientHeight * 0.18;
     }
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    wrap.scrollTo({ top: Math.max(0, want), behavior: reduce ? 'auto' : 'smooth' });
   };
 
   // Verdict colouring + overlay.
@@ -402,17 +431,18 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
           chord.labels.push({ midi: n.midi, left: n.hand === 'L', name: midiToName(n.midi, flats, false) });
           chords.set(key, chord);
         }
-        const H = PILL_H;
+        const scale = pillScale();
+        const H = PILL_H * scale;
         const names: string[] = [];
         for (const chord of chords.values()) {
-          const top = (rows.get(chord.row) ?? 0) + PILL_TOP;
+          const top = (rows.get(chord.row) ?? 0) + PILL_TOP * scale;
           chord.labels.sort((a, b) => b.midi - a.midi);
           chord.labels.forEach((l, i) => {
-            const w = Math.max(H, 7 * l.name.length + 8);
-            const y = top + i * (H + PILL_GAP);
+            const w = Math.max(H, (7 * l.name.length + 8) * scale);
+            const y = top + i * (H + PILL_GAP * scale);
             names.push(
               `<rect x="${chord.x - w / 2}" y="${y}" width="${w}" height="${H}" rx="${H / 2}" fill="${l.left ? OK.purpleSoft : OK.blue}"/>` +
-                `<text x="${chord.x}" y="${y + H / 2}" dy="0.35em" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="500" fill="${l.left ? OK.ink : OK.white}">${l.name}</text>`,
+                `<text x="${chord.x}" y="${y + H / 2}" dy="0.35em" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="${11 * scale}" font-weight="500" fill="${l.left ? OK.ink : OK.white}">${l.name}</text>`,
             );
           });
         }

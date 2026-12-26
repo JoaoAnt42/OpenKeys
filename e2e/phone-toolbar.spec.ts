@@ -1,16 +1,13 @@
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
-import { openSong, toolbar } from './helpers';
+import { openSong, playMoments, toolbar, toolbarButton as inToolbar, toolbarSelect as select, type OK } from './helpers';
 import { LANDSCAPE, phoneLandscape, phonePortrait, PORTRAIT } from './phone';
 
 type Watched = { touches: string[] };
-type BusEvents = { runtime: { bus: { events: { on: (listen: (e: { kind: string }) => void) => void } } } };
 
 const expect = baseExpect.configure({ timeout: 3000 });
 
 const openMary = (page: Page) => openSong(page, 'Mary Had a Little Lamb', 'Easy');
 
-const inToolbar = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });
-const select = (page: Page, name: string) => toolbar(page).getByRole('combobox', { name, exact: true });
 const panel = (page: Page) => page.getByRole('dialog', { name: 'Options', exact: true });
 const inPanel = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true });
 const viewButton = (page: Page, name: string) => panel(page).getByRole('group', { name: 'View' }).getByRole('button', { name, exact: true });
@@ -73,7 +70,7 @@ const watchSheetAndKeys = (page: Page) =>
     for (const [part, selector] of [['sheet', '.sheet-wrap'], ['keys', '.keyboard']]) {
       for (const type of ['pointerdown', 'pointerup']) document.querySelector(selector)!.addEventListener(type, () => watched.touches.push(`${part} ${type}`), true);
     }
-    (globalThis as unknown as { __openkeys: BusEvents }).__openkeys.runtime.bus.events.on((e) => {
+    (globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.bus.events.on((e) => {
       if (e.kind === 'noteOn') watched.touches.push('key pressed');
     });
   });
@@ -113,6 +110,7 @@ for (const [viewport, phone] of [
       }
       await expect(toolbar(page).locator('button:visible, select:visible, input:visible')).toHaveCount(5);
       await expect.poll(() => smallControls(page)).toEqual([]);
+      await expect(page.getByRole('main').getByRole('button', { name: 'Library' })).toHaveCount(0);
     });
 
     test(`AC9 at ${size}: Options holds usable controls, closes three ways without touching the sheet or keys, and Versus closes it`, async ({ page }) => {
@@ -124,6 +122,10 @@ for (const [viewport, phone] of [
       await chooseBarsThreeAndFour(page);
 
       await openOptions(page);
+      await panel(page).getByRole('heading', { name: 'Options' }).click();
+      await page.keyboard.press('Space');
+      await expect(panel(page)).toBeVisible();
+      await expect(inToolbar(page, 'Stop')).toHaveCount(0);
       const tempo = panel(page).getByRole('slider', { name: 'Tempo percent' });
       const metronome = inPanel(page, 'Metronome');
       for (const control of [
@@ -177,6 +179,28 @@ for (const [viewport, phone] of [
       const animated = await animate.getAttribute('aria-checked');
       await animate.click();
       await expect(animate).not.toHaveAttribute('aria-checked', animated!);
+    });
+
+    test(`AC8 at ${size}: after choosing a mode in the select, Space starts the take`, async ({ page }) => {
+      await openMary(page);
+      await select(page, 'Mode').focus();
+      await select(page, 'Mode').selectOption({ label: 'Play along' });
+      await page.keyboard.press('Space');
+      await expect(inToolbar(page, 'Stop')).toBeVisible();
+    });
+
+    test(`AC9 at ${size}: with Options open over the take results, one Escape closes only Options`, async ({ page }) => {
+      await openMary(page);
+      await inToolbar(page, 'Start').click();
+      await expect(inToolbar(page, 'Stop')).toBeVisible();
+      await playMoments(page, [[64]]);
+      await inToolbar(page, 'Stop').click();
+      const results = page.getByRole('dialog', { name: 'Take results' });
+      await expect(results).toBeVisible();
+      await openOptions(page);
+      await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeHidden();
+      await expect(results).toBeVisible();
     });
 
     test(`AC10 at ${size}: Options shows the bars chosen for a loop and clears them`, async ({ page }) => {

@@ -3,7 +3,7 @@ import { useApp, type Screen } from './store';
 import { runtime } from './runtime';
 import { registerPwa } from './pwa';
 import { keepScreenOn } from './wakeLock';
-import { PHONE_LANDSCAPE, PHONE_PORTRAIT, useDismiss, useMedia } from './hooks';
+import { PHONE_LANDSCAPE, PHONE_PORTRAIT, useDismiss, useEscape, useMedia } from './hooks';
 import { FreePlay } from './screens/FreePlay';
 import { Toasts } from './components/Toasts';
 import { ImportSummary } from './components/ImportSummary';
@@ -48,6 +48,7 @@ export function App() {
   const immersive = useApp((s) => s.screen === 'practice' && !!s.score);
   const navOpen = useApp((s) => s.navOpen);
   const navRef = useRef<HTMLElement>(null);
+  useEscape(immersive && navOpen, () => setApp({ navOpen: false }));
   const portrait = useMedia(PHONE_PORTRAIT);
   const landscape = useMedia(PHONE_LANDSCAPE);
   const phone = portrait || landscape;
@@ -131,9 +132,6 @@ export function App() {
         open(true);
       }
     };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') open(false);
-    };
     if (!portrait) {
       window.addEventListener('pointermove', move);
       document.documentElement.addEventListener('mouseleave', leave);
@@ -141,14 +139,12 @@ export function App() {
       window.addEventListener('touchmove', touchMove, { passive: true });
     }
     window.addEventListener('pointerdown', down);
-    window.addEventListener('keydown', key);
     return () => {
       window.removeEventListener('pointermove', move);
       document.documentElement.removeEventListener('mouseleave', leave);
       window.removeEventListener('pointerdown', down);
       window.removeEventListener('touchstart', touchStart);
       window.removeEventListener('touchmove', touchMove);
-      window.removeEventListener('keydown', key);
     };
   }, [immersive, portrait, setApp]);
 

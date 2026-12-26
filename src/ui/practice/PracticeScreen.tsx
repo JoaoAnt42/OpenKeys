@@ -456,14 +456,30 @@ function Practice({ score }: { score: Score }) {
         ) : (
           !running && (
             <>
-              <select aria-label="Mode" value={mode} disabled={locked} onChange={(e) => setMode(e.target.value as PracticeMode)}>
+              <select
+                aria-label="Mode"
+                value={mode}
+                disabled={locked}
+                onChange={(e) => {
+                  setMode(e.target.value as PracticeMode);
+                  e.target.blur();
+                }}
+              >
                 {MODES.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.label}
                   </option>
                 ))}
               </select>
-              <select aria-label="Hands" value={hands} disabled={locked} onChange={(e) => setHands(e.target.value as HandSelection)}>
+              <select
+                aria-label="Hands"
+                value={hands}
+                disabled={locked}
+                onChange={(e) => {
+                  setHands(e.target.value as HandSelection);
+                  e.target.blur();
+                }}
+              >
                 {HANDS.map((h) => (
                   <option key={h.id} value={h.id} disabled={handMissing(h.id)}>
                     {h.label}
@@ -476,7 +492,7 @@ function Practice({ score }: { score: Score }) {
         {phone && running && (
           <>
             {beatDot}
-            {mode === 'loop' && <span className="tempo-value">{Math.round((rampTempo ?? practice.session?.stats.currentTempo ?? tempo) * 100)}%</span>}
+            {mode === 'loop' && <span className="tempo-value">{Math.round((practice.session?.stats.currentTempo ?? tempo) * 100)}%</span>}
           </>
         )}
         <div className="grow" />

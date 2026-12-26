@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openApp, openSong, playMoments, toolbar, type OK } from './helpers';
+import { openApp, openSong, playMoments, setSettings, stubSilentMic, toolbar, toolbarButton as control, type OK } from './helpers';
 
-const control = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });
 const bothHands = (page: Page) => toolbar(page).getByRole('group', { name: 'Hands' }).getByRole('button', { name: 'Both' });
 const tempo = (page: Page) => toolbar(page).getByRole('slider', { name: 'Tempo percent' });
 const versus = (page: Page) => page.getByRole('dialog', { name: 'Versus' });
@@ -329,11 +328,9 @@ test('versus: the button is off where a game makes no sense, and the toolbar fit
 });
 
 test('versus: the sound check and the microphone set-up stay closed during a turn', async ({ page }) => {
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
-  });
+  await stubSilentMic(page);
   await openMary(page);
-  await page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().updateSettings({ inputSource: 'mic' }));
+  await setSettings(page, { inputSource: 'mic' });
   await expect(page.getByRole('button', { name: 'Set up' })).toBeEnabled();
   await openVersus(page);
   await enterNames(page, 'Ana', 'Bo');

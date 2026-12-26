@@ -1,64 +1,81 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { nav, openApp, playMoments, toolbar } from './helpers';
+import { goTo, openApp, openSong, playMoments, setSettings, stubSilentMic, toolbar, toolbarButton as button, toolbarSelect as select, type OK } from './helpers';
 import { LANDSCAPE, PORTRAIT, phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3000 });
 
-type App = {
-  useApp: {
-    getState: () => {
-      set: (patch: object) => void;
-      go: (screen: string) => void;
-      updateSettings: (patch: object) => void;
-      score: { notes: { midi: number; hand: string }[] };
-    };
-  };
-};
-
 type Rect = [x: number, y: number, width: number, height: number];
 
-const setSettings = (page: Page, patch: object) =>
-  page.evaluate((p) => (globalThis as unknown as { __openkeys: App }).__openkeys.useApp.getState().updateSettings(p), patch);
-
 async function openPiece(page: Page, title: string, variant: string, request: object = {}) {
-  await openApp(page);
-  await nav(page, 'Library').click();
-  await page.locator('.card', { hasText: title }).getByRole('button', { name: variant }).click();
-  await expect(button(page, 'Start')).toBeVisible();
+  await openSong(page, title, variant);
   await reopenWith(page, request);
-  await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
 }
 
 async function reopenWith(page: Page, request: object) {
-  await page.evaluate(() => (globalThis as unknown as { __openkeys: App }).__openkeys.useApp.getState().go('library'));
+  await goTo(page, 'library');
   await expect(toolbar(page)).toHaveCount(0);
-  await page.evaluate((r) => {
-    const app = (globalThis as unknown as { __openkeys: App }).__openkeys.useApp.getState();
-    app.set(r);
-    app.go('practice');
-  }, request);
+  await page.evaluate((r) => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().set(r), request);
+  await goTo(page, 'practice');
+  await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
 }
 
 const openTwoHands = (page: Page, request: object = {}) => openPiece(page, 'Ode to Joy', 'Easy', request);
-
-const button = (page: Page, name: string) => toolbar(page).getByRole('button', { name, exact: true });
-const select = (page: Page, name: string) => toolbar(page).getByRole('combobox', { name, exact: true });
 
 async function rect(locator: Locator): Promise<Rect> {
   const b = (await locator.boundingBox())!;
   return [b.x, b.y, b.width, b.height];
 }
 
-async function firstSystem(page: Page): Promise<Rect> {
-  const staves = page.locator('.sheet-wrap .osmd-host g.staffline');
-  const [ax, ay, aw, ah] = await rect(staves.nth(0));
-  const [bx, by, bw, bh] = await rect(staves.nth(1));
-  const x = Math.min(ax, bx);
-  const y = Math.min(ay, by);
-  return [x, y, Math.max(ax + aw, bx + bw) - x, Math.max(ay + ah, by + bh) - y];
-}
-
 const spill = ([x, y, w, h]: Rect, [ox, oy, ow, oh]: Rect) => Math.max(0, ox - x, oy - y, x + w - (ox + ow), y + h - (oy + oh));
+
+const UNNAMED: Rect = [0, 0, 1e6, 1e6];
+
+const systemWithNames = (page: Page, which: 'first' | 'cursor') =>
+  page.locator('.sheet-wrap').evaluate(
+    (wrap, { which, UNNAMED }) => {
+      const boxes = (selector: string) => [...wrap.querySelectorAll(selector)].map((e) => e.getBoundingClientRect());
+      const staves = boxes('.osmd-host g.staffline');
+      let upper = 0;
+      if (which === 'cursor') {
+        const [cursor] = boxes('.osmd-host img[id^="cursorImg"]');
+        upper = staves.findIndex((staff, i) => i % 2 === 1 && staff.bottom >= cursor.top + cursor.height / 2) - 1;
+      }
+      const [top, bottom, below] = staves.slice(upper, upper + 3);
+      const names = boxes('.osmd-host + svg rect[rx]').filter((name) => name.top >= top.top && name.top < (below?.top ?? Infinity));
+      if (!names.length) return UNNAMED;
+      const parts = [top, bottom, ...names];
+      const x = Math.min(...parts.map((r) => r.left));
+      const y = Math.min(...parts.map((r) => r.top));
+      return [x, y, Math.max(...parts.map((r) => r.right)) - x, Math.max(...parts.map((r) => r.bottom)) - y] as Rect;
+    },
+    { which, UNNAMED },
+  );
+
+const firstSystem = (page: Page) => systemWithNames(page, 'first');
+
+const outsideSheet = async (page: Page, which: 'first' | 'cursor') => spill(await systemWithNames(page, which), await rect(page.locator('.sheet-wrap')));
+
+const engraving = (page: Page) =>
+  page.locator('.sheet-wrap').evaluate((wrap) => {
+    const boxes = (selector: string, root: Element = wrap) => [...root.querySelectorAll(selector)].map((e) => e.getBoundingClientRect());
+    const staves = boxes('.osmd-host g.staffline');
+    const names = boxes('.osmd-host + svg rect[rx]');
+    const [first, second] = boxes('.vf-measure > path', wrap.querySelector('.osmd-host g.staffline')!);
+    let cover = 0;
+    for (let upper = 0; upper < staves.length; upper += 2) {
+      const system = names.filter((n) => n.top >= staves[upper].top && n.top < (staves[upper + 2]?.top ?? Infinity));
+      system.forEach((a, i) => {
+        for (const b of system.slice(i + 1)) {
+          const width = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+          const height = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+          cover = Math.max(cover, (width * height) / Math.min(a.width * a.height, b.width * b.height));
+        }
+      });
+    }
+    return { staffLineGap: second.top - first.top, cover, names: names.length };
+  });
+
+const narrowestWhiteKey = (page: Page) => page.locator('.keyboard .key.white').evaluateAll((keys) => Math.min(...keys.map((k) => k.getBoundingClientRect().width)));
 
 const coveredPoints = (page: Page, [x, y, w, h]: Rect, owner: string) =>
   page.evaluate(
@@ -74,7 +91,7 @@ const coveredPoints = (page: Page, [x, y, w, h]: Rect, owner: string) =>
 
 const keysOffScreen = (page: Page) =>
   page.evaluate(() => {
-    const { notes } = (globalThis as unknown as { __openkeys: App }).__openkeys.useApp.getState().score;
+    const { notes } = (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().score;
     return [...new Set(notes.map((n) => n.midi))].filter((midi) => {
       const key = document.querySelector(`.keyboard [data-midi="${midi}"]`);
       if (!key) return true;
@@ -82,6 +99,16 @@ const keysOffScreen = (page: Page) =>
       const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height * 0.8);
       return !r.width || r.left < -0.5 || r.right > window.innerWidth + 0.5 || r.bottom > window.innerHeight + 0.5 || hit?.closest('[data-midi]') !== key;
     });
+  });
+
+const playFirstBarOnTime = (page: Page) =>
+  page.evaluate(() => {
+    const { runtime, useApp } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
+    for (const { midi, startBeat } of useApp.getState().score.notes.filter((n) => n.hand !== 'L' && n.startBeat < 4)) {
+      const time = runtime.engine.player.timeline.timeAt(startBeat);
+      runtime.bus.push({ kind: 'noteOn', midi, time, velocity: 0.6, confidence: 1, source: 'virtual' });
+      runtime.bus.push({ kind: 'noteOff', midi, time: time + 0.2, velocity: 0, confidence: 1, source: 'virtual' });
+    }
   });
 
 const pressedKeys = (page: Page) => page.locator('.keyboard .key:is([aria-pressed="true"], .down, .hit, .wrong)');
@@ -147,6 +174,28 @@ test.describe(() => {
     });
   }
 
+  test('AC6 the white keys are at least 22 px wide for the right hand of Ode to Joy', async ({ page }) => {
+    await openTwoHands(page);
+    await expect.poll(() => narrowestWhiteKey(page)).toBeGreaterThanOrEqual(22);
+  });
+
+  const openAtBar = async (page: Page, title: string, variant: string, bar: number) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openPiece(page, title, variant, { pendingDrill: { start: bar - 1, end: bar, tempo: 1 } });
+    await expect.poll(() => page.locator('.sheet-wrap').evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+  };
+
+  test("AC5 past the first system, the cursor's system and its names stay in the sheet", async ({ page }) => {
+    await openAtBar(page, 'Ode to Joy', 'Easy', 12);
+    await expect.poll(() => outsideSheet(page, 'cursor')).toBeLessThanOrEqual(1);
+  });
+
+  test('AC5 a system too tall for the sheet still shows both of its staves', async ({ page }) => {
+    await openAtBar(page, 'Gymnopédie', 'Full', 38);
+    const cursor = page.locator('.sheet-wrap .osmd-host img[id^="cursorImg"]').first();
+    await expect.poll(async () => spill(await rect(cursor), await rect(page.locator('.sheet-wrap')))).toBeLessThanOrEqual(1);
+  });
+
   for (const source of ['mic', 'midi']) {
     test(`AC7 the Sheet view gives the keyboard's space to the sheet with ${source}, not with the on-screen piano`, async ({ page }) => {
       await openTwoHands(page);
@@ -167,10 +216,46 @@ test.describe(() => {
   }
 
   test.describe(() => {
-    test.beforeEach(async ({ page }) => {
-      await page.addInitScript(() => {
-        navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
-      });
+    test.beforeEach(({ page }) => stubSilentMic(page));
+
+    test('AC5 the first system still fits after rotating to landscape and while the mic message shows', async ({ page }) => {
+      await page.setViewportSize(PORTRAIT);
+      await openPiece(page, 'Gymnopédie', 'Full');
+      await page.setViewportSize(LANDSCAPE);
+      await expect.poll(() => outsideSheet(page, 'first')).toBeLessThanOrEqual(1);
+      await setSettings(page, { inputSource: 'mic' });
+      await expect(page.getByRole('button', { name: 'Turn on the microphone' })).toBeVisible();
+      await expect.poll(() => outsideSheet(page, 'first')).toBeLessThanOrEqual(1);
+    });
+
+    test('AC5 at 640x320 with the mic message showing, the falling notes end at the top of the keys', async ({ page }) => {
+      await page.setViewportSize({ width: 640, height: 320 });
+      await openTwoHands(page);
+      await setSettings(page, { inputSource: 'mic' });
+      await expect(page.getByRole('button', { name: 'Turn on the microphone' })).toBeVisible();
+      await expect
+        .poll(async () => {
+          const [, y, , height] = await rect(page.locator('.falling-wrap canvas'));
+          const [, keysTop] = await rect(page.locator('.keyboard'));
+          return Math.abs(y + height - keysTop);
+        })
+        .toBeLessThanOrEqual(2);
+    });
+
+    test('AC7 in the Sheet view with the mic on, the names cover each other no more than at full size', async ({ page }) => {
+      await openPiece(page, 'Gymnopédie', 'Full');
+      await setSettings(page, { view: 'sheet', inputSource: 'mic' });
+      const turnOn = page.getByRole('button', { name: 'Turn on the microphone' });
+      await turnOn.click();
+      await expect(turnOn).toBeHidden();
+      await reopenWith(page, {});
+      await expect.poll(async () => (await engraving(page)).names).toBeGreaterThan(0);
+      const fitted = await engraving(page);
+      await page.setViewportSize({ width: LANDSCAPE.width, height: 900 });
+      await expect.poll(async () => (await engraving(page)).staffLineGap).toBeCloseTo(10, 0);
+      const fullSize = await engraving(page);
+      expect(fitted.staffLineGap).toBeGreaterThanOrEqual(fullSize.staffLineGap / 2 - 0.1);
+      expect(fitted.cover).toBeLessThanOrEqual(fullSize.cover + 0.01);
     });
 
     test('AC13 the message to turn the mic on is usable while it is off and leaves no space once it is on', async ({ page }) => {
@@ -250,17 +335,42 @@ for (const [size, phone] of [['800x336', phoneLandscape], ['360x740', phonePortr
       await expectChoicesBack(page);
     });
 
-    test(`AC11 a loop drill keeps its current tempo on screen during the take at ${size}`, async ({ page }) => {
-      await openTwoHands(page, { pendingDrill: { start: 0, end: 1, tempo: 1 } });
+    test(`AC11 a loop drill keeps its current tempo on screen and raises it after a clean pass at ${size}`, async ({ page }) => {
+      await openTwoHands(page, { pendingDrill: { start: 0, end: 0, tempo: 1 } });
       await button(page, 'Start').click();
       await expect(button(page, 'Stop')).toBeInViewport({ ratio: 1 });
       await playMoments(page, [[61]]);
-      await expect(page.getByText('60%', { exact: true }).filter({ visible: true })).toBeInViewport({ ratio: 0.9 });
+      const shownTempo = (percent: string) => page.getByText(percent, { exact: true }).filter({ visible: true });
+      await expect(shownTempo('60%')).toBeInViewport({ ratio: 0.9 });
+      await playFirstBarOnTime(page);
+      await expect(shownTempo('65%')).toBeInViewport({ ratio: 0.9, timeout: 10_000 });
       await expectChoicesHidden(page, 'Loop drill');
       await expectChoicesBack(page);
     });
   });
 }
+
+test.describe(() => {
+  test.use(phonePortrait);
+  test.beforeEach(({ page }) => stubSilentMic(page));
+
+  test('AC13 at 360x740 the mic message is under the keys and the other mic note only in Options', async ({ page }) => {
+    await openTwoHands(page, { practicePreset: { hands: 'R' } });
+    await setSettings(page, { inputSource: 'mic' });
+    const turnOn = page.getByRole('button', { name: 'Turn on the microphone' });
+    await expect(turnOn).toBeInViewport({ ratio: 1 });
+    const [, keysY, , keysHeight] = await rect(page.locator('.keyboard'));
+    expect((await rect(turnOn))[1]).toBeGreaterThanOrEqual(keysY + keysHeight);
+    const note = /accompaniment is muted in mic mode/;
+    await expect(page.getByText(note)).toBeHidden();
+    await button(page, 'Options').click();
+    const options = page.getByRole('dialog', { name: 'Options' });
+    await expect(options.getByText(note)).toBeVisible();
+    await options.getByRole('button', { name: 'Close' }).click();
+    await turnOn.click();
+    await expect(turnOn).toBeHidden();
+  });
+});
 
 const NAV_ITEMS = ['Today', 'Library', 'Practice', 'Course', 'Drills', 'Free play', 'Script editor', 'Progress', 'Settings', 'OpenKeys on GitHub'];
 const TOOLBAR_CONTROLS = [

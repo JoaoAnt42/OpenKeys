@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { nav, openApp, openSong, toasts, toolbar, type OK } from './helpers';
+import { goTo, nav, openApp, openSong, toasts, toolbarButton, type OK } from './helpers';
 import { LANDSCAPE, PORTRAIT, phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -18,7 +18,7 @@ const menuButtons = (page: Page) => page.getByRole('navigation', { name: 'Main' 
 const bar = (page: Page) => page.locator('header.nav');
 const heading = (page: Page, name: string | RegExp) => page.getByRole('main').getByRole('heading', { level: 1, name, exact: true });
 const toast = (page: Page) => toasts(page).locator('.toast', { hasText: TOAST });
-const menuHandle = (page: Page) => toolbar(page).getByRole('button', { name: 'Menu' });
+const menuHandle = (page: Page) => toolbarButton(page, 'Menu');
 
 async function openMore(page: Page) {
   const more = nav(page, 'More');
@@ -27,11 +27,13 @@ async function openMore(page: Page) {
   await expect(more).toHaveAttribute('aria-expanded', 'true');
 }
 
-const goTo = (page: Page, screen: string) =>
-  page.evaluate((s) => (globalThis as unknown as { __openkeys: { useApp: { getState: () => { go: (s: string) => void } } } }).__openkeys.useApp.getState().go(s), screen);
+async function expectMoreClosed(page: Page) {
+  await expect(nav(page, 'More')).toHaveAttribute('aria-expanded', 'false');
+  for (const name of MORE_SCREENS) await expect(nav(page, name)).toHaveCount(0);
+}
 
 const raiseToast = (page: Page) =>
-  page.evaluate((text) => (globalThis as unknown as { __openkeys: { useApp: { getState: () => { toast: (t: string) => void } } } }).__openkeys.useApp.getState().toast(text), TOAST);
+  page.evaluate((text) => (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().toast(text), TOAST);
 
 const edges = (target: Locator) =>
   target.evaluate((e) => {
@@ -50,6 +52,26 @@ const barInView = async (page: Page) => {
   const { top, bottom, viewport, hidden } = await edges(bar(page));
   return !hidden && bottom > 1 && top < viewport - 1;
 };
+
+const settledBarInView = async (page: Page) => {
+  await bar(page).evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
+  return barInView(page);
+};
+
+async function swipeDownFromTop(page: Page) {
+  const touch = await page.context().newCDPSession(page);
+  const x = page.viewportSize()!.width / 2;
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: 4 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: 120 }] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touch.detach();
+}
+
+async function mouseToTopEdge(page: Page) {
+  const x = page.viewportSize()!.width / 2;
+  await page.mouse.move(x, 200);
+  await page.mouse.move(x, 1);
+}
 
 const clearanceAboveBar = async (page: Page, content: Locator) => Math.floor((await edges(bar(page))).top - (await edges(content)).bottom + 0.5);
 
@@ -108,6 +130,20 @@ for (const [orientation, device] of [
         await expect(nav(page, name)).toHaveAttribute('aria-current', 'page');
       }
     });
+
+    test(`AC15 ${orientation}: More closes on a tap outside, on Escape and on picking a screen`, async ({ page }) => {
+      await openApp(page);
+      await openMore(page);
+      await page.getByRole('main').getByRole('heading').first().tap();
+      await expectMoreClosed(page);
+      await openMore(page);
+      await page.keyboard.press('Escape');
+      await expectMoreClosed(page);
+      await openMore(page);
+      await nav(page, 'Settings').tap();
+      await expect(heading(page, 'Settings')).toBeVisible();
+      await expectMoreClosed(page);
+    });
   });
 }
 
@@ -158,6 +194,22 @@ test.describe('phone portrait bottom bar', () => {
     await page.touchscreen.tap(PORTRAIT.width / 2, PORTRAIT.height / 2);
     await expect.poll(() => barInView(page)).toBe(false);
   });
+
+  for (const [gesture, perform] of [
+    ['a swipe down from the top', swipeDownFromTop],
+    ['a mouse at the top edge', mouseToTopEdge],
+  ] as const) {
+    test(`AC16 portrait: with a piece open ${gesture} leaves the bar out of view, unlike in landscape`, async ({ page }) => {
+      await openPiece(page);
+      await perform(page);
+      expect(await settledBarInView(page)).toBe(false);
+      await page.setViewportSize(LANDSCAPE);
+      await expect(async () => {
+        await perform(page);
+        expect(await settledBarInView(page)).toBe(true);
+      }).toPass({ timeout: 3_000 });
+    });
+  }
 
   test('AC16 portrait: with a piece open and the menu shown, a toast is above the bar', async ({ page }) => {
     await openPiece(page);

@@ -1,11 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { collectErrors } from './helpers';
 
 test('computer keys play and light the on-screen keyboard', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
+  const errors = collectErrors(page);
   await page.goto('/');
   await page.getByRole('button', { name: /Free play/ }).click();
   await page.locator('body').click({ position: { x: 600, y: 20 } });
@@ -21,7 +18,7 @@ test('computer keys play and light the on-screen keyboard', async ({ page }) => 
   await expect(page.getByTestId('recent-notes')).toContainText('C♯5');
   // Clicking a key
   await page.locator('[data-midi="64"]').dispatchEvent('pointerdown', { pointerId: 1, clientX: 0, clientY: 0 });
-  expect(errors.filter((e) => !/favicon|samples/.test(e))).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test('reloads offline after the first load', async ({ page, context }) => {

@@ -96,3 +96,22 @@ test('the sheet fits the screen width and keys stay lit while held', async ({ pa
   await page.keyboard.up('KeyD');
   await expect(e4).not.toHaveClass(/\bhit\b/);
 });
+
+test('the sheet still renders when the saved mastery cannot be read', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const source of [IDBIndex.prototype, IDBObjectStore.prototype] as unknown as Record<string, (...args: unknown[]) => unknown>[]) {
+      for (const method of ['getAll', 'getAllKeys', 'openCursor', 'openKeyCursor', 'count']) {
+        const read = source[method];
+        source[method] = function (this: IDBIndex | IDBObjectStore, ...args: unknown[]) {
+          const store = 'objectStore' in this ? this.objectStore : this;
+          if (store.name !== 'measureStats') return read.apply(this, args);
+          Object.assign(window, { masteryReadFailed: true });
+          throw new DOMException('Mastery cannot be read', 'UnknownError');
+        };
+      }
+    }
+  });
+  await openOdeRH(page);
+  await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
+  expect(await page.evaluate(() => 'masteryReadFailed' in window)).toBe(true);
+});

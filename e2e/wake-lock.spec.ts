@@ -1,5 +1,5 @@
-import { expect as baseExpect, test, type Page } from '@playwright/test';
-import { nav, openApp, toasts } from './helpers';
+import { devices, expect as baseExpect, test, type Page } from '@playwright/test';
+import { collectErrors, nav, openApp, toasts } from './helpers';
 import { phonePortrait } from './phone';
 
 type WakeLockStub = { requests: string[]; refusing: boolean; live: () => number; drop: () => void };
@@ -64,15 +64,6 @@ async function setVisibility(page: Page, state: DocumentVisibilityState) {
 }
 
 const unexpectedToasts = (page: Page) => toasts(page).locator('.toast').filter({ hasNotText: 'ready to work offline' });
-
-function collectErrors(page: Page) {
-  const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !/favicon|samples/.test(m.text())) errors.push(m.text());
-  });
-  return errors;
-}
 
 test('AC1 holds one screen wake lock on every screen, taken without a tap', async ({ page }) => {
   await stubWakeLock(page);
@@ -140,4 +131,16 @@ test('AC4 starts and works with no console error when wake lock is not supported
 
   await expect(unexpectedToasts(page)).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test.describe(() => {
+  test.use({ viewport: { width: 1440, height: 800 }, userAgent: devices['Desktop Chrome'].userAgent, hasTouch: false, isMobile: false, deviceScaleFactor: 1 });
+
+  test('AC1 asks for no wake lock without a touch screen', async ({ page }) => {
+    await stubWakeLock(page);
+    await openApp(page);
+    await nav(page, 'Library').click();
+    await expect(nav(page, 'Library')).toHaveAttribute('aria-current', 'page');
+    expect(await requests(page)).toEqual([]);
+  });
 });

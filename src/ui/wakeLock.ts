@@ -4,7 +4,7 @@ export function keepScreenOn(): () => void {
   let asking = false;
   let stopped = false;
   const ask = async () => {
-    if (asking || (lock && !lock.released) || document.visibilityState !== 'visible') return;
+    if (asking || (lock && !lock.released) || document.visibilityState !== 'visible' || !window.matchMedia('(pointer: coarse)').matches) return;
     asking = true;
     lock = await navigator.wakeLock.request('screen').catch(() => null);
     asking = false;
