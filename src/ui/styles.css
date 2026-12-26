@@ -215,6 +215,13 @@ h3 {
   white-space: nowrap;
 }
 
+.nav nav {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+}
+
 .nav-links {
   min-width: 0;
   display: flex;
@@ -226,7 +233,7 @@ h3 {
   scrollbar-width: none;
 }
 
-.nav-links button {
+.nav nav button {
   display: flex;
   align-items: center;
   border: 0;
@@ -238,7 +245,7 @@ h3 {
   white-space: nowrap;
 }
 
-.nav-links button[aria-current='page'] {
+.nav nav button[aria-current='page'] {
   box-shadow: inset 0 -2px 0 var(--text-primary);
 }
 
@@ -313,6 +320,77 @@ h3 {
   }
   .page {
     padding: var(--space-section-mobile) var(--space-lg);
+  }
+}
+
+@media (max-width: 599px), (max-height: 540px) and (orientation: landscape) and (pointer: coarse) {
+  .nav {
+    --hit: calc(var(--control-h-sm) + var(--space-xs));
+    gap: var(--space-sm);
+    padding: 0 var(--space-sm);
+  }
+  .nav-links {
+    flex: 4;
+    gap: 0;
+  }
+  .nav-more {
+    position: relative;
+    flex: 1;
+    display: flex;
+  }
+  .nav nav button {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-width: var(--hit);
+  }
+  .nav-more-list {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    padding: var(--space-sm);
+    background: var(--surface-canvas);
+    border: 1px solid var(--border-hairline);
+  }
+  .nav .nav-more-list button {
+    min-height: var(--hit);
+    justify-content: flex-start;
+    padding: 0 var(--space-md);
+  }
+  .nav:has(.nav-more-list) {
+    z-index: 110;
+  }
+}
+
+@media (max-width: 599px) {
+  .app {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .nav {
+    order: 1;
+    top: auto;
+    bottom: 0;
+    box-shadow: none;
+    border-top: 1px solid var(--border-hairline-soft);
+  }
+  .app.immersive .nav {
+    transform: translateY(100%);
+  }
+  .brand {
+    display: none;
+  }
+  .nav-links button,
+  .nav-more > button {
+    font-size: var(--type-button-sm-size);
+  }
+  .nav-more-list {
+    top: auto;
+    bottom: 100%;
+  }
+  .app .toasts {
+    bottom: calc(var(--nav-primary-h) + var(--space-lg));
   }
 }
 
@@ -1568,7 +1646,7 @@ kbd {
     outline: 3px solid Highlight;
   }
   .btn.primary,
-  .nav-links button[aria-current='page'] {
+  .nav nav button[aria-current='page'] {
     border: 2px solid ButtonText;
   }
 }
