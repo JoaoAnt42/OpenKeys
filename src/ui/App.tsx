@@ -218,7 +218,7 @@ export function App() {
       </a>
       {phone ? (
         <header className="nav" key={portrait ? 'bottom' : 'top'} ref={navRef}>
-          <div className="brand">OpenKeys</div>
+          <div className="brand">Duetkeys</div>
           <nav aria-label="Main">
             <div className="nav-links">{NAV.filter((n) => !n.more).map(navButton)}</div>
             <div className="nav-more" ref={moreRef}>
@@ -229,7 +229,7 @@ export function App() {
             </div>
           </nav>
           <div className="nav-end">
-            <a className="icon-btn" href="https://github.com/JoaoAnt42/OpenKeys" target="_blank" rel="noreferrer" aria-label="OpenKeys on GitHub" title="Free and open source, MIT licensed">
+            <a className="icon-btn" href="https://github.com/JoaoAnt42/duetkeys" target="_blank" rel="noreferrer" aria-label="Duetkeys on GitHub" title="Free and open source, MIT licensed">
               <Icon name="github" />
             </a>
           </div>

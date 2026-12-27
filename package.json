@@ -1,5 +1,5 @@
 {
-  "name": "openkeys",
+  "name": "duetkeys",
   "private": true,
   "version": "0.1.0",
   "description": "Free, open-source piano teacher in the browser: listens through your mic or MIDI keyboard. A free alternative to Yousician, Synthesia, Simply Piano and flowkey.",

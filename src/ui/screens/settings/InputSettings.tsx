@@ -110,7 +110,7 @@ export function InputSettings() {
             <input type="checkbox" checked={s.micAllowSpeakerPlayback} onChange={(e) => update({ micAllowSpeakerPlayback: e.target.checked })} /> Allow app accompaniment through speakers in mic mode
           </label>
           <p className="small muted" style={{ margin: 0 }}>
-            Off by default so the microphone hears only you. If you turn it on, use headphones for the app: OpenKeys ignores the notes it plays itself, but speaker sound still makes
+            Off by default so the microphone hears only you. If you turn it on, use headphones for the app: Duetkeys ignores the notes it plays itself, but speaker sound still makes
             detection less sure.
           </p>
         </Section>

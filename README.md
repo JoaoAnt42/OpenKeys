@@ -1,24 +1,24 @@
-# OpenKeys
+# Duetkeys
 
-> This is a fork of [OpenKeys](https://github.com/PaulJoshi/OpenKeys) by [Paul Joshi](https://github.com/PaulJoshi), who built the app.
+> Duetkeys is a fork of [OpenKeys](https://github.com/PaulJoshi/OpenKeys) by [Paul Joshi](https://github.com/PaulJoshi), who built the app.
 > I'm adding my own features here, starting with a versus mode where people take turns on the same piece.
 > [openkeys.live](https://openkeys.live) runs Paul's version, without the changes in this fork.
 
-**A free, open-source piano teacher that runs entirely in your browser.** OpenKeys plays a piece with a real
+**A free, open-source piano teacher that runs entirely in your browser.** Duetkeys plays a piece with a real
 grand-piano sound, listens to you play it (through the **microphone** or a **MIDI keyboard**), judges what you
 played (notes, timing, held length and dynamics), and teaches with immediate, specific, encouraging feedback.
 
 No account, no server, no tracking: **audio never leaves your device.** It installs as an app and works offline.
 
-**Try it: [openkeys.live](https://openkeys.live)** · a free, open-source alternative to Yousician, Synthesia,
-Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alternatives/)).
+**Try it: [duetkeys.pages.dev](https://duetkeys.pages.dev)** · a free, open-source alternative to Yousician, Synthesia,
+Simply Piano and flowkey for piano ([how it compares](https://duetkeys.pages.dev/alternatives/)).
 
-![OpenKeys practice screen: sheet music with coloured notes, falling notes and the on-screen keyboard](docs/practice.png)
+![Duetkeys practice screen: sheet music with coloured notes, falling notes and the on-screen keyboard](public/img/practice.jpg)
 
 ## What it does
 
 - **Practice modes**: *Listen*, *Wait* (the music waits for the right notes: the best way to learn), *Play along*
-  at 25–150 % tempo, *Follow me* (no fixed tempo: OpenKeys follows you, rubato and restarts included) and
+  at 25–150 % tempo, *Follow me* (no fixed tempo: Duetkeys follows you, rubato and restarts included) and
   *Loop drill* (tempo rises 5 % after each clean pass). Hands separately or together; the app can play the other hand.
 - **Versus**: people take turns on the same piece in *Wait* or *Play along*, then the app ranks them by their notes
   score. Nothing is saved.
@@ -54,7 +54,7 @@ Simply Piano and flowkey for piano ([how it compares](https://openkeys.live/alte
 ```sh
 npm install
 npm run dev        # http://localhost:5173 (first copies the piano samples and Basic Pitch model into public/)
-npm run build      # static site in dist/ (deployed on Vercel; any static host works)
+npm run build      # static site in dist/ (deployed on Cloudflare Pages; any static host works)
 npm test           # unit + quick accuracy guards (Vitest)
 npm run e2e        # Playwright end-to-end tests (fake microphone, MIDI-free paths)
 npm run accuracy   # full detector accuracy suite; rewrites docs/ACCURACY.md (needs ffmpeg)
@@ -63,7 +63,7 @@ npm run accuracy   # full detector accuracy suite; rewrites docs/ACCURACY.md (ne
 `npm run dev` always uses port 5173 and stops if it's taken, because songs are saved per address.
 
 Microphone and Web MIDI need a **secure context**: `https://` or `http://localhost`.
-Production deploys run on Vercel from `main` (settings in `vercel.json`); pull requests get preview deployments.
+Cloudflare Pages is connected to the GitHub repo and builds `main` with `npm run build`, output folder `dist`, Node 22.
 To serve from a sub-path instead of the domain root, build with `BASE=/<path>/ npm run build`.
 
 ## Browser support
@@ -72,21 +72,21 @@ To serve from a sub-path instead of the domain root, build with `BASE=/<path>/ n
 | --- | --- | --- |
 | Chrome / Edge (desktop, Android) | ✓ | ✓ (reference target) |
 | Firefox | ✓ | ✓ after the site-permission prompt |
-| Safari (macOS, iOS) | ✓ | ✗ Web MIDI isn't available; OpenKeys says so and offers the microphone |
+| Safari (macOS, iOS) | ✓ | ✗ Web MIDI isn't available; Duetkeys says so and offers the microphone |
 
 ## Hardware guide
 
-OpenKeys was designed around the **Casio CT-S1** (61 keys, touch-sensitive, built-in speakers) but works with any
+Duetkeys was designed around the **Casio CT-S1** (61 keys, touch-sensitive, built-in speakers) but works with any
 keyboard or acoustic piano.
 
 ### Microphone (no cable)
 
 1. Put the laptop or tablet on the music stand, or a USB microphone 30–60 cm from the keyboard's speakers.
 2. Choose **Settings → Input → Microphone** and allow the microphone. The **sound check** (15 seconds: stay quiet,
-   then play middle C five times) sets OpenKeys to your room and keyboard. The **setup wizard** adds timing (play
+   then play middle C five times) sets Duetkeys to your room and keyboard. The **setup wizard** adds timing (play
    along with 8 clicks), range (lowest and highest key) and soft/medium/loud.
 3. Turn off your keyboard's **transpose** and **octave shift**, or let the sound check measure them.
-4. Keep app playback in **headphones** in mic mode. By default OpenKeys mutes its own accompaniment so the
+4. Keep app playback in **headphones** in mic mode. By default Duetkeys mutes its own accompaniment so the
    microphone only hears you; the metronome click is not mistaken for a note.
 
 **Most accurate without MIDI:** a cable from the keyboard's **headphone/line out** into an audio interface or
@@ -100,7 +100,7 @@ it appears as a class-compliant MIDI device with no driver.
 1. Connect the cable and switch the keyboard on.
 2. **Settings → Input → MIDI keyboard → Connect MIDI keyboard** and allow access.
 3. Optional: run the wizard's timing and soft/loud steps to calibrate your velocity curve.
-4. Optional: *send demos to the keyboard* plays OpenKeys' accompaniment through the CT-S1's own speakers (turn the
+4. Optional: *send demos to the keyboard* plays Duetkeys' accompaniment through the CT-S1's own speakers (turn the
    app volume down, or set the keyboard's *Local Control* off, to avoid doubled notes).
 
 With MIDI, notes, timing, velocity and the sustain pedal are exact. Bluetooth MIDI works if your operating
@@ -144,6 +144,6 @@ tests/         Vitest unit, follower and accuracy tests;   e2e/  Playwright
 
 ## Licence and credits
 
-OpenKeys is released under the [MIT licence](LICENSE). The piano is the **Salamander Grand Piano** by Alexander
+Duetkeys is released under the [MIT licence](LICENSE). The piano is the **Salamander Grand Piano** by Alexander
 Holm (CC-BY 3.0). Full credits for samples and libraries: [CREDITS.md](CREDITS.md).
 Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).

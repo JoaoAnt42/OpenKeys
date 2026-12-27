@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://openkeys.live/sitemap.xml
+Sitemap: https://duetkeys.pages.dev/sitemap.xml

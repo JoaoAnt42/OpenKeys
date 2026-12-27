@@ -3,9 +3,16 @@ import { Section } from '../Settings';
 export function About() {
   return (
     <div className="col" style={{ gap: 20 }}>
-      <Section title="About OpenKeys">
+      <Section title="About Duetkeys">
         <p style={{ margin: 0 }}>
-          OpenKeys is a free, open-source piano teacher (MIT licence). It runs entirely in your browser: no account, and no audio ever leaves your device.
+          Duetkeys is a free, open-source piano teacher (MIT licence). It runs entirely in your browser: no account, and no audio ever leaves your device.
+        </p>
+        <p style={{ margin: 0 }}>
+          Duetkeys is a fork of{' '}
+          <a href="https://github.com/PaulJoshi/OpenKeys" target="_blank" rel="noreferrer">
+            OpenKeys
+          </a>{' '}
+          by Paul Joshi.
         </p>
       </Section>
       <Section title="Credits">

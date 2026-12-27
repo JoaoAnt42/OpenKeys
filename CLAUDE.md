@@ -1,10 +1,10 @@
-# OpenKeys
+# Duetkeys
 
 Browser piano teacher (Vite + TypeScript + React). See `CONTRIBUTING.md` for setup, checks and code rules.
 
 ## Design system (mandatory for all UI)
 
-Every screen, component, canvas and asset must follow the **OpenKeys Design System** in
+Every screen, component, canvas and asset must follow the **design system** in
 `docs/design-system/` (start with `docs/design-system/readme.md`; foundations in `guidelines/`, component
 specs in `components/*/*.prompt.md`). It stays the rule until the project replaces it.
 

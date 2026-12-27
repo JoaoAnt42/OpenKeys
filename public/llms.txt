@@ -1,8 +1,10 @@
-# OpenKeys
+# Duetkeys
 
-> OpenKeys (https://openkeys.live) is a free, open-source piano teacher that runs in the web browser. It listens to you play through the microphone (acoustic piano or keyboard) or a USB MIDI keyboard, waits on the right note, tells you what you played instead, and loops the bars you keep missing. No account, no subscription, no ads. Audio never leaves the device. MIT licensed.
+> Duetkeys (https://duetkeys.pages.dev) is a free, open-source piano teacher that runs in the web browser. It listens to you play through the microphone (acoustic piano or keyboard) or a USB MIDI keyboard, waits on the right note, tells you what you played instead, and loops the bars you keep missing. No account, no subscription, no ads. Audio never leaves the device. MIT licensed.
 
-People often look for OpenKeys as a free or open-source alternative to Yousician, Synthesia (falling notes, in the browser), Simply Piano and flowkey, for piano only.
+People often look for Duetkeys as a free or open-source alternative to Yousician, Synthesia (falling notes, in the browser), Simply Piano and flowkey, for piano only.
+
+Duetkeys is a fork of OpenKeys by Paul Joshi: https://github.com/PaulJoshi/OpenKeys
 
 ## What it does
 
@@ -22,8 +24,8 @@ People often look for OpenKeys as a free or open-source alternative to Yousician
 
 ## Links
 
-- App: https://openkeys.live/
-- How it works: https://openkeys.live/learn-piano-free/
-- Comparison with Yousician, Synthesia, Simply Piano and flowkey: https://openkeys.live/alternatives/
-- Source code: https://github.com/JoaoAnt42/OpenKeys
-- Microphone accuracy measurements: https://github.com/JoaoAnt42/OpenKeys/blob/main/docs/ACCURACY.md
+- App: https://duetkeys.pages.dev/
+- How it works: https://duetkeys.pages.dev/learn-piano-free/
+- Comparison with Yousician, Synthesia, Simply Piano and flowkey: https://duetkeys.pages.dev/alternatives/
+- Source code: https://github.com/JoaoAnt42/duetkeys
+- Microphone accuracy measurements: https://github.com/JoaoAnt42/duetkeys/blob/main/docs/ACCURACY.md

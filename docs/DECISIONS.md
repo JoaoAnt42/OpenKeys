@@ -223,3 +223,6 @@ frustrating feedback**. This file records those choices and why.
     once, so it's one verse, or the chorus, in the original language. They're ABC `w:` lines, so typed and
     imported tunes get them too. Turning them off strips them from the sheet's MusicXML, because OSMD's
     `drawLyrics: false` keeps the empty space.
+54. **The fork is called Duetkeys.** It has moved far from Paul Joshi's OpenKeys, so its own name and address keep the
+    two apart, and the app, the info pages and the README credit the original. The database, cache names, file formats
+    and `.openkeys.json` files keep the old name, because renaming them would lose saved progress or reject old files.

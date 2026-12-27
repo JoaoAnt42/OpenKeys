@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { linkImport } from './scripts/link-import.ts';
 
-// `base` can be overridden to serve from a sub-path: BASE=/OpenKeys/ npm run build
+// `base` can be overridden to serve from a sub-path: BASE=/duetkeys/ npm run build
 const base = process.env.BASE ?? '/';
 
 export default defineConfig({
@@ -16,8 +16,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'OpenKeys — piano teacher',
-        short_name: 'OpenKeys',
+        name: 'Duetkeys piano teacher',
+        short_name: 'Duetkeys',
         description: 'A free, open-source piano teacher in your browser. It listens through your microphone or MIDI keyboard.',
         categories: ['education', 'music'],
         theme_color: '#111111',

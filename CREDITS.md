@@ -3,7 +3,7 @@
 ## Sound
 
 - **Salamander Grand Piano V3** by Alexander Holm, licensed [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-  OpenKeys self-hosts a trimmed set (4 of 16 velocity layers, samples every minor third).
+  Duetkeys self-hosts a trimmed set (4 of 16 velocity layers, samples every minor third).
 - The microphone's key model (`src/core/input/mic/keymodel.weights.ts`) is trained by the OpenKeys project
   (`tools/mic-model`) on performances rendered with these same recordings and with synthetic tones. No other
   recordings or datasets were used. The weights are MIT like the rest of the project; see
@@ -58,7 +58,7 @@ Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional me
   typeset by Evin Robertson from the original (Mutopia-2014/12/14-37), placed in the public domain. OpenKeys wrote
   it out in full as in Satie's original, moved the left-hand chords to the bass staff, and added fingering,
   pedalling and a starting dynamic for the left hand; those additions are CC0.
-- **Six more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. OpenKeys
+- **Six more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. Duetkeys
   converted the notes, dynamics, articulation, pedalling and fingering to MusicXML, left out slurs and text markings,
   and set the tempo. Two changes from the editions: a B flat in bar 85 of the waltz, as in bar 12, where the edition has
   B natural, and the left-hand fingering of bar 7 of the Arabesque, which was upside down:

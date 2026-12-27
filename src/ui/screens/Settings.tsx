@@ -150,10 +150,10 @@ export function SettingsScreen() {
       {tab === 'data' && (
         <Section title="Your data stays on this device">
           <p className="muted" style={{ marginTop: 0 }}>
-            OpenKeys has no server and no account. Progress, imported pieces and calibration are stored in this browser. Export a backup to move them to another device.
+            Duetkeys has no server and no account. Progress, imported pieces and calibration are stored in this browser. Export a backup to move them to another device.
           </p>
           <div className="row">
-            <button className="btn primary" onClick={async () => downloadText(`openkeys-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup())}>
+            <button className="btn primary" onClick={async () => downloadText(`duetkeys-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup())}>
               Export backup
             </button>
             <button

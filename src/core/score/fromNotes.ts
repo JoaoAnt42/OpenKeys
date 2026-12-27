@@ -107,7 +107,7 @@ export function estimateBpm(onsets: number[]): number {
   return [...scores.entries()].sort((a, b) => b[1] - a[1])[0][0];
 }
 
-export function notesToMidiFile(notes: TimedNote[], title = 'OpenKeys recording'): Uint8Array {
+export function notesToMidiFile(notes: TimedNote[], title = 'Duetkeys recording'): Uint8Array {
   const m = new Midi();
   m.header.setTempo(120);
   m.header.name = title;

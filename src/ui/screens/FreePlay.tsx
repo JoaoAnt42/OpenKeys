@@ -236,7 +236,7 @@ export function FreePlay() {
                 const blob = new Blob([notesToMidiFile(best).slice().buffer], { type: 'audio/midi' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = 'openkeys-recording.mid';
+                a.download = 'duetkeys-recording.mid';
                 a.click();
               }}
             >

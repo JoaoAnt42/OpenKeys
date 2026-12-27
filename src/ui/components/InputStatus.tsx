@@ -27,7 +27,7 @@ export function InputStatus({ setupDisabled = false }: { setupDisabled?: boolean
             ? 'Microphone access is blocked: allow it from the lock icon in the address bar.'
             : mic === 'error' || mic === 'unsupported'
               ? runtime.mic?.statusMessage ?? 'The microphone could not start.'
-              : 'Microphone mode: OpenKeys needs your permission to listen (audio never leaves this device).'}
+              : 'Microphone mode: Duetkeys needs your permission to listen (audio never leaves this device).'}
         </span>
         <button className="btn small primary" onClick={() => void runtime.startMic()}>
           Turn on the microphone
@@ -50,7 +50,7 @@ export function InputStatus({ setupDisabled = false }: { setupDisabled?: boolean
           </button>
         </div>
       );
-    if (!device) return <div className="notice warn small" style={{ marginBottom: 6 }}>No MIDI keyboard connected. Plug it in; OpenKeys picks it up automatically.</div>;
+    if (!device) return <div className="notice warn small" style={{ marginBottom: 6 }}>No MIDI keyboard connected. Plug it in; Duetkeys picks it up automatically.</div>;
   }
   return null;
 }

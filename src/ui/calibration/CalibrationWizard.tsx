@@ -156,10 +156,10 @@ function LatencyStep({ onNext }: { onNext: () => void }) {
   return (
     <div>
       <p>
-        You'll hear four count-in clicks, then eight more. <b>Play any one key exactly with each of the eight clicks.</b> This measures the delay between your keyboard and OpenKeys so your
+        You'll hear four count-in clicks, then eight more. <b>Play any one key exactly with each of the eight clicks.</b> This measures the delay between your keyboard and Duetkeys so your
         timing is judged fairly.
       </p>
-      {source === 'mic' && <p className="muted small">First, OpenKeys plays a few clicks by itself to measure the speaker-to-microphone delay. Keep your speakers on.</p>}
+      {source === 'mic' && <p className="muted small">First, Duetkeys plays a few clicks by itself to measure the speaker-to-microphone delay. Keep your speakers on.</p>}
       <div className="row" style={{ gap: 8, margin: '12px 0' }} aria-hidden="true">
         {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className={`pulse-dot ${beat === i ? 'accent' : beat > i ? 'on' : ''}`} style={{ width: 22, height: 22 }} />
@@ -228,7 +228,7 @@ function RangeStep({ onNext }: { onNext: () => void }) {
       {res && (
         <Result kind="good">
           {res.keys}-key range {midiToName(res.low)}–{midiToName(res.high)} saved.
-          {res.octaveOffset !== 0 && ` Your keyboard's octave shift seems to be ${res.octaveOffset > 0 ? '+' : ''}${res.octaveOffset}; OpenKeys will compensate.`}
+          {res.octaveOffset !== 0 && ` Your keyboard's octave shift seems to be ${res.octaveOffset > 0 ? '+' : ''}${res.octaveOffset}; Duetkeys will compensate.`}
         </Result>
       )}
     </div>
@@ -297,7 +297,7 @@ function DoneStep({ onClose }: { onClose: () => void }) {
   const update = useApp((s) => s.updateSettings);
   return (
     <div>
-      <p>OpenKeys is tuned to your instrument and room. You can re-run any step from Settings, under Input &amp; calibration.</p>
+      <p>Duetkeys is tuned to your instrument and room. You can re-run any step from Settings, under Input &amp; calibration.</p>
       <button
         className="btn primary big"
         onClick={() => {

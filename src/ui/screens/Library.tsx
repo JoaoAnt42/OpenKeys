@@ -65,7 +65,7 @@ export function Library() {
         </div>
       </div>
       <p className="muted small" style={{ marginTop: 0, marginBottom: 16 }}>
-        Drop MusicXML, MIDI, ABC, OpenKeys or audio files anywhere on this page. In MuseScore, use File, Export, MusicXML.
+        Drop MusicXML, MIDI, ABC, .openkeys.json or audio files anywhere on this page. In MuseScore, use File, Export, MusicXML.
       </p>
       <div className="row" style={{ marginBottom: 16 }}>
         <input type="search" placeholder="Search title or composer" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search" style={{ minWidth: 240 }} />

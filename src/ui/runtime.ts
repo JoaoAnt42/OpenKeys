@@ -198,7 +198,7 @@ class Runtime {
     if (mic.status === 'running') {
       await this.reloadCalibration();
       // No sound check on this microphone yet, or only a calibration from before it existed: offer it.
-      if (!this.calibration.sound) useApp.getState().toast(`No sound check yet for this microphone (${mic.warnings?.label || 'default'}). It takes 15 seconds and sets OpenKeys to your room and keyboard.`, 'info', { label: 'Sound check', run: openSoundCheck });
+      if (!this.calibration.sound) useApp.getState().toast(`No sound check yet for this microphone (${mic.warnings?.label || 'default'}). It takes 15 seconds and sets Duetkeys to your room and keyboard.`, 'info', { label: 'Sound check', run: openSoundCheck });
     }
     return mic;
   }
