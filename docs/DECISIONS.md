@@ -222,4 +222,5 @@ frustrating feedback**. This file records those choices and why.
 53. **Songs show their words under the right hand**, below the note names, on by default. Each melody is written
     once, so it's one verse, or the chorus, in the original language. They're ABC `w:` lines, so typed and
     imported tunes get them too. Turning them off strips them from the sheet's MusicXML, because OSMD's
-    `drawLyrics: false` keeps the empty space.
+    `drawLyrics: false` keeps the empty space. Where words would touch, they get 25% smaller, and the sheet shrinks
+    only if that isn't enough. Hyphens on or past a line's last bar line are left out.

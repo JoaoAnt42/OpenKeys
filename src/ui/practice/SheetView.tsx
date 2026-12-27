@@ -36,6 +36,8 @@ const PILL_TOP = 6;
 /** Half the widest pill (px), so the reserved space covers the pills on either side of a notehead. */
 const PILL_HALF_W = 15;
 const MIN_FIT_HEIGHT_ZOOM = 0.5;
+const WORD_HEIGHT = 2;
+const SMALL_WORD_HEIGHT = 1.5;
 const LYRIC_ELEMENTS = /<lyric(?=[\s/>])(?:[^>]*\/>|[\s\S]*?<\/lyric>)/g;
 
 // The parts of OSMD's (untyped, internal) layout calculator that the pill spacing touches.
@@ -116,6 +118,26 @@ function systemSpan(osmd: OSMDType, lines: StaffLines): { top: number; bottom: n
     top: (first.PositionAndShape.AbsolutePosition.y + height) * 10 * osmd.zoom,
     bottom: (last.PositionAndShape.AbsolutePosition.y + staffDepth(last as unknown as CalcStaffLine)) * 10 * osmd.zoom,
   };
+}
+
+function wordsTouch(host: HTMLElement | null): boolean {
+  const words = Array.from(host?.querySelectorAll('svg .lyrics text') ?? [], (word) => word.getBoundingClientRect());
+  return words.some((a) => words.some((b) => b.left > a.left && b.left <= a.right && Math.abs(b.top - a.top) < a.height / 2));
+}
+
+function removeLineEndHyphens(osmd: OSMDType, host: HTMLElement | null) {
+  const onePx = 1 / (10 * osmd.zoom);
+  const strayMarkup = new Set<string>();
+  const lines = osmd.GraphicSheet.MusicPages.flatMap((page) => page.MusicSystems.flatMap((system) => system.StaffLines));
+  for (const line of lines) {
+    const last = line.Measures[line.Measures.length - 1].PositionAndShape;
+    const end = last.RelativePosition.x + last.BorderRight - onePx;
+    for (const hyphen of line.LyricsDashes) {
+      const { RelativePosition, BorderRight } = hyphen.PositionAndShape;
+      if (RelativePosition.x + BorderRight >= end) strayMarkup.add((hyphen.SVGNode as Element).innerHTML);
+    }
+  }
+  for (const copy of host?.querySelectorAll('svg .dash') ?? []) if (strayMarkup.has(copy.innerHTML)) copy.remove();
 }
 
 function noteheads(g: GraphicalNote | null | undefined): HTMLElement[] {
@@ -212,19 +234,42 @@ export function SheetView({ score, showFingering, showLyrics, noteNameOpacity, d
     const avail = wrapRef.current?.clientWidth ?? 0;
     const height = wrapRef.current?.clientHeight ?? 0;
     engraved.current = { width: avail, height };
-    osmd.zoom = zoom;
-    osmd.render();
-    for (let i = 0; i < 4; i++) {
-      const drawn = hostRef.current?.querySelector('svg')?.getBoundingClientRect().width ?? 0;
-      const tooWide = avail && drawn > avail + 0.5 ? drawn / avail : 1;
-      const tooTall = fitHeightRef.current && height ? firstSystemBottom(osmd) / height : 1;
-      const forWidth = tooWide > 1 ? (osmd.zoom / tooWide) * 0.98 : osmd.zoom;
-      const forHeight = tooTall > 1 ? Math.max(MIN_FIT_HEIGHT_ZOOM, (osmd.zoom / tooTall) * 0.98) : osmd.zoom;
-      const next = Math.max(0.3, Math.min(forWidth, forHeight));
-      if (next >= osmd.zoom) return;
-      osmd.zoom = next;
+    const shrink = (untilWordsPart: boolean) => {
+      for (let i = 0; i < 4; i++) {
+        const drawn = hostRef.current?.querySelector('svg')?.getBoundingClientRect().width ?? 0;
+        const tooWide = avail && drawn > avail + 0.5 ? drawn / avail : 1;
+        const tooTall = fitHeightRef.current && height ? firstSystemBottom(osmd) / height : 1;
+        const forWidth = tooWide > 1 ? (osmd.zoom / tooWide) * 0.98 : osmd.zoom;
+        const forHeight = tooTall > 1 ? Math.max(MIN_FIT_HEIGHT_ZOOM, (osmd.zoom / tooTall) * 0.98) : osmd.zoom;
+        const forWords = untilWordsPart && wordsTouch(hostRef.current) ? osmd.zoom * 0.95 : osmd.zoom;
+        const next = Math.max(0.3, Math.min(forWidth, forHeight, forWords));
+        if (next >= osmd.zoom) return;
+        osmd.zoom = next;
+        osmd.render();
+      }
+    };
+    const fit = (wordHeight: number) => {
+      if (osmd.EngravingRules.LyricsHeight !== wordHeight) {
+        osmd.EngravingRules.LyricsHeight = wordHeight;
+        // render() keeps the old word size: the labels are built here, with a new calculator.
+        osmd.updateGraphic();
+        if (namesShown) reservePillSpace(osmd, pillBase.current, pillScale);
+      }
+      osmd.zoom = zoom;
       osmd.render();
+      shrink(false);
+    };
+    fit(WORD_HEIGHT);
+    if (wordsTouch(hostRef.current)) {
+      fit(SMALL_WORD_HEIGHT);
+      const fitted = osmd.zoom;
+      shrink(true);
+      if (osmd.zoom < fitted && wordsTouch(hostRef.current)) {
+        osmd.zoom = fitted;
+        osmd.render();
+      }
     }
+    removeLineEndHyphens(osmd, hostRef.current);
   };
 
   const buildSteps = (osmd: OSMDType) => {
