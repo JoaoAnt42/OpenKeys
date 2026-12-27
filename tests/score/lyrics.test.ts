@@ -4,28 +4,34 @@ import type { Score, ScoreNote } from '../../src/core/types';
 import { BUILT_IN_SONGS, songById } from '../../src/core/content/songs';
 import { builtInScore, builtInVariants } from '../../src/core/progress/library';
 import { parseAbc } from '../../src/core/score/abc';
+import { parseOpenKeysJson, serializeScore } from '../../src/core/score/json';
 import { exportMusicXml } from '../../src/core/score/export-musicxml';
 
-type Syllabic = 'single' | 'begin' | 'middle' | 'end';
-type Sung = ScoreNote & { lyric?: { text: string; syllabic: Syllabic } };
+type Syllabic = NonNullable<ScoreNote['lyric']>['syllabic'];
 
 const SONGS_WITH_WORDS = [
-  { id: 'twinkle', bare: 0, opening: 'Twinkle, twinkle, little star,', closing: 'How I wonder what you are!' },
-  { id: 'mary', bare: 0, opening: 'Mary had a little lamb,', closing: 'its fleece was white as snow.' },
-  { id: 'ode', bare: 2, opening: 'Freude, schöner Götterfunken,', closing: 'wo dein sanfter Flügel weilt.' },
-  { id: 'aucLair', bare: 0, opening: 'Au clair de la lune,', closing: "pour l'amour de Dieu." },
-  { id: 'frere', bare: 0, opening: 'Frère Jacques, frère Jacques,', closing: 'Ding, dang, dong.' },
-  { id: 'rowboat', bare: 0, opening: 'Row, row, row your boat', closing: 'life is but a dream.' },
-  { id: 'jingle', bare: 0, opening: 'Jingle bells, jingle bells,', closing: 'open sleigh!' },
-  { id: 'saints', bare: 0, opening: 'Oh, when the saints go marching in,', closing: 'when the saints go marching in.' },
-  { id: 'amazing', bare: 5, opening: 'Amazing grace, how sweet the sound', closing: 'but now I see.' },
-  { id: 'greensleeves', bare: 5, opening: 'Alas, my love, you do me wrong,', closing: 'delighting in your company.' },
-  { id: 'oldMacDonald', bare: 0, opening: 'Old MacDonald had a farm,', closing: 'Old MacDonald had a farm, EIEIO!' },
-  { id: 'silentNight', bare: 5, opening: 'Silent night, holy night,', closing: 'sleep in heavenly peace.' },
+  { id: 'twinkle', bare: [], opening: 'Twinkle, twinkle, little star,', closing: 'How I wonder what you are!' },
+  { id: 'mary', bare: [], opening: 'Mary had a little lamb,', closing: 'its fleece was white as snow.' },
+  { id: 'ode', bare: [36, 41], opening: 'Freude, schöner Götterfunken,', closing: 'wo dein sanfter Flügel weilt.' },
+  { id: 'aucLair', bare: [], opening: 'Au clair de la lune,', closing: "pour l'amour de Dieu." },
+  { id: 'frere', bare: [], opening: 'Frère Jacques, frère Jacques,', closing: 'Ding, dang, dong.' },
+  { id: 'rowboat', bare: [], opening: 'Row, row, row your boat', closing: 'life is but a dream.' },
+  { id: 'jingle', bare: [], opening: 'Jingle bells, jingle bells,', closing: 'open sleigh!' },
+  { id: 'saints', bare: [], opening: 'Oh, when the saints go marching in,', closing: 'when the saints go marching in.' },
+  { id: 'amazing', bare: [3, 12, 15, 20, 29], opening: 'Amazing grace, how sweet the sound', closing: 'but now I see.' },
+  { id: 'greensleeves', bare: [4, 9, 14, 23, 28], opening: 'Alas, my love, you do me wrong,', closing: 'delighting in your company.' },
+  { id: 'oldMacDonald', bare: [], opening: 'Old MacDonald had a farm,', closing: 'Old MacDonald had a farm, EIEIO!' },
+  { id: 'silentNight', bare: [1, 5, 17, 38, 40], opening: 'Silent night, holy night,', closing: 'sleep in heavenly peace.' },
+  { id: 'pombinhas', bare: [], opening: 'As pombinhas da Catrina', closing: 'ao pombal de São João.' },
+  { id: 'atireiOPau', bare: [], opening: 'Atirei o pau ao gatoto,', closing: 'que o gato deu: miau!' },
+  { id: 'caminhoDeViseu', bare: [], opening: 'Indo eu, indo eu, a caminho de Viseu,', closing: "ora arreda lá p'ra trás!" },
+  { id: 'machadinha', bare: [], opening: 'Ah, ah, ah, minha machadinha,', closing: "p'ró meio da rua." },
+  { id: 'malhao', bare: [], opening: 'Ó Malhão, Malhão, que vida é a tua?', closing: 'passear na rua.' },
+  { id: 'oliveiraDaSerra', bare: [], opening: 'Ó oliveira da serra, o vento leva a flor,', closing: "p'ra o pé do meu amor." },
 ];
 
 const onsets = (score: Score, hand?: 'R') => {
-  const notes = (score.notes as Sung[]).filter((n) => !hand || n.hand === hand).sort((a, b) => a.startBeat - b.startBeat);
+  const notes = score.notes.filter((n) => !hand || n.hand === hand).sort((a, b) => a.startBeat - b.startBeat);
   const beats = [...new Set(notes.map((n) => n.startBeat))];
   return beats.map((beat) => notes.filter((n) => n.startBeat === beat).flatMap((n) => (n.lyric ? [n.lyric] : [])));
 };
@@ -70,7 +76,7 @@ describe('words of the built-in songs', () => {
         expect(sung, variant).toContain(opening);
         expect(sung.slice(-closing.length), variant).toBe(closing);
         expect(right.at(-1), variant).toHaveLength(1);
-        expect(right.filter((lyrics) => !lyrics.length).length, variant).toBe(bare);
+        expect(right.flatMap((lyrics, i) => (lyrics.length ? [] : [i])), variant).toEqual(bare);
       }
     });
   }
@@ -86,6 +92,32 @@ describe('words written in ABC', () => {
     const expected = [...SMALL_WORDS.slice(0, 11), splitSecondPart, ...SMALL_WORDS.slice(11)];
 
     expect(writtenLyrics(exportMusicXml(parseAbc(SMALL)))).toEqual(expected);
+  });
+
+  it('keeps to the first verse when a second one is longer, and never sings symbol lines', () => {
+    const verses = parseAbc('X:1\nL:1/4\nK:C\nC D E F | G A B c |]\ns: "Am" * "G" *\nw: one two three four five\nw: eins zwei drei vier fünf sechs sieben acht\n');
+    expect(words(verses)).toBe('one two three four five');
+  });
+
+  it('keeps the word of a note played as a trill or a turn', () => {
+    const ornaments = 'X:1\nL:1/4\nK:C\n|: C TD {c}E !turn!F :|\nw: one two three four\n';
+    expect(words(parseAbc(ornaments))).toBe('one two three four one two three four');
+  });
+
+  it('shows the words of the upper voice when two voices of one hand sing', () => {
+    const choir =
+      'X:1\nL:1/4\n%%score (S A) | B\nK:C\nV:S clef=treble\nV:A clef=treble\nV:B clef=bass\n' +
+      '[V:S] c2 E2 | G4 |]\nw: Glo-ri-a\n[V:A] E E E E | E4 |]\nw: a b c d e\n[V:B] C,4 | C,4 |]\nw: low notes\n';
+    const written = writtenLyrics(exportMusicXml(parseAbc(choir))).flat().map(([text]) => text);
+    expect(written).toEqual(['Glo', 'ri', 'low', 'a', 'notes']);
+  });
+
+  it('drops a malformed word from an OpenKeys file and keeps the good ones', () => {
+    const score = parseAbc(SMALL);
+    const file = serializeScore({ ...score, notes: score.notes.map((n, i) => (i === 0 ? { ...n, lyric: {} as never } : n)) });
+    const [first, second] = parseOpenKeysJson(file).notes;
+    expect(first).not.toHaveProperty('lyric');
+    expect(second.lyric).toEqual({ text: 'na', syllabic: 'middle' });
   });
 
   it('adds no words to the sheet of an instrumental piece', () => {

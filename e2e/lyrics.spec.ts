@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goTo, openApp, openVersion, setSettings } from './helpers';
+import { drop, goTo, openApp, openVersion, setSettings, summary } from './helpers';
 import { phoneLandscape } from './phone';
 
 const ODE_WORDS =
@@ -18,7 +18,7 @@ async function openOde(page: Page) {
   await sheetIsDrawn(page);
 }
 
-const engraving = (page: Page) =>
+const engraving = (page: Page, sung = SYLLABLES) =>
   page.locator('.sheet-wrap').evaluate((wrap, syllables) => {
     const all = (selector: string) => [...wrap.querySelectorAll(selector)];
     const box = (e: Element) => {
@@ -32,9 +32,18 @@ const engraving = (page: Page) =>
       staffTops: all('.osmd-host g.staffline').map((s) => box(s.querySelector('.vf-measure > path')!).top),
       sheet: box(wrap),
     };
-  }, SYLLABLES);
+  }, sung);
 
-const wordCount = async (page: Page) => (await engraving(page)).words.length;
+const wordCount = async (page: Page, sung?: string[]) => (await engraving(page, sung)).words.length;
+
+type Box = { text: string; left: number; top: number; right: number; bottom: number };
+
+const overlaps = (words: Box[], pills: Box[]) =>
+  words.flatMap((a, i) =>
+    [...pills, ...words.slice(i + 1)]
+      .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+      .map((b) => `${a.text} covers ${b.text || 'a note name'}`),
+  );
 
 const staffDistance = async (page: Page) => {
   const [upper, lower] = (await engraving(page)).staffTops;
@@ -46,12 +55,7 @@ test('the words of a song never overlap the note names or each other', async ({ 
   await expect.poll(() => wordCount(page)).toBe(SYLLABLES.length);
   const { words, pills } = await engraving(page);
   await expect(page.locator('.osmd-host svg text', { hasText: 'Freu' })).toBeVisible();
-  const overlaps = words.flatMap((a, i) =>
-    [...pills, ...words.slice(i + 1)]
-      .filter((b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
-      .map((b) => `${a.text} covers ${b.text || 'a note name'}`),
-  );
-  expect(overlaps).toEqual([]);
+  expect(overlaps(words, pills)).toEqual([]);
 });
 
 test.describe(() => {
@@ -92,4 +96,20 @@ test('unticking "Show the words of songs" takes the words and their space off th
 
   await expect.poll(() => wordCount(page)).toBe(0);
   expect(await staffDistance(page)).toBeLessThan(withWords);
+});
+
+test('both verses of an imported song go below the note names, and go away with the setting', async ({ page }) => {
+  const verses = ['Morn', 'ing', 'sun', 'Eve', 'ning', 'moon'];
+  await openApp(page);
+  await setSettings(page, { noteNames: 'on' });
+  await drop(page, { path: 'tests/fixtures/scores/two-verses.musicxml', type: 'application/xml' });
+  await summary(page).getByRole('button', { name: 'Save and practise' }).click();
+  await sheetIsDrawn(page);
+  await expect.poll(() => wordCount(page, verses)).toBe(verses.length);
+  const { words, pills } = await engraving(page, verses);
+  expect(overlaps(words, pills)).toEqual([]);
+
+  await setSettings(page, { showLyrics: false });
+  await expect.poll(() => wordCount(page, verses)).toBe(0);
+  await sheetIsDrawn(page);
 });

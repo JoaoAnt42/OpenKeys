@@ -98,7 +98,9 @@ export function exportMusicXml(score: Score, opts: { title?: boolean } = {}): st
       const s = q(n.startBeat, div);
       const g = groups.get(s);
       if (g) {
-        if (!g.some((x) => x.midi === n.midi)) g.push(n);
+        const twin = g.findIndex((x) => x.midi === n.midi);
+        if (twin < 0) g.push(n);
+        else if (n.lyric) g[twin] = { ...g[twin], lyric: n.lyric };
       } else groups.set(s, [n]);
     }
     const starts = [...groups.keys()].sort((a, b) => a - b);
