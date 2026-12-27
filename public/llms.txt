@@ -25,5 +25,5 @@ People often look for OpenKeys as a free or open-source alternative to Yousician
 - App: https://openkeys.live/
 - How it works: https://openkeys.live/learn-piano-free/
 - Comparison with Yousician, Synthesia, Simply Piano and flowkey: https://openkeys.live/alternatives/
-- Source code: https://github.com/PaulJoshi/OpenKeys
-- Microphone accuracy measurements: https://github.com/PaulJoshi/OpenKeys/blob/main/docs/ACCURACY.md
+- Source code: https://github.com/JoaoAnt42/OpenKeys
+- Microphone accuracy measurements: https://github.com/JoaoAnt42/OpenKeys/blob/main/docs/ACCURACY.md

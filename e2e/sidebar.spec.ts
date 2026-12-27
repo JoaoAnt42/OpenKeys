@@ -505,3 +505,26 @@ for (const [orientation, device] of [
     });
   });
 }
+
+for (const [where, use, link] of [
+  ['sidebar', { viewport: { width: 1024, height: 720 } }, github],
+  ['phone header in landscape', phoneLandscape, (page: Page) => page.getByRole('banner').getByRole('link', { name: 'OpenKeys on GitHub' })],
+] as const) {
+  test.describe(() => {
+    test.use(use);
+    test(`the GitHub link in the ${where} opens the fork`, async ({ page }) => {
+      await openApp(page);
+      await expect(link(page)).toHaveAttribute('href', 'https://github.com/JoaoAnt42/OpenKeys');
+    });
+  });
+}
+
+for (const path of ['/', '/llms.txt', '/learn-piano-free/', '/alternatives/', '/yousician-alternative/', '/synthesia-alternative/', '/simply-piano-alternative/', '/flowkey-alternative/']) {
+  test(`source code links at ${path} go to the fork`, async ({ request }) => {
+    const response = await request.get(path);
+    expect(response.ok()).toBe(true);
+    const text = await response.text();
+    expect(text).toContain('github.com/JoaoAnt42/OpenKeys');
+    expect(text).not.toContain('github.com/PaulJoshi/OpenKeys');
+  });
+}

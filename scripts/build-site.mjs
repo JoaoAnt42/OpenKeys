@@ -37,9 +37,9 @@ const header = (page) => `<header class="top"><div class="wrap">
 
 const footer = () => `<footer><div class="wrap">
 <div class="cols">
-<div><b>OpenKeys</b><a href="${href('')}">Open the app</a><a href="${href('learn-piano-free')}">Learn piano free</a><a href="https://github.com/PaulJoshi/OpenKeys">Source code on GitHub</a></div>
+<div><b>OpenKeys</b><a href="${href('')}">Open the app</a><a href="${href('learn-piano-free')}">Learn piano free</a><a href="https://github.com/JoaoAnt42/OpenKeys">Source code on GitHub</a></div>
 <div><b>Compare</b><a href="${href('alternatives')}">All piano apps</a>${PAGES.filter((p) => p.them).map((p) => `<a href="${href(p.slug)}">${esc(p.them.name)} alternative</a>`).join('')}</div>
-<div><b>Project</b><a href="https://github.com/PaulJoshi/OpenKeys/blob/main/LICENSE">MIT licence</a><a href="https://github.com/PaulJoshi/OpenKeys/blob/main/docs/ACCURACY.md">Microphone accuracy</a><a href="https://github.com/PaulJoshi/OpenKeys/issues">Report a problem</a></div>
+<div><b>Project</b><a href="https://github.com/JoaoAnt42/OpenKeys/blob/main/LICENSE">MIT licence</a><a href="https://github.com/JoaoAnt42/OpenKeys/blob/main/docs/ACCURACY.md">Microphone accuracy</a><a href="https://github.com/JoaoAnt42/OpenKeys/issues">Report a problem</a></div>
 </div>
 <p class="legal">OpenKeys is free and open source, made by Paul Joshi and contributors. Yousician, Synthesia, Simply Piano and flowkey are trademarks of their owners; OpenKeys is not affiliated with or endorsed by them. Comparisons reflect public information as of ${COMPARED_ON} and may change.</p>
 </div></footer>`;
@@ -130,7 +130,7 @@ ${header(page)}
 <section>
 <h1 class="display">${esc(page.h1)}</h1>
 <p class="lede">${esc(page.lede)}</p>
-<div class="row"><a class="btn primary" href="${href('')}">Start playing</a><a class="btn" href="https://github.com/PaulJoshi/OpenKeys">View source</a></div>
+<div class="row"><a class="btn primary" href="${href('')}">Start playing</a><a class="btn" href="https://github.com/JoaoAnt42/OpenKeys">View source</a></div>
 <figure class="shot"><img src="${base}img/practice.jpg" width="1280" height="780" alt="OpenKeys practice screen: sheet music with notes marked right and wrong, falling notes and an on-screen piano keyboard" /><figcaption>Practising in OpenKeys: sheet music, falling notes and the keyboard, in a browser.</figcaption></figure>
 </section>
 <section>
