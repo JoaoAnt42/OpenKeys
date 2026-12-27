@@ -32,6 +32,10 @@ export interface BuiltInSong {
 export const SONG_LICENSE = 'Public-domain composition; arrangement © OpenKeys contributors, CC0';
 const MUTOPIA_LICENSE = 'Public-domain composition and Mutopia Project edition, also in the public domain';
 
+const TWINKLE_WORDS = 'Twin-kle, twin-kle, lit-tle star, How I won-der what you are! Up a-bove the world so high, Like a dia-mond in the sky. Twin-kle, twin-kle, lit-tle star, How I won-der what you are!';
+const ODE_WORDS =
+  'Freu-de, schö-ner Göt-ter-fun-ken, Toch-ter aus E-ly-si-um, wir be-tre-ten feu-er-trun-ken, Himm-li-sche, dein Hei-lig-tum! Dei-ne Zau-ber bin-den_ wie-der, was die_ Mo-de streng ge-teilt; al-le Men-schen wer-den Brü-der, wo dein sanf-ter Flü-gel weilt.';
+
 const H = (t: string, extra = '') => `X:1\nT:${t}\n${extra}`;
 
 export const BUILT_IN_SONGS: BuiltInSong[] = [
@@ -43,11 +47,11 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Twinkle, Twinkle, Little Star', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\n!1!C C !5!G G | !6!A A !5!G2 | !4!F F E E | D D !1!C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]\n` +
-      `w: Twin-kle, twin-kle, lit-tle star, How I won-der what you are! Up a-bove the world so high, Like a dia-mond in the sky. Twin-kle, twin-kle, lit-tle star, How I won-der what you are!\n` +
+      `w: ${TWINKLE_WORDS}\n` +
       `V:2 clef=bass\nC,4 | F,2 C,2 | F,2 C,2 | G,,2 C,2 | C,2 F,2 | C,2 G,,2 | C,2 F,2 | C,2 G,,2 | C,4 | F,2 C,2 | F,2 C,2 | G,,2 C,2 |]\n`,
     full: H('Twinkle, Twinkle, Little Star', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\nC C G G | A A G2 | F F E E | D D C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]\n` +
-      `w: Twin-kle, twin-kle, lit-tle star, How I won-der what you are! Up a-bove the world so high, Like a dia-mond in the sky. Twin-kle, twin-kle, lit-tle star, How I won-der what you are!\n` +
+      `w: ${TWINKLE_WORDS}\n` +
       `V:2 clef=bass\n[C,E,G,]4 | [F,A,C]2 [E,G,C]2 | [F,A,C]2 [E,G,C]2 | [G,,B,,D,]2 [C,E,G,]2 | [E,G,C]2 [F,A,C]2 | [E,G,C]2 [G,B,D]2 | [E,G,C]2 [F,A,C]2 | [E,G,C]2 [G,B,D]2 | [C,E,G,]4 | [F,A,C]2 [E,G,C]2 | [F,A,C]2 [E,G,C]2 | [G,,B,,D,]2 [C,E,G,]2 |]\n`,
   },
   {
@@ -69,11 +73,11 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Ode to Joy', 'C:Ludwig van Beethoven\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\n!mf!!3!E E !4!F !5!G | G F E D | !1!C C D E | E3/2 D/ D2 | E E F G | G F E D | C C D E | D3/2 C/ C2 | D D E C | D E/F/ E C | D E/F/ E D | C D G,2 | E E F G | G F E D | C C D E | D3/2 C/ C2 |]\n` +
-      `w: Freu-de, schö-ner Göt-ter-fun-ken, Toch-ter aus E-ly-si-um, wir be-tre-ten feu-er-trun-ken, Himm-li-sche, dein Hei-lig-tum! Dei-ne Zau-ber bin-den_ wie-der, was die_ Mo-de streng ge-teilt; al-le Men-schen wer-den Brü-der, wo dein sanf-ter Flü-gel weilt.\n` +
+      `w: ${ODE_WORDS}\n` +
       `V:2 clef=bass\nC,4 | G,,4 | C,4 | G,,2 G,,2 | C,4 | G,,4 | C,4 | G,,2 C,2 | G,,4 | C,2 G,,2 | C,2 G,,2 | C,2 G,,2 | C,4 | G,,4 | C,4 | G,,2 C,2 |]\n`,
     full: H('Ode to Joy', 'C:Ludwig van Beethoven\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\n!mf!E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | E3 D D4 | E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4 | !p!D2 D2 E2 C2 | D2 EF E2 C2 | D2 EF E2 D2 | C2 D2 G,4 | !f!E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4 |]\n` +
-      `w: Freu-de, schö-ner Göt-ter-fun-ken, Toch-ter aus E-ly-si-um, wir be-tre-ten feu-er-trun-ken, Himm-li-sche, dein Hei-lig-tum! Dei-ne Zau-ber bin-den_ wie-der, was die_ Mo-de streng ge-teilt; al-le Men-schen wer-den Brü-der, wo dein sanf-ter Flü-gel weilt.\n` +
+      `w: ${ODE_WORDS}\n` +
       `V:2 clef=bass\nC,G,E,G, C,G,E,G, | B,,G,D,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, C,G,E,G, | B,,G,D,G, C,G,E,G, | B,,G,D,G, C,G,E,G, | B,,G,D,G, C,G,E,G, | C,G,E,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, C,4 |]\n`,
   },
   {
@@ -322,6 +326,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '2/4'],
     easy: H('As pombinhas da Catrina', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=84\nK:C\n') +
       `V:1 clef=treble\nG G | c c A G | B B A G | B B A G | c2 E G | E G G G | D D F A | G G D D | C4 |]\n` +
+      `w: As pom-bi-nhas da Ca-tri-na an-da-ram de mão em mão, fo-ram ter à Quin-ta No-va, ao pom-bal de São Jo-ão.\n` +
       `V:2 clef=bass\nz2 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 |]\n`,
   },
   {
@@ -332,6 +337,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Atirei o pau ao gato', 'C:Traditional\nM:2/4\nL:1/8\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\nG3 F | E D E F | G2 G2 | G2 A G | F2 F2 | F2 G F | E2 E2 | E2 C C | A2 A2 | A2 B A | G2 G2 | G2 E F | G2 E F | G F E D | C2 B2 | c4 |]\n` +
+      `w: A-ti-rei o pau ao ga-to-to, mas o ga-to-to não mor-reu-reu-reu. Do-na Chi-ca-ca ad-mi-rou-se-se do ber-ro, do ber-ro que~o ga-to deu: mi-au!\n` +
       `V:2 clef=bass\nC,4 | C,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | F,,4 | F,,4 | C,4 | C,4 | C,4 | G,,4 | C,2 G,,2 | C,4 |]\n`,
   },
   {
@@ -342,6 +348,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Indo eu a caminho de Viseu', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=92\nK:C\n') +
       `V:1 clef=treble\nC E | G2 A A | G2 D E | F F F F | E2 C E | G2 A A | G2 D E | F F F F | E2 C E | D C B, A, | G,2 F F | E E D D | C2 C E | D C B, A, | G,2 F F | E E D D | C2 C E | G2 G2 | G2 D E | F2 F2 | E2 C E | G2 G2 | G2 D E | F2 F2 | E2 C E | D C B, A, | G, G, F F | E E D D | C2 C E | D C B, A, | G, G, F F | E E D D | C4 |]\n` +
+      `w: In-do eu, in-do eu, a ca-mi-nho de Vi-seu, in-do eu, in-do eu, a ca-mi-nho de Vi-seu, en-con-trei o meu a-mor, ai Je-sus, que lá vou eu! En-con-trei o meu a-mor, ai Je-sus, que lá vou eu! O-ra zus, truz, truz, o-ra zás, trás, trás, o-ra zus, truz, truz, o-ra zás, trás, trás, o-ra che-ga, che-ga, che-ga, o-ra~ar-re-da lá p'ra trás! O-ra che-ga, che-ga, che-ga, o-ra~ar-re-da lá p'ra trás!\n` +
       `V:2 clef=bass\nz2 | C,4 | C,2 G,,2 | G,,4 | C,4 | C,4 | C,2 G,,2 | G,,4 | C,4 | G,,4 | C,2 F,,2 | C,2 G,,2 | C,4 | G,,4 | C,2 F,,2 | C,2 G,,2 | C,4 | C,4 | C,2 G,,2 | G,,4 | C,4 | C,4 | C,2 G,,2 | G,,4 | C,4 | G,,4 | C,2 F,,2 | C,2 G,,2 | C,4 | G,,4 | C,2 F,,2 | C,2 G,,2 | C,4 |]\n`,
   },
   {
@@ -352,6 +359,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'A minor'],
     easy: H('Machadinha', 'C:Traditional (Portuguese)\nM:4/4\nL:1/8\nQ:1/4=120\nK:Am\n') +
       `V:1 clef=treble\nE2 E2 | A2 A B c2 B2 | A2 E2 E2 E2 | A2 A B c2 B2 | A2 E2 G G G F | E2 E D G2 F2 | E2 E2 G G G F | E2 E D G2 F2 | E2 E2 E E E E | A A A B c2 B2 | A2 E2 E E E E | A A A B c2 B2 | A2 E2 G G G F | E E E D G2 F2 | E2 E2 G G G F | E E E D G2 F2 | E2 E2 |]\n` +
+      `w: Ah, ah, ah, mi-nha ma-cha-di-nha, ah, ah, ah, mi-nha ma-cha-di-nha, quem te pôs a mão, sa-ben-do que~és mi-nha? Quem te pôs a mão, sa-ben-do que~és mi-nha? Sa-ben-do que~és mi-nha, tam-bém eu sou tu-a, sa-ben-do que~és mi-nha, tam-bém eu sou tu-a, sal-ta, ma-cha-di-nha, p'ró mei-o da ru-a, sal-ta, ma-cha-di-nha, p'ró mei-o da ru-a.\n` +
       `V:2 clef=bass\nz4 | A,4 E,4 | A,4 A,4 | A,4 E,4 | A,4 C,4 | C,4 G,,4 | A,,4 C,4 | C,4 G,,4 | A,,4 A,,4 | A,4 E,4 | A,4 A,4 | A,4 E,4 | A,4 C,4 | C,4 G,,4 | A,,4 C,4 | C,4 G,,4 | A,,4 |]\n`,
   },
   {
@@ -362,6 +370,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Malhão', 'C:Traditional (Portuguese)\nM:4/4\nL:1/8\nQ:1/4=88\nK:C\n') +
       `V:1 clef=treble\nz c/c/ c B | G2 z2 z B/B/ B G | c2 z2 z c/c/ c B | G2 z2 z B/B/ B G | c2 z2 z E/F/ G A | G B/B/ B A G G/F/ E D | C4 z E/F/ G A | G B/B/ B A G G/F/ E D | C4 |]\n` +
+      `w: Ó Ma-lhão, Ma-lhão, que vi-da~é~a tu-a? Ó Ma-lhão, Ma-lhão, que vi-da~é~a tu-a? Co-mer e be-ber, ó ter-rim-tim-tim, pas-sear na ru-a. Co-mer e be-ber, ó ter-rim-tim-tim, pas-sear na ru-a.\n` +
       `V:2 clef=bass\nz4 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,4 |]\n`,
   },
   {
@@ -372,6 +381,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Oliveira da serra', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=92\nK:C\n') +
       `V:1 clef=treble\nG2 E G | F2 E E | D2 A,2 | F2 D F | E2 D2 | C2 G,2 | G2 E G | F2 E E | D2 A,2 | F2 D F | E2 D2 | C2 G,2 | z G, C E | D2 D3/2B,/ | G, F F F | E2 C2 | z G, C E | D2 F D | B, G, A, B, | C4 | z G, C E | D2 D3/2B,/ | G, F F F | E2 C2 | z G, C E | D2 F D | B, G, A, B, | C4 |]\n` +
+      `w: Ó o-li-vei-ra da ser-ra, o ven-to le-va a flor, ó o-li-vei-ra da ser-ra, o ven-to le-va a flor, ó-i-ó-ai, só a mim nin-guém me le-va, ó-i-ó-ai, p'ra o pé do meu a-mor, ó-i-ó-ai, só a mim nin-guém me le-va, ó-i-ó-ai, p'ra o pé do meu a-mor.\n` +
       `V:2 clef=bass\nC,4 | C,4 | D,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | C,4 | D,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 |]\n`,
   },
 ];
