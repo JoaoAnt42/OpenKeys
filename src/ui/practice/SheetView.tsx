@@ -49,8 +49,7 @@ type CalcEntry = {
   graphicalVoiceEntries: { notes: CalcNote[] }[];
 };
 type CalcMeasure = { PositionAndShape: { RelativePosition: { x: number }; BorderRight: number }; staffEntries: CalcEntry[]; IsExtraGraphicalMeasure?: boolean };
-type CalcDash = { PositionAndShape: { RelativePosition: { x: number }; BorderRight: number } };
-type CalcStaffLine = { Measures: CalcMeasure[]; LyricsDashes: CalcDash[]; SkyBottomLineCalculator: SkyBottom };
+type CalcStaffLine = { Measures: CalcMeasure[]; LyricsDashes: Pick<CalcMeasure, 'PositionAndShape'>[]; SkyBottomLineCalculator: SkyBottom };
 type Calc = { musicSystems: { StaffLines: CalcStaffLine[] }[]; calculateSkyBottomLines: () => void; calculateLyricsPosition: () => void };
 type StaffLines = OSMDType['GraphicSheet']['MusicPages'][number]['MusicSystems'][number]['StaffLines'];
 
@@ -128,10 +127,10 @@ function dropLineEndHyphens(osmd: OSMDType) {
   const lyrics = calc.calculateLyricsPosition.bind(calc);
   calc.calculateLyricsPosition = () => {
     lyrics();
+    const onePx = 1 / (10 * osmd.zoom);
     for (const line of calc.musicSystems.flatMap((system) => system.StaffLines)) {
-      const last = line.Measures.filter((m) => !m.IsExtraGraphicalMeasure).pop()?.PositionAndShape;
-      if (!last) continue;
-      const end = last.RelativePosition.x + last.BorderRight;
+      const last = line.Measures.findLast((m) => !m.IsExtraGraphicalMeasure)!.PositionAndShape;
+      const end = last.RelativePosition.x + last.BorderRight - onePx;
       line.LyricsDashes = line.LyricsDashes.filter(({ PositionAndShape: dash }) => dash.RelativePosition.x + dash.BorderRight < end);
     }
   };
@@ -141,7 +140,8 @@ function wordsTouch(host: HTMLElement | null): boolean {
   const words = Array.from(host?.querySelectorAll('svg .lyrics text') ?? [], (word) => word.getBoundingClientRect()).sort((a, b) => a.top - b.top);
   return words.some((a, i) => {
     for (let j = i + 1; j < words.length && words[j].top - a.top < a.height / 2; j++) {
-      if (words[j].left <= a.right && a.left <= words[j].right) return true;
+      const b = words[j];
+      if (b.left !== a.left && b.left <= a.right && a.left <= b.right) return true;
     }
     return false;
   });
@@ -277,8 +277,18 @@ export function SheetView({ score, showFingering, showLyrics, noteNameOpacity, d
       osmd.render();
       return wordsTouch(hostRef.current);
     };
-    if (touchAfter(MAX_WORD_SHRINK_STEPS)) touchAfter(0);
-    else for (let steps = 1; touchAfter(steps); steps++);
+    let touching = 0;
+    let apart = MAX_WORD_SHRINK_STEPS;
+    if (touchAfter(apart)) {
+      touchAfter(0);
+      return;
+    }
+    while (apart - touching > 1) {
+      const middle = Math.floor((touching + apart) / 2);
+      if (touchAfter(middle)) touching = middle;
+      else apart = middle;
+    }
+    touchAfter(apart);
   };
 
   const buildSteps = (osmd: OSMDType) => {
