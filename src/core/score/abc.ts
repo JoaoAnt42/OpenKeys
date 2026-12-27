@@ -30,7 +30,7 @@ interface AbcAudioNote {
 interface AbcStaffLike {
   clef?: { type?: string };
   key?: { accidentals?: { acc: string }[] };
-  voices?: { el_type: string; startChar?: number; decoration?: string[]; startTie?: unknown; pitches?: { startTie?: unknown; endTie?: unknown }[] }[][];
+  voices?: { el_type: string; startChar?: number; decoration?: string[]; startTie?: unknown; pitches?: { startTie?: unknown; endTie?: unknown }[]; lyric?: { syllable: string; divider: string }[] }[][];
 }
 
 /**
@@ -66,10 +66,23 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
   const trackClefs: string[] = [];
   const decorationsByChar = new Map<number, string[]>();
   if (lines[0]) for (const st of lines[0].staff ?? []) for (let v = 0; v < (st.voices?.length ?? 0); v++) trackClefs.push(st.clef?.type ?? 'treble');
+  const lyricsByChar = new Map<number, ScoreNote['lyric']>();
+  const voicesInsideWord = new Set<string>();
   for (const l of lines)
-    for (const st of l.staff ?? [])
-      for (const voice of st.voices ?? [])
-        for (const el of voice) if (el.el_type === 'note' && el.decoration && el.startChar !== undefined) decorationsByChar.set(el.startChar, el.decoration);
+    for (const [s, st] of (l.staff ?? []).entries())
+      for (const [v, voice] of (st.voices ?? []).entries())
+        for (const el of voice) {
+          if (el.el_type !== 'note' || el.startChar === undefined) continue;
+          if (el.decoration) decorationsByChar.set(el.startChar, el.decoration);
+          const sung = el.lyric?.[0];
+          if (!sung?.syllable) continue;
+          const id = `${s}:${v}`;
+          const continues = voicesInsideWord.has(id);
+          const hyphen = sung.divider === '-';
+          lyricsByChar.set(el.startChar, { text: sung.syllable.replace(/\u00a0/g, ' '), syllabic: hyphen ? (continues ? 'middle' : 'begin') : continues ? 'end' : 'single' });
+          if (hyphen) voicesInsideWord.add(id);
+          else voicesInsideWord.delete(id);
+        }
 
   const meter = tune.getMeterFraction?.() ?? { num: 4, den: 4 };
   const ts: TimeSignature = { beat: 0, numerator: meter.num || 4, denominator: meter.den || 4 };
@@ -130,6 +143,10 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
       }
     }
   }
+
+  const singers = new Map<string, (typeof raw)[number]>();
+  for (const n of raw) if (n.char !== undefined && lyricsByChar.has(n.char)) singers.set(`${n.char}@${n.startBeat}`, n);
+  for (const n of singers.values()) n.lyric = lyricsByChar.get(n.char!);
 
   const end = Math.max(...raw.map((n) => n.startBeat + n.durationBeats));
   const measureLen = (ts.numerator * 4) / ts.denominator;

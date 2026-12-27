@@ -43,9 +43,11 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Twinkle, Twinkle, Little Star', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\n!1!C C !5!G G | !6!A A !5!G2 | !4!F F E E | D D !1!C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]\n` +
+      `w: Twin-kle, twin-kle, lit-tle star, How I won-der what you are! Up a-bove the world so high, Like a dia-mond in the sky. Twin-kle, twin-kle, lit-tle star, How I won-der what you are!\n` +
       `V:2 clef=bass\nC,4 | F,2 C,2 | F,2 C,2 | G,,2 C,2 | C,2 F,2 | C,2 G,,2 | C,2 F,2 | C,2 G,,2 | C,4 | F,2 C,2 | F,2 C,2 | G,,2 C,2 |]\n`,
     full: H('Twinkle, Twinkle, Little Star', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\nC C G G | A A G2 | F F E E | D D C2 | G G F F | E E D2 | G G F F | E E D2 | C C G G | A A G2 | F F E E | D D C2 |]\n` +
+      `w: Twin-kle, twin-kle, lit-tle star, How I won-der what you are! Up a-bove the world so high, Like a dia-mond in the sky. Twin-kle, twin-kle, lit-tle star, How I won-der what you are!\n` +
       `V:2 clef=bass\n[C,E,G,]4 | [F,A,C]2 [E,G,C]2 | [F,A,C]2 [E,G,C]2 | [G,,B,,D,]2 [C,E,G,]2 | [E,G,C]2 [F,A,C]2 | [E,G,C]2 [G,B,D]2 | [E,G,C]2 [F,A,C]2 | [E,G,C]2 [G,B,D]2 | [C,E,G,]4 | [F,A,C]2 [E,G,C]2 | [F,A,C]2 [E,G,C]2 | [G,,B,,D,]2 [C,E,G,]2 |]\n`,
   },
   {
@@ -56,6 +58,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Mary Had a Little Lamb', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\n!3!E !2!D !1!C D | E E E2 | D D D2 | E G G2 | E D C D | E E E E | D D E D | C4 |]\n` +
+      `w: Ma-ry had a lit-tle lamb, lit-tle lamb, lit-tle lamb, Ma-ry had a lit-tle lamb, its fleece was white as snow.\n` +
       `V:2 clef=bass\nC,4 | C,4 | G,,4 | C,4 | C,4 | C,4 | G,,4 | C,4 |]\n`,
   },
   {
@@ -66,9 +69,11 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Ode to Joy', 'C:Ludwig van Beethoven\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\n!mf!!3!E E !4!F !5!G | G F E D | !1!C C D E | E3/2 D/ D2 | E E F G | G F E D | C C D E | D3/2 C/ C2 | D D E C | D E/F/ E C | D E/F/ E D | C D G,2 | E E F G | G F E D | C C D E | D3/2 C/ C2 |]\n` +
+      `w: Freu-de, schö-ner Göt-ter-fun-ken, Toch-ter aus E-ly-si-um, wir be-tre-ten feu-er-trun-ken, Himm-li-sche, dein Hei-lig-tum! Dei-ne Zau-ber bin-den_ wie-der, was die_ Mo-de streng ge-teilt; al-le Men-schen wer-den Brü-der, wo dein sanf-ter Flü-gel weilt.\n` +
       `V:2 clef=bass\nC,4 | G,,4 | C,4 | G,,2 G,,2 | C,4 | G,,4 | C,4 | G,,2 C,2 | G,,4 | C,2 G,,2 | C,2 G,,2 | C,2 G,,2 | C,4 | G,,4 | C,4 | G,,2 C,2 |]\n`,
     full: H('Ode to Joy', 'C:Ludwig van Beethoven\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\n!mf!E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | E3 D D4 | E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4 | !p!D2 D2 E2 C2 | D2 EF E2 C2 | D2 EF E2 D2 | C2 D2 G,4 | !f!E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4 |]\n` +
+      `w: Freu-de, schö-ner Göt-ter-fun-ken, Toch-ter aus E-ly-si-um, wir be-tre-ten feu-er-trun-ken, Himm-li-sche, dein Hei-lig-tum! Dei-ne Zau-ber bin-den_ wie-der, was die_ Mo-de streng ge-teilt; al-le Men-schen wer-den Brü-der, wo dein sanf-ter Flü-gel weilt.\n` +
       `V:2 clef=bass\nC,G,E,G, C,G,E,G, | B,,G,D,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, C,G,E,G, | B,,G,D,G, C,G,E,G, | B,,G,D,G, C,G,E,G, | B,,G,D,G, C,G,E,G, | C,G,E,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, B,,G,D,G, | C,G,E,G, C,G,E,G, | B,,G,D,G, C,4 |]\n`,
   },
   {
@@ -79,6 +84,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Au clair de la lune', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=92\nK:C\n') +
       `V:1 clef=treble\nC C C D | E2 D2 | C E D D | C4 | C C C D | E2 D2 | C E D D | C4 | D D D D | A,2 A,2 | D C B, A, | G,4 | C C C D | E2 D2 | C E D D | C4 |]\n` +
+      `w: Au clair de la lu-ne, mon a-mi Pier-rot, prê-te-moi ta plu-me pour é-crire un mot. Ma chan-delle est mor-te, je n'ai plus de feu; ou-vre-moi ta por-te pour l'a-mour de Dieu.\n` +
       `V:2 clef=bass\nC,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | G,,4 | C,2 G,,2 | C,4 | G,,4 | D,4 | G,,4 | G,,4 | C,4 | G,,4 | C,2 G,,2 | C,4 |]\n`,
   },
   {
@@ -89,6 +95,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Frère Jacques', 'C:Traditional\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\nC2 D2 E2 C2 | C2 D2 E2 C2 | E2 F2 G4 | E2 F2 G4 | GAGF E2 C2 | GAGF E2 C2 | C2 G,2 C4 | C2 G,2 C4 |]\n` +
+      `w: Frè-re Jac-ques, frè-re Jac-ques, dor-mez-vous? Dor-mez-vous? Son-nez les ma-ti-nes! Son-nez les ma-ti-nes! Ding, dang, dong. Ding, dang, dong.\n` +
       `V:2 clef=bass\nC,4 G,,4 | C,4 G,,4 | C,4 C,4 | C,4 C,4 | C,4 G,,4 | C,4 G,,4 | C,4 C,4 | C,4 C,4 |]\n`,
   },
   {
@@ -99,6 +106,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '6/8'],
     easy: H('Row, Row, Row Your Boat', 'C:Traditional\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\n') +
       `V:1 clef=treble\nC3 C3 | C2 D E3 | E2 D E2 F | G6 | ccc GGG | EEE CCC | G2 F E2 D | C6 |]\n` +
+      `w: Row, row, row your boat gent-ly down the stream. Mer-ri-ly, mer-ri-ly, mer-ri-ly, mer-ri-ly, life is but a dream.\n` +
       `V:2 clef=bass\nC,6 | C,6 | C,6 | C,6 | C,6 | C,6 | G,,6 | C,6 |]\n`,
   },
   {
@@ -109,6 +117,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Jingle Bells (chorus)', 'C:James Lord Pierpont\nM:4/4\nL:1/4\nQ:1/4=112\nK:C\n') +
       `V:1 clef=treble\nE E E2 | E E E2 | E G C3/2 D/ | E4 | F F F3/2 F/ | F E E E/E/ | E D D E | D2 G2 | E E E2 | E E E2 | E G C3/2 D/ | E4 | F F F F | F E E E/E/ | G G F D | C4 |]\n` +
+      `w: Jin-gle bells, jin-gle bells, jin-gle all the way! Oh, what fun it is to ride in a one-horse o-pen sleigh, hey! Jin-gle bells, jin-gle bells, jin-gle all the way! Oh, what fun it is to ride in a one-horse o-pen sleigh!\n` +
       `V:2 clef=bass\nC,4 | C,4 | C,4 | C,4 | F,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | C,4 | C,4 | F,4 | C,4 | G,,4 | C,4 |]\n`,
   },
   {
@@ -119,6 +128,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('When the Saints Go Marching In', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=110\nK:C\n') +
       `V:1 clef=treble\nz C E F | G4 | z C E F | G4 | z C E F | G2 E2 | C2 E2 | D4 | z E E D | C3 C | E2 G2 | G F3 | z E F G | E2 C2 | D2 D2 | C4 |]\n` +
+      `w: Oh, when the saints go march-ing in, oh, when the saints go march-ing in, oh, Lord, I want to be in that num~ber, oh, when the saints go march-ing in.\n` +
       `V:2 clef=bass\nC,4 | C,4 | C,4 | C,4 | C,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | F,4 | C,4 | C,4 | G,,4 | C,4 |]\n`,
   },
   {
@@ -129,6 +139,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '3/4'],
     easy: H('Amazing Grace', 'C:Traditional\nM:3/4\nL:1/4\nQ:1/4=84\nK:C\n') +
       `V:1 clef=treble\nG, | C2 E/C/ | E2 D | C2 A, | G,2 G, | C2 E/C/ | E2 D/E/ | G3- | G2 E | G2 E/C/ | E2 D | C2 A, | G,2 G, | C2 E/C/ | E2 D | C3- | C2 |]\n` +
+      `w: A-maz-ing_ grace, how sweet the sound that saved a_ wretch like_ me! * I once was_ lost, but now am found, was blind, but_ now I see. *\n` +
       `V:2 clef=bass\nz | C,3 | C,3 | F,3 | C,3 | C,3 | C,3 | G,,3 | G,,3 | C,3 | C,3 | F,3 | C,3 | C,3 | G,,3 | C,3 | C,2 |]\n`,
   },
   {
@@ -139,6 +150,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['intermediate', 'A minor', '3/4'],
     easy: H('Greensleeves', 'C:Traditional\nM:3/4\nL:1/8\nQ:1/4=96\nK:Am\n') +
       `V:1 clef=treble\nA2 | c4 d2 | e3 f e2 | d4 B2 | G3 A B2 | c4 A2 | A3 ^G A2 | B4 ^G2 | E4 A2 | c4 d2 | e3 f e2 | d4 B2 | G3 A B2 | c3 B A2 | ^G3 ^F G2 | A6- | A4 |]\n` +
+      `w: A-las, my love,_ you do me wrong,_ to cast me off_ dis-cour-teous-ly, for I have loved_ you well and long,_ de-light-ing in your com-pa-ny. *\n` +
       `V:2 clef=bass\nz2 | A,,6 | C,6 | G,,6 | E,,6 | A,,6 | E,,6 | E,,6 | A,,6 | A,,6 | C,6 | G,,6 | E,,6 | A,,6 | E,,6 | A,,6 | A,,4 |]\n`,
   },
   {
@@ -206,6 +218,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Old MacDonald Had a Farm', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=76\nK:C\n') +
       `V:1 clef=treble\nC C C G, | A, A, G,2 | E E D D | C3 G, | C C C G, | A, A, G,2 | E E D D | C3 G,/G,/ | C C C G,/G,/ | C C C2 | C/C/ C C/C/ C | C/C/C/C/ C C | C C C G, | A, A, G,2 | E E D D | C4 |]\n` +
+      `w: Old Mac-Don-ald had a farm, E-I-E-I-O! And on his farm he had a cow, E-I-E-I-O! With a moo moo here and a moo moo there, here a moo, there a moo, ev-ery-where a moo moo, Old Mac-Don-ald had a farm, E-I-E-I-O!\n` +
       `V:2 clef=bass\nC,4 | F,,2 C,2 | C,2 G,,2 | C,4 | C,4 | F,,2 C,2 | C,2 G,,2 | C,4 | C,4 | C,4 | C,4 | C,4 | C,4 | F,,2 C,2 | C,2 G,,2 | C,4 |]\n`,
   },
   {
@@ -216,6 +229,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '6/8'],
     easy: H('Silent Night', 'C:Franz Xaver Gruber\nM:6/8\nL:1/8\nQ:3/8=44\nK:C\n') +
       `V:1 clef=treble\n!p!G3/2 A/ G E3 | G3/2 A/ G E3 | d2 d B3 | c2 c G3 | A2 A c3/2 B/ A | G3/2 A/ G E3 | A2 A c3/2 B/ A | G3/2 A/ G E3 | d2 d f3/2 d/ B | c3 e3 | c G E G3/2 F/ D | C6 |]\n` +
+      `w: Si-_lent night, ho-_ly night, all is calm, all is bright, round yon vir-_gin, moth-er and child, ho-ly in-fant so ten-der and mild, sleep in heav-en-ly peace,_ sleep_ in heav-en-ly peace.\n` +
       `V:2 clef=bass\n!p!C,6 | C,6 | G,,6 | C,6 | F,,6 | C,6 | F,,6 | C,6 | G,,6 | C,6 | C,3 G,,3 | C,6 |]\n`,
   },
   {

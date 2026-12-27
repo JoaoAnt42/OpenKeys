@@ -194,6 +194,7 @@ function writeSegment(
   firstPiece: boolean,
 ): string {
   let xml = '';
+  const sung = firstPiece ? notes.find((n) => n.lyric)?.lyric : undefined;
   pieces.forEach((p, pi) => {
     const tStop = tieIn || pi > 0;
     const tStart = tieOut || pi < pieces.length - 1;
@@ -212,7 +213,8 @@ function writeSegment(
         const tied = (tStop ? '<tied type="stop"/>' : '') + (tStart ? '<tied type="start"/>' : '');
         const finger = n.finger && firstPiece && pi === 0 ? `<technical><fingering>${n.finger}</fingering></technical>` : '';
         const notations = tied || finger ? `<notations>${tied}${finger}</notations>` : '';
-        xml += `<note>${ni > 0 ? '<chord/>' : ''}${pitchXml(n.midi, flats)}<duration>${p.units}</duration>${ties}<voice>${staff}</voice><type>${p.type}</type>${dots}${tm}${staffXml}${notations}</note>`;
+        const lyric = sung && pi === 0 && ni === 0 ? `<lyric number="1"><syllabic>${sung.syllabic}</syllabic><text>${esc(sung.text)}</text></lyric>` : '';
+        xml += `<note>${ni > 0 ? '<chord/>' : ''}${pitchXml(n.midi, flats)}<duration>${p.units}</duration>${ties}<voice>${staff}</voice><type>${p.type}</type>${dots}${tm}${staffXml}${notations}${lyric}</note>`;
       });
   });
   return xml;

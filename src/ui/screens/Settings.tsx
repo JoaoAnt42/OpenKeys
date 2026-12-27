@@ -123,6 +123,9 @@ export function SettingsScreen() {
             <label className="check">
               <input type="checkbox" checked={s.showFingering} onChange={bool('showFingering')} /> Show fingering numbers
             </label>
+            <label className="check">
+              <input type="checkbox" checked={s.showLyrics} onChange={bool('showLyrics')} /> Show the words of songs
+            </label>
             <label className="field">
               Note names on the music
               <select value={s.noteNames} onChange={(e) => update({ noteNames: e.target.value as Settings['noteNames'] })}>
