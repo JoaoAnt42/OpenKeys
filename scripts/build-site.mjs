@@ -93,22 +93,36 @@ function jsonLd(page) {
   ];
 }
 
-function render(page) {
-  const them = page.them;
-  return `<!doctype html>
+const shell = (page, head, main) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${esc(page.title)}</title>
-<meta name="description" content="${esc(page.description)}" />
-<link rel="canonical" href="${url(page.slug)}" />
-<meta name="robots" content="index, follow, max-image-preview:large" />
 <meta name="theme-color" content="#111111" />
 <link rel="icon" type="image/svg+xml" href="${base}icon.svg" />
 <link rel="apple-touch-icon" href="${base}icon-192.png" />
 <link rel="preload" href="${base}site.css" as="style" />
 <link rel="stylesheet" href="${base}site.css" />
+${head}
+</head>
+<body>
+${header(page)}
+<main><div class="wrap">
+${main}
+</div></main>
+${footer()}
+</body>
+</html>
+`;
+
+function render(page) {
+  const them = page.them;
+  return shell(
+    page,
+    `<title>${esc(page.title)}</title>
+<meta name="description" content="${esc(page.description)}" />
+<link rel="canonical" href="${url(page.slug)}" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Duetkeys" />
 <meta property="og:url" content="${url(page.slug)}" />
@@ -121,12 +135,8 @@ function render(page) {
 <meta name="twitter:title" content="${esc(page.h1)}" />
 <meta name="twitter:description" content="${esc(page.description)}" />
 <meta name="twitter:image" content="${SITE}/og-image.jpg" />
-${jsonLd(page).map((d) => `<script type="application/ld+json">${JSON.stringify(d)}</script>`).join('\n')}
-</head>
-<body>
-${header(page)}
-<main><div class="wrap">
-<p class="crumbs"><a href="${href('')}">Duetkeys</a>${them ? ` / <a href="${href('alternatives')}">Compare</a>` : ''} / ${esc(page.nav)}</p>
+${jsonLd(page).map((d) => `<script type="application/ld+json">${JSON.stringify(d)}</script>`).join('\n')}`,
+    `<p class="crumbs"><a href="${href('')}">Duetkeys</a>${them ? ` / <a href="${href('alternatives')}">Compare</a>` : ''} / ${esc(page.nav)}</p>
 <section>
 <h1 class="display">${esc(page.h1)}</h1>
 <p class="lede">${esc(page.lede)}</p>
@@ -143,12 +153,8 @@ ${(page.sections ?? []).map((s) => `<section><h2>${esc(s.h2)}</h2>${s.html}</sec
 <section><h2>What Duetkeys does</h2>${tiles()}</section>
 <section><h2>Questions</h2>${faq(page.faq)}</section>
 <section><h2>Try it now</h2><p>Duetkeys opens in your browser in a few seconds. No account, nothing to install.</p><div class="row"><a class="btn primary" href="${href('')}">Start playing</a></div></section>
-<section><h2>More</h2>${related(page)}</section>
-</div></main>
-${footer()}
-</body>
-</html>
-`;
+<section><h2>More</h2>${related(page)}</section>`,
+  );
 }
 
 for (const page of PAGES) {
@@ -157,30 +163,16 @@ for (const page of PAGES) {
   writeFileSync(join(dir, 'index.html'), render(page));
 }
 
-const notFound = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Page not found · Duetkeys</title>
-<meta name="robots" content="noindex" />
-<meta name="theme-color" content="#111111" />
-<link rel="icon" type="image/svg+xml" href="${base}icon.svg" />
-<link rel="stylesheet" href="${base}site.css" />
-</head>
-<body>
-${header({})}
-<main><div class="wrap">
-<section>
+const notFound = shell(
+  {},
+  `<title>Page not found · Duetkeys</title>
+<meta name="robots" content="noindex" />`,
+  `<section>
 <h1 class="display">Page not found</h1>
 <p class="lede">There is nothing at this address.</p>
 <div class="row"><a class="btn primary" href="${href('')}">Open the app</a></div>
-</section>
-</div></main>
-${footer()}
-</body>
-</html>
-`;
+</section>`,
+);
 writeFileSync(join(dist, '404.html'), notFound);
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

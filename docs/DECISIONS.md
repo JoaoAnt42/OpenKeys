@@ -1,6 +1,6 @@
 # Design decisions
 
-Where the brief was ambiguous, OpenKeys picks the option that gives the learner the **most accurate and least
+Where the brief was ambiguous, Duetkeys picks the option that gives the learner the **most accurate and least
 frustrating feedback**. This file records those choices and why.
 
 ## Platform and audio
@@ -156,7 +156,7 @@ frustrating feedback**. This file records those choices and why.
     that answer searches ("Yousician alternative", "Synthesia in the browser", "learn piano free") are plain
     HTML written by `scripts/build-site.mjs` from `site/pages.mjs` after `vite build`, together with
     `sitemap.xml`. They use the same tokens and fonts, need no JavaScript, and are excluded from the service
-    worker's app fallback. Claims about other apps stay general, dated and honest about what OpenKeys lacks.
+    worker's app fallback. Claims about other apps stay general, dated and honest about what Duetkeys lacks.
 39. **Notes run into the keys that play them.** The falling notes and the keyboard use the same geometry, edge to
     edge, with nothing between them; input, feedback and title sit below the keys. A phone in landscape is the
     exception: in the Both view the sheet takes the left half and the notes with their keys the right, because

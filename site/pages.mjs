@@ -4,10 +4,10 @@
 // Claims about other apps stay general and dated; check them again before changing COMPARED_ON.
 
 export const SITE = 'https://duetkeys.pages.dev';
+const HOST = new URL(SITE).host;
 export const COMPARED_ON = 'November 2026';
 export const UPDATED = '2026-12-27';
 
-// What Duetkeys is, in one place, so every page says the same thing.
 export const FEATURES = [
   ['Listens through your microphone', 'Put a laptop or tablet on the music stand of any piano or keyboard. No cable needed. A setup wizard tunes it to your room in about 2 minutes.'],
   ['Exact with a MIDI keyboard', 'Plug a USB MIDI keyboard into Chrome, Edge or Firefox and every note, its timing and how hard you played it are read exactly.'],
@@ -48,7 +48,7 @@ const ROWS = [
 
 const SHARED_FAQ = [
   ['Is Duetkeys really free?', 'Yes. There is no subscription, no trial, no ads and nothing to unlock. The code is MIT licensed on GitHub, so it stays available even if the project stops.'],
-  ['Do I need to download anything or make an account?', 'No. Open duetkeys.pages.dev in Chrome, Edge, Firefox or Safari and start playing. You can install it as an app from the browser if you want it offline.'],
+  ['Do I need to download anything or make an account?', `No. Open ${HOST} in Chrome, Edge, Firefox or Safari and start playing. You can install it as an app from the browser if you want it offline.`],
   ['Does it work with an acoustic piano?', 'Yes. Duetkeys listens through your device microphone. Single notes are detected precisely; for chords it checks the notes it expects. When it is not sure, it shows "?" and never counts that against you.'],
   ['What do I need to start?', 'A piano or keyboard and a computer, tablet or phone. A USB MIDI cable is the most accurate. With no instrument at all, you can play with the computer keys.'],
 ];
@@ -204,7 +204,7 @@ export const PAGES = [
       'Safari cannot use MIDI keyboards (no Web MIDI), so on a Mac or iPad with Safari Duetkeys uses the microphone. Chrome, Edge and Firefox support MIDI.',
     ],
     faq: [
-      ['Is there a web version of Synthesia?', 'Synthesia is an installed app. If you want falling notes in the browser, Duetkeys does it for free: open duetkeys.pages.dev, import a MIDI file and play.'],
+      ['Is there a web version of Synthesia?', `Synthesia is an installed app. If you want falling notes in the browser, Duetkeys does it for free: open ${HOST}, import a MIDI file and play.`],
       ['Can I play Synthesia-style MIDI files in Duetkeys?', 'Yes. Drag a .mid file onto the Library page. Duetkeys splits the hands, shows sheet music and falling notes, and judges your playing.'],
       ['Do I need a MIDI keyboard?', 'No. A MIDI keyboard over USB is the most accurate, but Duetkeys also listens through a microphone, and you can play with the computer keys.'],
       ...SHARED_FAQ,

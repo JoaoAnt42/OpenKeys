@@ -7,7 +7,7 @@ import { builtInScore, builtInVariants } from '../../src/core/progress/library';
 import { estimateDifficulty } from '../../src/core/score/difficulty';
 
 const ABC_SONGS = ['oldMacDonald', 'silentNight', 'largo'];
-const ADDED_MUTOPIA_EDITIONS = {
+const MUTOPIA_EDITIONS = {
   musetteD: { page: 79, file: 'musette-in-d-full.musicxml' },
   clementiSonatina: { page: 804, file: 'clementi-sonatina-op36-1-full.musicxml' },
   arabesque: { page: 203, file: 'burgmuller-arabesque-full.musicxml' },
@@ -15,11 +15,7 @@ const ADDED_MUTOPIA_EDITIONS = {
   turkishMarch: { page: 108, file: 'mozart-turkish-march-full.musicxml' },
   entertainer: { page: 263, file: 'joplin-entertainer-full.musicxml' },
 };
-const MUTOPIA_EDITIONS = {
-  ...ADDED_MUTOPIA_EDITIONS,
-  furElise: { page: 931, file: 'fur-elise-full.musicxml' },
-};
-const MUTOPIA_SONGS = Object.keys(ADDED_MUTOPIA_EDITIONS);
+const MUTOPIA_SONGS = Object.keys(MUTOPIA_EDITIONS);
 const NEW_SONGS = [...ABC_SONGS, ...MUTOPIA_SONGS];
 
 describe('the added songs', () => {
@@ -40,7 +36,7 @@ describe('the added songs', () => {
     expect(builtInVariants(song!)).toEqual(MUTOPIA_SONGS.includes(id) ? ['R', 'easy', 'full'] : ['R', 'easy']);
   });
 
-  it.each(Object.entries(MUTOPIA_EDITIONS))('%s (full) is licensed and credited to its Mutopia edition', (id, { page, file }) => {
+  it.each(Object.entries({ ...MUTOPIA_EDITIONS, furElise: { page: 931, file: 'fur-elise-full.musicxml' } }))('%s (full) is licensed and credited to its Mutopia edition', (id, { page, file }) => {
     const song = songById(id);
     expect(song).toBeDefined();
     expect(song!.fullLicense).toMatch(/mutopia/i);

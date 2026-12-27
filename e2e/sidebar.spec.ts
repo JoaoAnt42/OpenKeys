@@ -520,22 +520,7 @@ for (const [where, use, link] of [
   });
 }
 
-const headlines = (text: string) =>
-  [...text.matchAll(/(?:<title>|<h1[^>]*>|class="brand"[^>]*>|(?:og:site_name|og:title|twitter:title|application-name|apple-mobile-web-app-title|og:image:alt)" content="|^# )([^<"\n]*)/gm)].map(
-    (match) => match[1],
-  );
-
-const ownAddresses = (text: string) => {
-  const found = [...text.matchAll(/(?:rel="canonical" href="|(?:og:url|og:image|twitter:image)" content="|^- (?:App|How it works|Comparison[^:\n]*): |^> \w+ \()([^\s")]+)/gm)].map(
-    (match) => match[1],
-  );
-  for (const [, json] of text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g))
-    JSON.parse(json, (key, value) => {
-      if (['url', 'item', 'image', 'screenshot'].includes(key)) found.push(String(value));
-      return value;
-    });
-  return found;
-};
+const CREDIT = /PaulJoshi\/OpenKeys|OpenKeys(<\/a>)? by Paul Joshi|OpenKeys, the original/g;
 
 for (const path of ['/', '/llms.txt', '/learn-piano-free/', '/alternatives/', '/yousician-alternative/', '/synthesia-alternative/', '/simply-piano-alternative/', '/flowkey-alternative/']) {
   test(`${path} is Duetkeys at its own address, with its own source and a credit to the original`, async ({ request }) => {
@@ -543,13 +528,11 @@ for (const path of ['/', '/llms.txt', '/learn-piano-free/', '/alternatives/', '/
     expect(response.ok()).toBe(true);
     const text = await response.text();
     expect(text).toContain('github.com/JoaoAnt42/duetkeys');
-    expect(text).not.toContain('github.com/JoaoAnt42/OpenKeys');
     expect(text).toContain('Paul Joshi');
     expect(text).toContain('github.com/PaulJoshi/OpenKeys');
     expect(text).toContain('Duetkeys');
-    expect(headlines(text).filter((headline) => headline.includes('OpenKeys'))).toEqual([]);
     expect(text).toContain(path === '/llms.txt' ? `App: ${APP}/` : `rel="canonical" href="${APP}${path}"`);
-    expect(ownAddresses(text).filter((address) => address.includes('openkeys.live'))).toEqual([]);
+    expect(text.replace(CREDIT, '')).not.toMatch(/openkeys/i);
   });
 }
 
@@ -560,6 +543,14 @@ test('robots.txt and the sitemap point only at the public address', async ({ req
     expect(addresses).not.toHaveLength(0);
     expect(addresses.filter((address) => !address.startsWith(`${APP}/`))).toEqual([]);
   }
+});
+
+test('a missing address has its own page, which search engines skip, and hashed files are kept for a year', async ({ request }) => {
+  const missing = await (await request.get('/404.html')).text();
+  expect(missing).toContain('Page not found');
+  expect(missing).toContain('content="noindex"');
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain('404');
+  expect(await (await request.get('/_headers')).text()).toMatch(/^\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable$/m);
 });
 
 test('the installed app is named Duetkeys', async ({ request }) => {

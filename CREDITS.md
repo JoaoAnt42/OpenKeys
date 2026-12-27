@@ -47,7 +47,7 @@
 ## Music
 
 The built-in songs are public-domain compositions (Beethoven, Bach, Mozart, Chopin, Clementi, Burgmüller,
-Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional melodies) **arranged by the OpenKeys project** and released under CC0, with these exceptions:
+Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional melodies) **arranged by the OpenKeys and Duetkeys projects** and released under CC0, with these exceptions:
 
 - **Gymnopédie No. 1, full version** (`src/core/content/scores/gymnopedie-1-full.musicxml`): notes, dynamics,
   hairpins and slurs from the [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37) edition
@@ -57,7 +57,8 @@ Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional me
 - **Seven more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. Duetkeys
   converted the notes, dynamics, articulation, pedalling and fingering to MusicXML, left out slurs and text markings,
   and set the tempo. Two changes from the editions: a B flat in bar 85 of the waltz, as in bar 12, where the edition has
-  B natural, and the left-hand fingering of bar 7 of the Arabesque, which was upside down:
+  B natural, and the left-hand fingering of bar 7 of the Arabesque, which was upside down.
+  The Für Elise edition only marks *pp*, so Duetkeys added the other dynamics, which are CC0:
 
   | Piece | File in `src/core/content/scores` | Edition | Typeset by |
   | --- | --- | --- | --- |

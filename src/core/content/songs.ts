@@ -8,7 +8,7 @@ import turkishMarchFullXml from './scores/mozart-turkish-march-full.musicxml?raw
 import musetteFullXml from './scores/musette-in-d-full.musicxml?raw';
 
 /**
- * Built-in songs: compositions in the public domain, arranged by the OpenKeys project
+ * Built-in songs: compositions in the public domain, arranged by the OpenKeys and Duetkeys projects
  * (arrangements released under CC0 / MIT with the code). Written in ABC; graded versions:
  * "Right hand" (derived), "Easy" (two hands, simple left hand) and sometimes "Full".
  * A full version can instead be a bundled MusicXML score (`fullMusicXml`), but only one the
@@ -24,12 +24,12 @@ export interface BuiltInSong {
   full?: string;
   /** Full version as MusicXML, used instead of `full` (keeps the score's own layout and fingering). */
   fullMusicXml?: string;
-  /** Licence line for the MusicXML full version, which is not an OpenKeys arrangement. */
+  /** Licence line for the MusicXML full version, which is not one of our arrangements. */
   fullLicense?: string;
   tags: string[];
 }
 
-export const SONG_LICENSE = 'Public-domain composition; arrangement © OpenKeys contributors, CC0';
+export const SONG_LICENSE = 'Public-domain composition; arrangement © OpenKeys and Duetkeys contributors, CC0';
 const MUTOPIA_LICENSE = 'Public-domain composition and Mutopia Project edition, also in the public domain';
 
 const TWINKLE_WORDS = 'Twin-kle, twin-kle, lit-tle star, How I won-der what you are! Up a-bove the world so high, Like a dia-mond in the sky. Twin-kle, twin-kle, lit-tle star, How I won-der what you are!';

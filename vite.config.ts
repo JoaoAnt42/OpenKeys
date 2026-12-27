@@ -38,8 +38,7 @@ export default defineConfig({
         globIgnores: ['samples/**', 'models/**'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
-        // The static info pages (site/pages.mjs) are written after this build; never answer them with the app.
-        navigateFallbackDenylist: [/^\/(learn-piano-free|alternatives|[a-z-]+-alternative)\/?/],
+        navigateFallbackAllowlist: [new RegExp(`^${base}(index\\.html)?(\\?|$)`)],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes('/models/'),

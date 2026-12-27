@@ -1,3 +1,4 @@
+import { exportBackup } from '../core/progress/progress';
 import { importScoreFile, ImportError } from '../core/score/import';
 import { AUDIO_ACCEPT, importAudio, isAudioFile } from './audioImport';
 import { useApp } from './store';
@@ -59,4 +60,8 @@ export function downloadText(name: string, text: string, type = 'application/jso
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+export async function downloadBackup(): Promise<void> {
+  downloadText(`duetkeys-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup());
 }

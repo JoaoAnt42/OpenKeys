@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_SONGS } from '../../src/core/content/songs';
 import { builtInScore, builtInVariants } from '../../src/core/progress/library';
+import { scoreHasDynamics } from '../../src/core/judge/dynamics';
 import { validateScore } from '../../src/core/score/validate';
 import { estimateDifficulty } from '../../src/core/score/difficulty';
 import { handEnd, lastBar } from '../helpers';
@@ -60,6 +61,8 @@ describe('bundled MusicXML full versions', () => {
     expect(pitches(run.slice(0, top + 1))).toEqual([57, 60, 64, 69, 72, 76, 74, 72, 71, 69, 72, 76, 81, 84, 88, 86, 84, 83, 81, 84, 88, 93, 96, 100]);
     expect(Math.max(...pitches(main))).toBe(100);
 
+    expect(main.filter((n) => n.finger)).toEqual([]);
+    expect(scoreHasDynamics(s)).toBe(true);
     expect([0, 9, 63, 99, 108, 126].map(barStart)).toEqual([[76], [76], [40, 71], [52, 56, 64, 71], [45, 72], [33, 45, 69]]);
   });
 

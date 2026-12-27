@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { progressOverview, type ProgressOverview } from '../../core/progress/stats';
 import { useApp } from '../store';
 import { BarChart, TrendChart } from '../charts/Charts';
-import { exportBackup } from '../../core/progress/progress';
-import { downloadText } from '../importer';
+import { downloadBackup } from '../importer';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -107,7 +106,7 @@ export function ProgressScreen() {
             </div>
             <p className="small muted">Reading comes from wait-mode and play-along accuracy, rhythm from timing, hand independence from two-hand takes, dynamics from MIDI or mic takes on pieces with dynamics.</p>
           </section>
-          <button className="btn" onClick={async () => downloadText(`duetkeys-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup())}>
+          <button className="btn" onClick={() => void downloadBackup()}>
             Export all progress (JSON)
           </button>
         </>

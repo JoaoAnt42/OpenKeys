@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { useApp } from '../store';
 import { midiToName } from '../../core/music';
 import type { Settings } from '../../core/settings';
-import { exportBackup, importBackup } from '../../core/progress/progress';
-import { downloadText } from '../importer';
+import { importBackup } from '../../core/progress/progress';
+import { downloadBackup } from '../importer';
 import { runtime } from '../runtime';
 import { InputSettings } from './settings/InputSettings';
 import { About } from './settings/About';
@@ -153,7 +153,7 @@ export function SettingsScreen() {
             Duetkeys has no server and no account. Progress, imported pieces and calibration are stored in this browser. Export a backup to move them to another device.
           </p>
           <div className="row">
-            <button className="btn primary" onClick={async () => downloadText(`duetkeys-backup-${new Date().toISOString().slice(0, 10)}.json`, await exportBackup())}>
+            <button className="btn primary" onClick={() => void downloadBackup()}>
               Export backup
             </button>
             <button

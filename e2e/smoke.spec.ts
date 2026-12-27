@@ -21,7 +21,7 @@ test('computer keys play and light the on-screen keyboard', async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test('reloads offline after the first load', async ({ page, context }) => {
+test('reloads offline after the first load, and still shows the page for a missing address', async ({ page, context }) => {
   await page.goto('/');
   // Wait until the service worker has installed (precached the app shell) and activated.
   await page.evaluate(async () => {
@@ -31,6 +31,9 @@ test('reloads offline after the first load', async ({ page, context }) => {
   });
   await page.reload();
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await page.goto('/404.html');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await page.goto('/');
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText('Duetkeys').first()).toBeVisible();
