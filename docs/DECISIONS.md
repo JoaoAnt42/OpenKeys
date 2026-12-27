@@ -223,4 +223,3 @@ frustrating feedback**. This file records those choices and why.
     once, so it's one verse, or the chorus, in the original language. They're ABC `w:` lines, so typed and
     imported tunes get them too. Turning them off strips them from the sheet's MusicXML, because OSMD's
     `drawLyrics: false` keeps the empty space.
-||||||| b265e16
