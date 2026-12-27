@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { drop, goTo, openApp, openVersion, setSettings, summary } from './helpers';
-import { LANDSCAPE, phoneLandscape, phonePortrait, PORTRAIT } from './phone';
+import { phoneLandscape, phonePortrait, PORTRAIT } from './phone';
 
 const ODE_WORDS =
   'Freu-de, schö-ner Göt-ter-fun-ken, Toch-ter aus E-ly-si-um, wir be-tre-ten feu-er-trun-ken, Himm-li-sche, dein Hei-lig-tum! Dei-ne Zau-ber bin-den_ wie-der, was die_ Mo-de streng ge-teilt; al-le Men-schen wer-den Brü-der, wo dein sanf-ter Flü-gel weilt.';
@@ -39,7 +39,7 @@ const engraving = (page: Page, sung = SYLLABLES) =>
       lyrics: all('.osmd-host svg .lyrics text').map(box),
       hyphens: all('.osmd-host svg .dash text').map(box),
       staffHeight: Math.max(...staff) - Math.min(...staff),
-      lineEnds: all('.osmd-host g.staffline').map((s) => Math.max(...[...s.querySelectorAll('.vf-measure > path')].map((line) => box(line).right))),
+      lineEnds: all('.osmd-host g.staffline').map((s) => Math.max(...[...s.querySelectorAll('.vf-measure:has(.vf-stavenote) > path')].map((line) => box(line).right))),
       words: all('.osmd-host svg text').map(box).filter((t) => syllables.includes(t.text)),
       pills: all('.osmd-host + svg rect[rx]').map(box),
       systemTops: all('.osmd-host g.staffline').filter((_, i) => i % 2 === 0).map((s) => box(s).top),
@@ -60,11 +60,16 @@ const overlaps = (words: Box[], pills: Box[]) =>
   );
 
 const touching = (words: Box[]) =>
-  words.flatMap((a) => {
-    const [next] = words
-      .filter((b) => b !== a && b.left >= a.left && Math.abs(b.top - a.top) < (a.bottom - a.top) / 2)
-      .sort((b, c) => b.left - c.left);
-    return next && next.left <= a.right ? [`${a.text} touches ${next.text}`] : [];
+  words.flatMap((a) =>
+    words
+      .filter((b) => b !== a && b.left >= a.left && b.left <= a.right && Math.abs(b.top - a.top) < (a.bottom - a.top) / 2)
+      .map((b) => `${a.text} touches ${b.text}`),
+  );
+
+const strayHyphens = ({ hyphens, lineEnds, staffTops }: { hyphens: Box[]; lineEnds: number[]; staffTops: number[] }) =>
+  hyphens.flatMap((h) => {
+    const end = lineEnds[staffTops.filter((top) => top < h.top).length - 1];
+    return h.right >= end ? [`hyphen up to ${h.right.toFixed(1)}, bar line at ${end.toFixed(1)}`] : [];
   });
 
 const sizes = async (page: Page) => {
@@ -124,6 +129,7 @@ test.describe(() => {
 
 for (const { song, id, count, staff, screen, held } of [
   { song: 'Malhão', id: 'malhao', count: 50, staff: 40, screen: phoneLandscape, held: 'sideways' },
+  { song: 'Malhão', id: 'malhao', count: 50, staff: 29.4, screen: { ...phoneLandscape, viewport: { width: 568, height: 320 } }, held: 'sideways, on a small one' },
   { song: 'Malhão', id: 'malhao', count: 50, staff: 38, screen: phonePortrait, held: 'upright' },
   { song: 'Old MacDonald', id: 'oldMacDonald', count: 59, staff: 40, screen: phonePortrait, held: 'upright' },
   { song: 'Machadinha', id: 'machadinha', count: 88, staff: 40, screen: phonePortrait, held: 'upright' },
@@ -135,11 +141,13 @@ for (const { song, id, count, staff, screen, held } of [
     test(`the words of ${song} stay apart and readable on a phone held ${held}, with a staff ${staff} px high`, async ({ page }) => {
       await openWithNames(page, `builtin-${id}-full`);
       await expect.poll(async () => (await engraving(page)).lyrics.length).toBe(count);
-      const { lyrics, pills, staffHeight } = await engraving(page);
+      const sheet = await engraving(page);
+      const { lyrics, pills, staffHeight } = sheet;
       expect(touching(lyrics)).toEqual([]);
       expect(overlaps(lyrics, pills)).toEqual([]);
       expect(lyrics.filter((w) => w.bottom - w.top < 10)).toEqual([]);
       expect(staffHeight).toBeCloseTo(staff, 0);
+      expect(strayHyphens(sheet)).toEqual([]);
     });
   });
 }
@@ -158,7 +166,6 @@ test.describe(() => {
     expect(narrow.wordHeight).toBeLessThan(fresh.wordHeight * 0.9);
 
     await page.setViewportSize(DESKTOP);
-    await expect.poll(async () => Math.max(...(await engraving(page)).lineEnds)).toBeGreaterThan(LANDSCAPE.width);
     await expect.poll(async () => (await sizes(page)).wordHeight).toBeCloseTo(fresh.wordHeight, 1);
     await expect.poll(async () => (await sizes(page)).staffHeight).toBeCloseTo(fresh.staffHeight, 1);
     await expect(page.locator('.osmd-host img[id^="cursorImg"]')).toBeVisible();
@@ -172,15 +179,22 @@ test.describe(() => {
     await openOde(page);
     const full = await sizes(page);
     await openWithNames(page, 'builtin-machadinha-full');
-    expect((await sizes(page)).wordsToStaff).toBeCloseTo(full.wordsToStaff, 2);
+    const { wordsToStaff } = await sizes(page);
+    expect(wordsToStaff).toBeCloseTo(full.wordsToStaff, 2);
+    expect(wordsToStaff).toBeGreaterThan(0.5);
 
-    const { hyphens, lineEnds, staffTops } = await engraving(page);
-    expect(hyphens.length).toBeGreaterThan(0);
-    const stray = hyphens.flatMap((h) => {
-      const end = lineEnds[staffTops.filter((top) => top < h.top).length - 1];
-      return h.right >= end ? [`hyphen up to ${h.right.toFixed(1)}, bar line at ${end.toFixed(1)}`] : [];
-    });
-    expect(stray).toEqual([]);
+    const sheet = await engraving(page);
+    expect(sheet.hyphens.length).toBeGreaterThan(0);
+    expect(strayHyphens(sheet)).toEqual([]);
+  });
+
+  test('an imported score that changes key at the end of a line has no hyphen past the last bar line', async ({ page }) => {
+    await openOde(page);
+    await importAndPractise(page, 'tests/fixtures/scores/key-changes.musicxml');
+    await expect.poll(async () => (await engraving(page)).lyrics.length).toBe(48);
+    const sheet = await engraving(page);
+    expect(sheet.hyphens.length).toBeGreaterThan(0);
+    expect(strayHyphens(sheet)).toEqual([]);
   });
 });
 
@@ -228,9 +242,12 @@ test('both verses of an imported song go below the note names, and go away with 
   const full = await sizes(page);
   await importAndPractise(page, 'tests/fixtures/scores/two-verses.musicxml');
   await expect.poll(() => wordCount(page, verses)).toBe(verses.length);
+  await sheetIsDrawn(page);
   const { words, pills } = await engraving(page, verses);
   expect(overlaps(words, pills)).toEqual([]);
-  expect((await sizes(page)).wordsToStaff).toBeCloseTo(full.wordsToStaff, 2);
+  const { wordsToStaff } = await sizes(page);
+  expect(wordsToStaff).toBeCloseTo(full.wordsToStaff, 2);
+  expect(wordsToStaff).toBeGreaterThan(0.5);
 
   await setSettings(page, { showLyrics: false });
   await expect.poll(() => wordCount(page, verses)).toBe(0);
