@@ -100,7 +100,7 @@ describe('words of the built-in songs', () => {
 describe('a built-in song', () => {
   it('comes with words, unless it is listed as instrumental', () => {
     const silent = BUILT_IN_SONGS.filter((song) => builtInVariants(song).some((variant) => !words(builtInScore(song, variant))));
-    expect(silent.map((song) => song.id)).toEqual(INSTRUMENTAL);
+    expect(silent.map((song) => song.id).sort()).toEqual([...INSTRUMENTAL].sort());
   });
 });
 

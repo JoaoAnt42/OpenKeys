@@ -444,7 +444,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'donaAnica',
     title: 'Senhora Dona Anica',
     composer: 'Traditional (Portuguese)',
-    blurb: 'Every note comes in pairs, in two short phrases.',
+    blurb: 'Repeated notes in two short phrases, each sung twice.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Senhora Dona Anica', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=110\nK:C\n') +
       `V:1 clef=treble\nG | c c G G | c c G G | e e d d | c2 z G | c c G G | c c G G | e e d d | c2 z d/d/ | d A A A | A G G G | A A B B | c2 z d/d/ | d A A A | A G G G | A A B B | c3 |]\n` +
