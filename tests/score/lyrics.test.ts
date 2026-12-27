@@ -22,6 +22,7 @@ const SONGS_WITH_WORDS = [
   { id: 'greensleeves', bare: [4, 9, 14, 23, 28], opening: 'Alas, my love, you do me wrong,', closing: 'delighting in your company.' },
   { id: 'oldMacDonald', bare: [], opening: 'Old MacDonald had a farm,', closing: 'Old MacDonald had a farm, EIEIO!' },
   { id: 'silentNight', bare: [1, 5, 17, 38, 40], opening: 'Silent night, holy night,', closing: 'sleep in heavenly peace.' },
+  { id: 'largo', bare: [], opening: "Goin' home, goin' home, I'm a goin' home;", closing: "goin' to fear no more." },
   { id: 'pombinhas', bare: [], opening: 'As pombinhas da Catrina', closing: 'ao pombal de São João.' },
   { id: 'atireiOPau', bare: [], opening: 'Atirei o pau ao gatoto,', closing: 'que o gato deu: miau!' },
   { id: 'caminhoDeViseu', bare: [], opening: 'Indo eu, indo eu, a caminho de Viseu,', closing: "ora arreda lá p'ra trás!" },

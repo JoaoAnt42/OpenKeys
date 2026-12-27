@@ -244,6 +244,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major'],
     easy: H('Largo from the New World Symphony', 'C:Antonín Dvořák\nM:4/4\nL:1/4\nQ:1/4=56\nK:C\n') +
       `V:1 clef=treble\n!p!E3/2 G/ G2 | E3/2 D/ C2 | D E G3/2 E/ | D4 | E3/2 G/ G2 | E3/2 D/ C2 | D E D3/2 C/ | C4 | A3/2 c/ c2 | B G A2 | A3/2 c/ B G | A4 | E3/2 G/ G2 | E3/2 D/ C2 | D E D3/2 C/ | C4 |]\n` +
+      `w: Go-in' home, go-in' home, I'm a go-in' home; qui-et-like, some still day, I'm just go-in' home. It's not far, just close by, through an o-pen door; work all done, care laid by, goin' to fear no more.\n` +
       `V:2 clef=bass\n!p!C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | C,4 | F,,4 | E,,2 F,,2 | F,,2 E,,2 | F,,4 | C,4 | C,4 | G,,4 | C,4 |]\n`,
   },
   {

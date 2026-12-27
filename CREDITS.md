@@ -69,3 +69,6 @@ Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional me
   | Chopin, Waltz Op. 64 No. 1 | `chopin-minute-waltz-full.musicxml` | [483](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=483) | Magnus Lewis-Smith |
   | Mozart, Rondo alla Turca, K. 331 | `mozart-turkish-march-full.musicxml` | [108](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108) | Rune Zedeler and Chris Sawer |
   | Joplin, The Entertainer | `joplin-entertainer-full.musicxml` | [263](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263) | Chris Sawer |
+
+The words under the notes are traditional or in the public domain. Largo's are from *Goin' Home* (1922), by
+William Arms Fisher.
