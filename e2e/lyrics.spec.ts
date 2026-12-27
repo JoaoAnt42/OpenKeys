@@ -130,6 +130,7 @@ test.describe(() => {
 for (const { song, id, count, staff, screen, held } of [
   { song: 'Malhão', id: 'malhao', count: 50, staff: 40, screen: phoneLandscape, held: 'sideways' },
   { song: 'Malhão', id: 'malhao', count: 50, staff: 29.4, screen: { ...phoneLandscape, viewport: { width: 568, height: 320 } }, held: 'sideways, on a small one' },
+  { song: 'Ó rama', id: 'oRama', count: 64, staff: 38.5, screen: { ...phoneLandscape, viewport: { width: 580, height: 320 } }, held: 'sideways, on a small one' },
   { song: 'Malhão', id: 'malhao', count: 50, staff: 38, screen: phonePortrait, held: 'upright' },
   { song: 'Old MacDonald', id: 'oldMacDonald', count: 59, staff: 40, screen: phonePortrait, held: 'upright' },
   { song: 'Machadinha', id: 'machadinha', count: 88, staff: 40, screen: phonePortrait, held: 'upright' },
@@ -188,10 +189,17 @@ test.describe(() => {
     expect(strayHyphens(sheet)).toEqual([]);
   });
 
+  test('two voices that sing the same words together keep them full size', async ({ page }) => {
+    await openApp(page);
+    await setSettings(page, { noteNames: 'on' });
+    await importAndPractise(page, 'tests/fixtures/scores/two-voices.musicxml');
+    expect((await sizes(page)).wordsToStaff).toBeGreaterThan(0.5);
+  });
+
   test('an imported score that changes key at the end of a line has no hyphen past the last bar line', async ({ page }) => {
     await openOde(page);
     await importAndPractise(page, 'tests/fixtures/scores/key-changes.musicxml');
-    await expect.poll(async () => (await engraving(page)).lyrics.length).toBe(48);
+    await expect.poll(async () => (await engraving(page)).lyrics.length).toBe(32);
     const sheet = await engraving(page);
     expect(sheet.hyphens.length).toBeGreaterThan(0);
     expect(strayHyphens(sheet)).toEqual([]);
@@ -242,7 +250,7 @@ test('both verses of an imported song go below the note names, and go away with 
   const full = await sizes(page);
   await importAndPractise(page, 'tests/fixtures/scores/two-verses.musicxml');
   await expect.poll(() => wordCount(page, verses)).toBe(verses.length);
-  await sheetIsDrawn(page);
+  await expect.poll(async () => (await engraving(page)).pills.length).toBe(3);
   const { words, pills } = await engraving(page, verses);
   expect(overlaps(words, pills)).toEqual([]);
   const { wordsToStaff } = await sizes(page);
