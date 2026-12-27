@@ -112,6 +112,17 @@ describe('words written in ABC', () => {
     expect(written).toEqual(['Glo', 'ri', 'low', 'a', 'notes']);
   });
 
+  it('writes a syllable once on a note drawn as two tied ones', () => {
+    expect(writtenLyrics(exportMusicXml(parseAbc('X:1\nM:4/4\nL:1/8\nK:C\nC5 D3 |]\nw: long end\n')))).toEqual([[['long', 'single']], [], [['end', 'single']]]);
+  });
+
+  it('keeps the word of a note another voice plays at the same time', () => {
+    const unison = 'X:1\nM:4/4\nL:1/4\n%%score (A S) | B\nK:C\nV:A clef=treble\nV:S clef=treble\nV:B clef=bass\n[V:A] c4 |]\n[V:S] c4 |]\nw: oh\n[V:B] C,4 |]\n';
+    const xml = exportMusicXml(parseAbc(unison));
+    expect(writtenLyrics(xml)).toEqual([[['oh', 'single']], []]);
+    expect(xml.match(/<pitch>/g)).toHaveLength(2);
+  });
+
   it('drops a malformed word from an OpenKeys file and keeps the good ones', () => {
     const score = parseAbc(SMALL);
     const file = serializeScore({ ...score, notes: score.notes.map((n, i) => (i === 0 ? { ...n, lyric: {} as never } : n)) });
