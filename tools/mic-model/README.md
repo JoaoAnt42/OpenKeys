@@ -23,7 +23,7 @@ Only use sounds whose licence allows it: the Salamander recordings are CC-BY 3.0
 
 ## Licence
 
-The trained weights (`src/core/input/mic/keymodel.weights.ts`) are part of Duetkeys and are released under the
+The trained weights (`src/core/input/mic/keymodel.weights.ts`) are part of OpenKeys and are released under the
 project's [MIT licence](../../LICENSE), like the code. You can use them in other projects, including closed-source
 and commercial ones, and convert them to another format, as long as you keep the copyright and licence notice.
 
@@ -35,6 +35,6 @@ The model was trained only on:
   rooms and microphones, and synthetic voices, typing, knocks and other noises.
 
 No recordings of people and no other datasets were used, and the weights contain none of the recordings. Whether
-CC-BY 3.0 asks for credit on a model trained from these recordings is not settled; Duetkeys does not require it,
+CC-BY 3.0 asks for credit on a model trained from these recordings is not settled; OpenKeys does not require it,
 but we recommend crediting the Salamander Grand Piano by Alexander Holm (CC-BY 3.0) next to the OpenKeys notice.
 If you ship the samples themselves, CC-BY 3.0 applies to them.

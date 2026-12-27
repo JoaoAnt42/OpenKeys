@@ -180,7 +180,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
       `V:1 clef=treble\n!pp!e^d | e^d e B =d c | A2 z C E A | B2 z E ^G B | c2 z E e^d | e^d e B =d c | A2 z C E A | B2 z E c B | A6 |]\n` +
       `V:2 clef=bass\nz2 | z6 | A,,E,A, z3 | E,,E,^G, z3 | A,,E,A, z3 | z6 | A,,E,A, z3 | E,,E,^G, z3 | [A,,E,A,]6 |]\n`,
     fullMusicXml: furEliseFullXml,
-    fullLicense: 'Public-domain composition; arrangement by Verona (pianolessenassen.nl), free to use',
+    fullLicense: MUTOPIA_LICENSE,
   },
   {
     id: 'preludeC',
