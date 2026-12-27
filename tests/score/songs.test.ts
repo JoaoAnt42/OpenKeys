@@ -29,8 +29,8 @@ describe('bundled songs', () => {
     }
   }
 
-  it('has 30 songs with unique ids', () => {
-    expect(BUILT_IN_SONGS.length).toBe(30);
+  it('has 43 songs with unique ids', () => {
+    expect(BUILT_IN_SONGS.length).toBe(43);
     expect(new Set(BUILT_IN_SONGS.map((s) => s.id)).size).toBe(BUILT_IN_SONGS.length);
   });
 });

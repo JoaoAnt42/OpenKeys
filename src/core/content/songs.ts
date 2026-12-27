@@ -385,6 +385,149 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
       `w: Ó o-li-vei-ra da ser-ra, o ven-to le-va a flor, ó o-li-vei-ra da ser-ra, o ven-to le-va a flor, ó-i-ó-ai, só a mim nin-guém me le-va, ó-i-ó-ai, p'ra o pé do meu a-mor, ó-i-ó-ai, só a mim nin-guém me le-va, ó-i-ó-ai, p'ra o pé do meu a-mor.\n` +
       `V:2 clef=bass\nC,4 | C,4 | D,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | C,4 | D,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 |]\n`,
   },
+  {
+    id: 'alecrim',
+    title: 'Alecrim',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'Mostly steps, with short repeated notes.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('Alecrim', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=116\nK:C\n') +
+      `V:1 clef=treble\nG3 F | E2 E D | E2 G2 | F F F E | F2 G2 | F F F E | F2 G2 | E2 E2 | G3 F | E2 E D | E2 G2 | F F F E | F2 G2 | F F F E | F2 G2 | E2 E2 | z C C C | A2 A A | B2 A2 | G2 G2 | A2 G2 | F F F A | G2 F2 | E4 | z C C C | A2 A A | B2 A2 | G2 G2 | A2 G2 | F F F A | G2 F2 | E4 |]\n` +
+      `w: A-le-crim, a-le-crim doi-ra-do que nas-ce no mon-te sem ser se-me-a-do. A-le-crim, a-le-crim doi-ra-do que nas-ce no mon-te sem ser se-me-a-do. Ai, meu a-mor, quem te dis-se~a ti que~a flor do mon-te e-ra~o a-le-crim? Ai, meu a-mor, quem te dis-se~a ti que~a flor do mon-te e-ra~o a-le-crim?\n` +
+      `V:2 clef=bass\nC,4 | C,4 | C,4 | G,,4 | G,,4 | G,,4 | G,,4 | C,4 | C,4 | C,4 | C,4 | G,,4 | G,,4 | G,,4 | G,,4 | C,4 | C,4 | F,,4 | G,,4 | C,4 | F,,4 | G,,4 | G,,4 | C,4 | C,4 | F,,4 | G,,4 | C,4 | F,,4 | G,,4 | G,,4 | C,4 |]\n`,
+  },
+  {
+    id: 'josezito',
+    title: 'Josezito, já te tenho dito',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'A scolding song in A minor, with one black key: G sharp.',
+    tags: ['beginner', 'A minor', '3/4'],
+    easy: H('Josezito, já te tenho dito', 'C:Traditional (Portuguese)\nM:3/4\nL:1/8\nQ:1/4=112\nK:Am\n') +
+      `V:1 clef=treble\nE E | A A E E c c | B B E E c c | B B ^G A B c | A4 E E | A A E E c c | B B E E c c | B B ^G A B c | A4 d c | B A ^G A B A | D D F F A A | E E ^G A B c | A4 d c | B A ^G A B A | D D F F A A | E E ^G A B c | A4 |]\n` +
+      `w: Jo-se-zi-to, já te te-nho di-to que não é bo-ni-to an-dares m'a~en-ga-nar! Jo-se-zi-to, já te te-nho di-to que não é bo-ni-to an-dares m'a~en-ga-nar! Cho-ra~a-go-ra, Jo-se-zi-to, cho-ra, que me vou em-bo-ra pra não mais vol-tar! Cho-ra~a-go-ra, Jo-se-zi-to, cho-ra, que me vou em-bo-ra pra não mais vol-tar!\n` +
+      `V:2 clef=bass\nz2 | A,6 | E,6 | E,6 | A,6 | A,6 | E,6 | E,6 | A,6 | E,6 | D,6 | E,6 | A,6 | E,6 | D,6 | E,6 | A,4 |]\n`,
+  },
+  {
+    id: 'marEnrola',
+    title: 'O mar enrola na areia',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'A swaying tune that rolls like the sea.',
+    tags: ['beginner', 'C major', '6/8'],
+    easy: H('O mar enrola na areia', 'C:Traditional (Portuguese)\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\n') +
+      `V:1 clef=treble\nG | E2 G E G G | F B2 z2 G | F2 G F G G | E c2 z2 G | E2 G E G G | F B2 z3 | G A B c d e | d c2 z2 G | E2 G E G G | F B2 z2 G | F2 G F G G | E c2 z2 G | E2 G E G G | F B2 z3 | G A B c d e | d c2 z3 | c c c d d d | d2 B c2 c | c2 A B B B | G F2 z3 | B B B c c c | c2 A B2 B | B2 G A A A | F E2 z3 | c c c d d d | d2 B c2 c | c2 A B B B | G F2 z3 | B B B c c c | c2 A B2 B | B2 G A A A | F E2 z2 G | E2 G E G G | F B2 z2 G | F2 G F G G | E c2 z2 G | E2 G E G G | F B2 z3 | G A B c d e | d c4 |]\n` +
+      `w: O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._ O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._ O mar tam-bém é ca-sa-do, ai, a-té o mar tem mu-lher,_ é ca-sa-do com a~a-rei-a, ai, po-de vê-la quan-do quer._ O mar tam-bém é ca-sa-do, ai, a-té o mar tem mu-lher,_ é ca-sa-do com a~a-rei-a, ai, po-de vê-la quan-do quer._ O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._\n` +
+      `V:2 clef=bass\nz | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | F,,3 G,,3 | G,,6 | G,,6 | F,,3 G,,3 | G,,6 | C,6 | C,6 | G,,6 | F,,3 G,,3 | G,,6 | G,,6 | F,,3 G,,3 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,5 |]\n`,
+  },
+  {
+    id: 'papagaioLoiro',
+    title: 'Papagaio loiro',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'Three short verses on five notes and one stretch to A.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('Papagaio loiro', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=94\nK:C\n') +
+      `V:1 clef=treble\nG G E F | G2 G2 | G A G F | E2 C2 | E G F E | G2 D2 | D F E D | C2 C2 | G G E F | G2 G2 | G A G F | E2 C2 | E G F E | G2 D2 | D F E D | C2 C2 | G G E F | G2 G2 | G A G F | E2 C2 | E G F E | G2 D2 | D F E D | C2 C2 |]\n` +
+      `w: Pa-pa-gai-o loi-ro, de bi-co doi-ra-do, le-va-me~es-ta car-ta, pa-ra~o ou-tro la-do! Pa-ra~o ou-tro la-do, pa-ra~a ou-tra mar-gem, pa-pa-gai-o loi-ro, de lin-da plu-ma-gem! De lin-da plu-ma-gem, lin-da co-mo oi-ro, le-va-me~es-ta car-ta, pa-pa-gai-o loi-ro!\n` +
+      `V:2 clef=bass\nC,4 | C,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | C,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | C,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 |]\n`,
+  },
+  {
+    id: 'marianita',
+    title: 'Os olhos da Marianita',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'Quick pairs of notes; it starts in C major and ends in A minor.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('Os olhos da Marianita', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=90\nK:C\n') +
+      `V:1 clef=treble\nG, | C C/C/ C E | G G2 A | G F/E/ D F | E C z G, | C C/C/ C E | G G2 A | G F/E/ D F | E2 z E | E D/C/ B, D | C A,2 C | B, B,/D/ C B, | A,2 z E | E D/C/ B, D | C A,2 C | B, B,/D/ C B, | A,3 |]\n` +
+      `w: Os o-lhos da Ma-ria-ni-ta são ver-des cor do li-mão._ Os o-lhos da Ma-ria-ni-ta são ver-des cor do li-mão. Ai sim, Ma-ria-ni-ta~ai sim,_ ai não, Ma-ria-ni-ta~ai não. Ai sim, Ma-ria-ni-ta~ai sim,_ ai não, Ma-ria-ni-ta~ai não.\n` +
+      `V:2 clef=bass\nz | C,4 | C,4 | G,,4 | C,4 | C,4 | C,4 | G,,4 | C,4 | E,,4 | A,,4 | E,,4 | A,,4 | E,,4 | A,,4 | E,,4 | A,,3 |]\n`,
+  },
+  {
+    id: 'donaAnica',
+    title: 'Senhora Dona Anica',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'Every note comes in pairs, in two short phrases.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('Senhora Dona Anica', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=110\nK:C\n') +
+      `V:1 clef=treble\nG | c c G G | c c G G | e e d d | c2 z G | c c G G | c c G G | e e d d | c2 z d/d/ | d A A A | A G G G | A A B B | c2 z d/d/ | d A A A | A G G G | A A B B | c3 |]\n` +
+      `w: Se-nho-ra Do-na~A-ni-ca, ve-nha~a-bai-xo~ao seu jar-dim. Se-nho-ra Do-na~A-ni-ca, ve-nha~a-bai-xo~ao seu jar-dim. Ve-nha ver os jar-di-nei-ros a fa-zer as-sim, as-sim. Ve-nha ver os jar-di-nei-ros a fa-zer as-sim, as-sim.\n` +
+      `V:2 clef=bass\nz | C,4 | C,4 | C,2 G,,2 | C,4 | C,4 | C,4 | C,2 G,,2 | C,4 | D,4 | C,4 | G,,4 | C,4 | D,4 | C,4 | G,,4 | C,3 |]\n`,
+  },
+  {
+    id: 'eraUmaVezUmCavalo',
+    title: 'Era uma vez um cavalo',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'A merry-go-round song with rests to count.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('Era uma vez um cavalo', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=120\nK:C\n') +
+      `V:1 clef=treble\nG2 E G | c2 B A | G2 E2 | z2 G G | F2 D E | F G A B | G4 | z4 | G2 E G | c2 B A | G2 E2 | z2 G G | F F D E | F G A B | c4 | z2 c c | A2 A A | A z c c | G2 G G | G z c c | B B B B | B G A B | c2 c c | c z c c | A2 A A | A z c c | G2 G G | G z c c | B B B B | B G A B | c2 c c | c4 |]\n` +
+      `w: E-ra~u-ma vez um ca-va-lo que vi-vi-a num lin-do car-ro-cel. E-ra tão lin-do~e tão be-lo, ca-va-li-nho, ca-va-li-nho de pa-pel. A cor-rer (chá lá lá), a sal-tar (chá lá lá), ca-va-li-nho não sa-í-a do lu-gar (chá lá lá). A cor-rer (chá lá lá), a sal-tar (chá lá lá), ca-va-li-nho não sa-í-a do lu-gar (chá lá lá).\n` +
+      `V:2 clef=bass\nC,4 | F,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | C,4 | F,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | F,,4 | F,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | F,,4 | F,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 |]\n`,
+  },
+  {
+    id: 'chapeuTresBicos',
+    title: 'O meu chapéu tem três bicos',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'A waltz tune known all over Europe, with long held notes.',
+    tags: ['beginner', 'C major', '3/8'],
+    easy: H('O meu chapéu tem três bicos', 'C:Traditional (Portuguese)\nM:3/8\nL:1/8\nQ:3/8=68\nK:C\n') +
+      `V:1 clef=treble\nG | c2 G | G F E | F D2- | D D E | F F G | A2 G | E3- | E2 G | c2 G | G F E | F D2- | D D E | F2 G | A2 G | C3- | C2 |]\n` +
+      `w: O meu cha-péu tem três bi-cos,_ tem três bi-cos o meu cha-péu._ Se não ti-ves-se três bi-cos,_ o cha-péu não e-ra meu._\n` +
+      `V:2 clef=bass\nz | C,3 | C,3 | G,,3 | G,,3 | G,,3 | G,,3 | C,3 | C,3 | C,3 | C,3 | G,,3 | G,,3 | G,,3 | G,,3 | C,3- | C,2 |]\n`,
+  },
+  {
+    id: 'regadinho',
+    title: 'Regadinho',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'Runs of repeated notes in a skipping dance.',
+    tags: ['beginner', 'C major', '6/8'],
+    easy: H('Regadinho', 'C:Traditional (Portuguese)\nM:6/8\nL:1/8\nQ:3/8=66\nK:C\n') +
+      `V:1 clef=treble\nG G G G G G | G2 E C2 D | E2 G F2 E | D6 | F F F F F F | F2 D G2 F | E2 C D2 B, | C6 | C C C C C C | C2 C C2 D | E2 E D2 C | B,6 | F F F F F F | F2 D G2 F | E2 C D2 B, | C6 | C C C C C C | C2 C C2 D | E2 E D2 C | B,6 | F F F F F F | F2 D G2 F | E2 C D2 B, | C6 |]\n` +
+      `w: Á-gua le-va~o re-ga-di-nho, á-gua le-va~e vai re-gar. A á-gua do nos-so ri-o cor-re to-da pa-ra~o mar! Á-gua le-va~o re-ga-di-nho, vai re-gar o meu jar-dim. En-quan-to re-ga~e não re-ga, vou pen-san-do cá pra mim! Á-gua le-va~o re-ga-di-nho, vai re-gar o meu jar-dim. En-quan-to re-ga~e não re-ga, vou pen-san-do cá pra mim!\n` +
+      `V:2 clef=bass\nC,6 | C,6 | A,,6 | D,6 | D,6 | D,6 | F,,3 G,,3 | C,6 | C,6 | C,6 | A,,6 | E,,6 | D,6 | D,6 | F,,3 G,,3 | C,6 | C,6 | C,6 | A,,6 | E,,6 | D,6 | D,6 | F,,3 G,,3 | C,6 |]\n`,
+  },
+  {
+    id: 'viraDoMinho',
+    title: 'Vira do Minho',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'The dance from Minho: three short tunes, each played twice.',
+    tags: ['beginner', 'A minor', '6/8'],
+    easy: H('Vira do Minho', 'C:Traditional (Portuguese)\nM:6/8\nL:1/8\nQ:3/8=60\nK:Am\n') +
+      `V:1 clef=treble\nE | A2 c B A ^G | A2 E A2 F | E2 D D C B, | C A,2 z2 E | A2 c B A ^G | A2 E A2 F | E2 D D C B, | C A,2 z2 E | F2 G A G F | A2 E A2 F | E2 D D C B, | C A,2 z2 E | F2 G A G F | A2 E A2 F | E2 D D C B, | C A, A, A, B, C | D B, D D C B, | E2 A, A, B, C | D B, D D C B, | A,2 A, A, B, C | D B, D D C B, | E2 A, A, B, C | D B, D D C B, | A,3- A,2 |]\n` +
+      `w: Me-ni-nas, va-mos ao vi-ra, ai, que~o vi-ra é coi-sa bo-a! Me-ni-nas, va-mos ao vi-ra, ai, que~o vi-ra é coi-sa bo-a! Eu já vi dan-çar o vi-ra, ai, às me-ni-nas de Lis-bo-a! Eu já vi dan-çar o vi-ra, ai, às me-ni-nas de Lis-bo-a! Ó vi-ra, que vi-ra, e tor-na~a vi-rar. As vol-tas do vi-ra são bo-as de dar. Ó vi-ra, que vi-ra, e tor-na~a vi-rar. As vol-tas do vi-ra são bo-as de dar._\n` +
+      `V:2 clef=bass\nz | A,,6 | A,,3 D,3 | E,,6 | A,,6 | A,,6 | A,,3 D,3 | E,,6 | A,,6 | D,6 | A,,3 D,3 | E,,6 | A,,6 | D,6 | A,,3 D,3 | E,,6 | A,,6 | E,,6 | A,,6 | E,,6 | A,,6 | E,,6 | A,,6 | E,,6 | A,,5 |]\n`,
+  },
+  {
+    id: 'oRama',
+    title: 'Ó rama, ó que linda rama',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'A round dance from Alentejo, three beats to the bar.',
+    tags: ['beginner', 'C major', '9/8'],
+    easy: H('Ó rama, ó que linda rama', 'C:Traditional (Portuguese)\nM:9/8\nL:1/8\nQ:3/8=120\nK:C\n') +
+      `V:1 clef=treble\nG, | C2 C C2 B, C2 D | E2 D C3 z2 E | F3 F2 E D2 E | F3 E3 z2 D | C3 C2 C B,2 C | D2 C B,3 z2 D | G3 G2 F E2 D | C3 C3 z2 G, | C3 C2 B, C2 D | E2 D C3 z2 E | F3 F2 E D2 E | F3 E3 z2 D | C2 C C2 C B,2 C | D2 C B,3 z2 D | G3 G2 F E2 D | C8 |]\n` +
+      `w: Ó ra-ma, ó que lin-da ra-_ma, ó ra-ma da o-li-vei-ra! O meu par é o mais lin-_do que~an-da~a-qui na ro-da~in-tei-ra. Que~an-da~a-qui na ro-da~in-tei-_ra, a-qui e~em qual-quer lu-gar._ Ó ra-ma, ó que lin-da ra-_ma, ó ra-ma do o-li-val!\n` +
+      `V:2 clef=bass\nz | C,6 C,3 | C,6 C,3 | G,,6 G,,3 | C,6 C,3 | A,,6 A,,3 | G,,6 G,,3 | G,,6 G,,3 | C,6 C,3 | C,6 C,3 | C,6 C,3 | G,,6 G,,3 | C,6 C,3 | A,,6 A,,3 | G,,6 G,,3 | G,,6 G,,3 | C,6 C,2 |]\n`,
+  },
+  {
+    id: 'barata',
+    title: 'A barata diz que tem',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'Three phrases of repeated notes, with leaps on the last one.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('A barata diz que tem', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=104\nK:C\n') +
+      `V:1 clef=treble\nG3/2 F/ | E D E F | G2 G A | F F F G | E E C C | A A A A | A A A B | c c B A | G G G G | c z E E | G z D E | G F E D | C C |]\n` +
+      `w: A ba-ra-ta diz que tem sa-pa-ti-nhos de ve-lu-do. É men-ti-ra da ba-ra-ta, e-la tem é~o pé pe-lu-do. Ah, ah, ah, oh, oh, oh, e-la tem é~o pé pe-lu-do!\n` +
+      `V:2 clef=bass\nz2 | C,4 | C,4 | G,,4 | C,4 | F,,4 | F,,4 | F,,2 G,,2 | C,4 | C,4 | C,4 | G,,4 | C,2 |]\n`,
+  },
+  {
+    id: 'meninoDormindo',
+    title: 'O Menino está dormindo',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'A Christmas lullaby from Évora, with an off-beat in each bar.',
+    tags: ['beginner', 'C major'],
+    easy: H('O Menino está dormindo', 'C:Traditional (Portuguese)\nM:4/4\nL:1/8\nQ:1/4=120\nK:C\n') +
+      `V:1 clef=treble\nG G | G E2 F G2 A2 | B2 B4 A2 | F F2 A G2 F2 | E2 E4 G G | G E2 F G2 A2 | B2 B4 A2 | F F2 A G2 F2 | E2 E4 G2 | c G2 A B2 c2 | d2 A4 A2 | G G2 A G2 F2 | E2 E4 G2 | c G2 A B2 c2 | d2 A4 A2 | G G2 A G2 F2 | E2 E4 |]\n` +
+      `w: O Me-ni-no es-tá dor-min-do nas pa-lhi-nhas des-pi-di-nho. O Me-ni-no es-tá dor-min-do nas pa-lhi-nhas des-pi-di-nho. Os an-jos Lhe~es-tão can-tan-do, por a-mor, tão po-bre-zi-nho. Os an-jos Lhe~es-tão can-tan-do, por a-mor, tão po-bre-zi-nho.\n` +
+      `V:2 clef=bass\nz2 | C,8 | G,,8 | G,,8 | C,8 | C,8 | G,,8 | G,,8 | C,8 | C,8 | D,8 | G,,8 | C,8 | C,8 | D,8 | G,,8 | C,6 |]\n`,
+  },
 ];
 
 export function songById(id: string): BuiltInSong | undefined {

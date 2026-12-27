@@ -29,7 +29,22 @@ const SONGS_WITH_WORDS = [
   { id: 'machadinha', bare: [], opening: 'Ah, ah, ah, minha machadinha,', closing: "p'ró meio da rua." },
   { id: 'malhao', bare: [], opening: 'Ó Malhão, Malhão, que vida é a tua?', closing: 'passear na rua.' },
   { id: 'oliveiraDaSerra', bare: [], opening: 'Ó oliveira da serra, o vento leva a flor,', closing: "p'ra o pé do meu amor." },
+  { id: 'alecrim', bare: [], opening: 'Alecrim, alecrim doirado', closing: 'a flor do monte era o alecrim?' },
+  { id: 'josezito', bare: [], opening: 'Josezito, já te tenho dito', closing: 'pra não mais voltar!' },
+  { id: 'marEnrola', bare: [15, 31, 47, 63, 80, 97, 114, 131, 147, 163], opening: 'O mar enrola na areia, ninguém sabe o que ele diz,', closing: 'porque se sente feliz.' },
+  { id: 'papagaioLoiro', bare: [], opening: 'Papagaio loiro, de bico doirado,', closing: 'papagaio loiro!' },
+  { id: 'marianita', bare: [15, 38, 53], opening: 'Os olhos da Marianita são verdes cor do limão.', closing: 'ai não, Marianita ai não.' },
+  { id: 'donaAnica', bare: [], opening: 'Senhora Dona Anica, venha abaixo ao seu jardim.', closing: 'a fazer assim, assim.' },
+  { id: 'eraUmaVezUmCavalo', bare: [], opening: 'Era uma vez um cavalo que vivia num lindo carrocel.', closing: 'não saía do lugar (chá lá lá).' },
+  { id: 'chapeuTresBicos', bare: [], opening: 'O meu chapéu tem três bicos,', closing: 'o chapéu não era meu.' },
+  { id: 'regadinho', bare: [], opening: 'Água leva o regadinho, água leva e vai regar.', closing: 'vou pensando cá pra mim!' },
+  { id: 'viraDoMinho', bare: [], opening: 'Meninas, vamos ao vira,', closing: 'são boas de dar.' },
+  { id: 'oRama', bare: [8, 25, 42, 51, 60], opening: 'Ó rama, ó que linda rama, ó rama da oliveira!', closing: 'ó rama do olival!' },
+  { id: 'barata', bare: [], opening: 'A barata diz que tem sapatinhos de veludo.', closing: 'ela tem é o pé peludo!' },
+  { id: 'meninoDormindo', bare: [], opening: 'O Menino está dormindo nas palhinhas despidinho.', closing: 'tão pobrezinho.' },
 ];
+
+const INSTRUMENTAL = ['minuetG', 'furElise', 'preludeC', 'gymnopedie', 'canon', 'musetteD', 'clementiSonatina', 'arabesque', 'minuteWaltz', 'turkishMarch', 'entertainer'];
 
 const onsets = (score: Score, hand?: 'R') => {
   const notes = score.notes.filter((n) => !hand || n.hand === hand).sort((a, b) => a.startBeat - b.startBeat);
@@ -68,7 +83,7 @@ const writtenLyrics = (xml: string) => {
 
 describe('words of the built-in songs', () => {
   for (const { id, bare, opening, closing } of SONGS_WITH_WORDS) {
-    it(`${id} sings its words from the first to the last struck note on every version`, () => {
+    it(`${id} sings its words on the right notes in every version`, () => {
       const song = songById(id)!;
       for (const variant of builtInVariants(song)) {
         const score = builtInScore(song, variant);
@@ -76,11 +91,17 @@ describe('words of the built-in songs', () => {
         const right = onsets(score, 'R');
         expect(sung, variant).toContain(opening);
         expect(sung.slice(-closing.length), variant).toBe(closing);
-        expect(right.at(-1), variant).toHaveLength(1);
         expect(right.flatMap((lyrics, i) => (lyrics.length ? [] : [i])), variant).toEqual(bare);
       }
     });
   }
+});
+
+describe('a built-in song', () => {
+  it('comes with words, unless it is listed as instrumental', () => {
+    const silent = BUILT_IN_SONGS.filter((song) => builtInVariants(song).some((variant) => !words(builtInScore(song, variant))));
+    expect(silent.map((song) => song.id)).toEqual(INSTRUMENTAL);
+  });
 });
 
 describe('words written in ABC', () => {
@@ -146,8 +167,7 @@ describe('words written in ABC', () => {
   });
 
   it('adds no words to the sheet of an instrumental piece', () => {
-    const withWords = new Set(SONGS_WITH_WORDS.map((s) => s.id));
-    for (const song of BUILT_IN_SONGS.filter((s) => !withWords.has(s.id))) {
+    for (const song of INSTRUMENTAL.map((id) => songById(id)!)) {
       for (const variant of builtInVariants(song)) {
         const score = builtInScore(song, variant);
         if (!score.musicxml) expect(exportMusicXml(score), score.id).not.toContain('<lyric');
