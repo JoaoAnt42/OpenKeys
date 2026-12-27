@@ -5,7 +5,9 @@
 - **Salamander Grand Piano V3** by Alexander Holm, licensed [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/).
   OpenKeys self-hosts a trimmed set (4 of 16 velocity layers, samples every minor third).
 - The microphone's key model (`src/core/input/mic/keymodel.weights.ts`) is trained by the OpenKeys project
-  (`tools/mic-model`) on performances rendered with these same recordings and with synthetic tones.
+  (`tools/mic-model`) on performances rendered with these same recordings and with synthetic tones. No other
+  recordings or datasets were used. The weights are MIT like the rest of the project; see
+  [tools/mic-model](tools/mic-model/README.md#licence).
 - MP3 conversion from the `@audio-samples/piano-mp3-velocity*` npm packages by Jan Forst (MIT).
 
 ## Libraries
