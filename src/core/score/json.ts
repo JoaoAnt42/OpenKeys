@@ -1,4 +1,4 @@
-import type { Score } from '../types';
+import type { Score, ScoreNote } from '../types';
 import { ImportError } from './musicxml';
 import { validateScore } from './validate';
 
@@ -33,6 +33,8 @@ export function migrate(data: unknown): OpenKeysFile {
   return { format: OPENKEYS_FORMAT, version: OPENKEYS_SCHEMA_VERSION, score };
 }
 
+const isLyric = (l: ScoreNote['lyric']) => typeof l?.text === 'string' && ['single', 'begin', 'middle', 'end'].includes(l.syllabic);
+
 export function parseOpenKeysJson(text: string): Score {
   let data: unknown;
   try {
@@ -43,5 +45,6 @@ export function parseOpenKeysJson(text: string): Score {
   const { score } = migrate(data);
   const errors = validateScore(score).filter((i) => i.level === 'error');
   if (errors.length) throw new ImportError(errors.map((e) => e.message).join(' '));
-  return { ...score, source: score.source ?? 'json' };
+  const notes = score.notes.map(({ lyric, ...n }) => (isLyric(lyric) ? { ...n, lyric } : n));
+  return { ...score, notes, source: score.source ?? 'json' };
 }

@@ -27,6 +27,7 @@ export interface Settings {
   view: ViewMode;
   sidebarOpen: boolean;
   showFingering: boolean;
+  showLyrics: boolean;
   /** 'auto' fades note names out as mastery grows. */
   noteNames: 'off' | 'on' | 'auto';
   lookAheadSec: number;
@@ -71,6 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   view: 'both',
   sidebarOpen: true,
   showFingering: true,
+  showLyrics: true,
   noteNames: 'auto',
   lookAheadSec: 3,
   metronome: true,

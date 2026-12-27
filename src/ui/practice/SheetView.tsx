@@ -10,6 +10,7 @@ import { OK } from '../design/palette';
 interface Props {
   score: Score;
   showFingering: boolean;
+  showLyrics: boolean;
   /** 0 = hidden, 1 = fully visible beginner note names */
   noteNameOpacity: number | null;
   dark: boolean;
@@ -35,6 +36,7 @@ const PILL_TOP = 6;
 /** Half the widest pill (px), so the reserved space covers the pills on either side of a notehead. */
 const PILL_HALF_W = 15;
 const MIN_FIT_HEIGHT_ZOOM = 0.5;
+const LYRIC_ELEMENTS = /<lyric(?=[\s/>])(?:[^>]*\/>|[\s\S]*?<\/lyric>)/g;
 
 // The parts of OSMD's (untyped, internal) layout calculator that the pill spacing touches.
 type SkyBottom = { SkyLine: number[]; BottomLine: number[]; SamplingUnit: number };
@@ -66,9 +68,10 @@ function pillCount(e: CalcEntry): number {
 /**
  * Makes OSMD leave room for the note-name pills only where they are drawn. Once the notes are
  * engraved, each staff line remembers how low its notes reach (where the pills start); after the
- * fingerings, dynamics and pedal marks are placed, its bottom line is lowered under every chord by
- * that chord's stack of pills. The gap below a staff then grows with the chords in that system,
- * not with the biggest chord anywhere in the piece.
+ * fingerings, dynamics and pedal marks are placed, and before the words are, its bottom line is
+ * lowered under every chord by that chord's stack of pills. The words then go below the pills, and
+ * the gap below a staff grows with the chords in that system, not with the biggest chord anywhere
+ * in the piece.
  */
 function reservePillSpace(osmd: OSMDType, pillBase: WeakMap<object, number>, pillScale: () => number) {
   const calc = osmd.GraphicSheet.GetCalculator as unknown as Calc;
@@ -81,7 +84,6 @@ function reservePillSpace(osmd: OSMDType, pillBase: WeakMap<object, number>, pil
   };
   const lyrics = calc.calculateLyricsPosition.bind(calc);
   calc.calculateLyricsPosition = () => {
-    lyrics();
     const unit = (10 * osmd.zoom) / pillScale();
     for (const sys of calc.musicSystems) {
       for (const line of sys.StaffLines) {
@@ -101,6 +103,7 @@ function reservePillSpace(osmd: OSMDType, pillBase: WeakMap<object, number>, pil
         }
       }
     }
+    lyrics();
   };
 }
 
@@ -129,7 +132,7 @@ function firstSystemBottom(osmd: OSMDType): number {
  * event, the page auto-scrolls a line ahead, played notes are coloured in place (plus an icon
  * so colour is never the only signal), and wrong pitches show a small red ghost notehead.
  */
-export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 1, fitHeight = false, onMeasureClick, onLoopSelect }: Props) {
+export function SheetView({ score, showFingering, showLyrics, noteNameOpacity, dark, zoom = 1, fitHeight = false, onMeasureClick, onLoopSelect }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<SVGSVGElement>(null);
@@ -179,7 +182,8 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
           cursorsOptions: [{ type: 0, color: OK.blue, alpha: 0.3, follow: false }],
         });
         osmdRef.current = osmd;
-        await osmd.load(score.musicxml ?? exportMusicXml(score));
+        const xml = score.musicxml ?? exportMusicXml(score);
+        await osmd.load(showLyrics ? xml : xml.replace(LYRIC_ELEMENTS, ''));
         if (cancelled) return;
         if (namesShown) reservePillSpace(osmd, pillBase.current, pillScale);
         renderFit(osmd);
@@ -198,7 +202,7 @@ export function SheetView({ score, showFingering, noteNameOpacity, dark, zoom = 
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [score, showFingering, namesShown]);
+  }, [score, showFingering, showLyrics, namesShown]);
 
   /**
    * Engraves at the requested zoom, then shrinks it if a bar is still too wide for the view, so the

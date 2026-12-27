@@ -536,6 +536,7 @@ function Practice({ score }: { score: Score }) {
           <SheetView
             score={score}
             showFingering={settings.showFingering}
+            showLyrics={settings.showLyrics}
             noteNameOpacity={masteryOpacity}
             dark={dark}
             onMeasureClick={(m) => jumpMeasure(m)}

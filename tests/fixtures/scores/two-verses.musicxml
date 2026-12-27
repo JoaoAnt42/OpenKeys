@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <work><work-title>Two verses</work-title></work>
+  <defaults><lyric-font font-family="Edwin" font-size="10"/></defaults>
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type><lyric number="1" default-y="-80"><syllabic>begin</syllabic><text>Morn</text></lyric><lyric number="2"><syllabic>begin</syllabic><text>Eve</text></lyric></note>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice><type>quarter</type><lyric number="1"><syllabic>end</syllabic><text>ing</text></lyric><lyric number="2"><syllabic>end</syllabic><text>ning</text></lyric></note>
+      <note><pitch><step>G</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type><lyric number="1"><syllabic>single</syllabic><text>sun</text><extend/></lyric><lyric number="2"><syllabic>single</syllabic><text>moon</text></lyric></note>
+    </measure>
+  </part>
+</score-partwise>

@@ -40,6 +40,7 @@ export interface ScoreNote {
   /** 0-1, from MIDI or derived from dynamics markings. */
   velocity?: number;
   dynamic?: Dynamic;
+  lyric?: { text: string; syllabic: 'single' | 'begin' | 'middle' | 'end' };
   /** Judged as held, not re-struck. */
   tiedFromPrevious?: boolean;
   /** Lenient timing. */

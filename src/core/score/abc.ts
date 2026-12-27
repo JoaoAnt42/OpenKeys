@@ -27,10 +27,86 @@ interface AbcAudioNote {
   startChar?: number;
 }
 
+interface AbcElement {
+  el_type: string;
+  startChar?: number;
+  decoration?: string[];
+  lyric?: { syllable: string; divider: string }[];
+  /** Set by setUpAudio: where the element starts, one entry per pass when it's repeated. */
+  currentTrackWholeNotes?: number | number[];
+}
+
 interface AbcStaffLike {
   clef?: { type?: string };
   key?: { accidentals?: { acc: string }[] };
-  voices?: { el_type: string; startChar?: number; decoration?: string[]; startTie?: unknown; pitches?: { startTie?: unknown; endTie?: unknown }[] }[][];
+  voices?: AbcElement[][];
+}
+
+type RawNote = Omit<ScoreNote, 'id' | 'measure'> & { char?: number; track: number };
+
+interface SungElement {
+  char: number;
+  track: number;
+  beats: number[];
+  lyric: NonNullable<ScoreNote['lyric']>;
+}
+
+/**
+ * Comments out second verses and `s:` symbol lines, keeping every character position. abcjs puts
+ * both in the same list as the first verse, with nothing to tell them apart on a given note.
+ */
+function firstVerseOnly(text: string): string {
+  let hasVerse = false;
+  let continues = false;
+  return text
+    .split('\n')
+    .map((line) => {
+      const verse = line.startsWith('w:');
+      if (line.startsWith('s:') || (verse && hasVerse && !continues)) return `%:${line.slice(2)}`;
+      if (verse) {
+        hasVerse = true;
+        continues = /\\\s*(%.*)?$/.test(line);
+      } else if (line.trim() && !line.startsWith('%')) hasVerse = false;
+      return line;
+    })
+    .join('\n');
+}
+
+function readWords(notes: AbcElement[], track: number): SungElement[] {
+  const sung: SungElement[] = [];
+  let insideWord = false;
+  for (const el of notes) {
+    const { syllable, divider } = el.lyric?.[0] ?? {};
+    if (!syllable) continue;
+    const goesOn = divider === '-';
+    const syllabic = insideWord ? (goesOn ? 'middle' : 'end') : goesOn ? 'begin' : 'single';
+    insideWord = goesOn;
+    const beats = [el.currentTrackWholeNotes ?? []].flat().map((whole) => round(whole * 4));
+    sung.push({ char: el.startChar!, track, beats, lyric: { text: syllable.replace(/\u00a0/g, ' '), syllabic } });
+  }
+  return sung;
+}
+
+/** Puts each syllable on the lowest note of its chord, from the top voice singing in each hand and measure. `raw` is in time and pitch order. */
+function placeWords(raw: RawNote[], sungByChar: Map<number, SungElement>, measureOf: (n: RawNote) => number) {
+  const placed = new Set<string>();
+  const unplaced = new Set(sungByChar.values());
+  const place = (n: RawNote, sung: SungElement | undefined) => {
+    if (!sung || placed.has(`${sung.char}@${n.startBeat}`)) return;
+    placed.add(`${sung.char}@${n.startBeat}`);
+    unplaced.delete(sung);
+    n.lyric = sung.lyric;
+  };
+  for (const n of raw) if (n.char !== undefined) place(n, sungByChar.get(n.char));
+
+  // abcjs plays a trill or turn as notes that don't say which element they came from.
+  const ornaments = new Map([...unplaced].flatMap((sung) => sung.beats.map((beat) => [`${sung.track}@${beat}`, sung] as const)));
+  for (const n of raw) if (n.char === undefined) place(n, ornaments.get(`${n.track}@${n.startBeat}`));
+
+  const singer = new Map<string, number>();
+  const part = (n: RawNote) => `${n.hand}@${measureOf(n)}`;
+  for (const n of raw) if (n.lyric) singer.set(part(n), Math.min(n.track, singer.get(part(n)) ?? n.track));
+  for (const n of raw) if (n.lyric && n.track !== singer.get(part(n))) delete n.lyric;
 }
 
 /**
@@ -44,7 +120,7 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
   const noteChars = new Map<string, number>();
   let tunes: ReturnType<typeof abcjs.parseOnly>;
   try {
-    tunes = abcjs.parseOnly(text);
+    tunes = abcjs.parseOnly(firstVerseOnly(text));
   } catch (e) {
     return { score: null, issues: [{ message: `Could not parse ABC: ${(e as Error).message}` }], noteChars };
   }
@@ -65,11 +141,14 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
   const lines = (tune.lines as unknown as { staff?: AbcStaffLike[] }[]).filter((l) => l.staff);
   const trackClefs: string[] = [];
   const decorationsByChar = new Map<number, string[]>();
-  if (lines[0]) for (const st of lines[0].staff ?? []) for (let v = 0; v < (st.voices?.length ?? 0); v++) trackClefs.push(st.clef?.type ?? 'treble');
-  for (const l of lines)
-    for (const st of l.staff ?? [])
-      for (const voice of st.voices ?? [])
-        for (const el of voice) if (el.el_type === 'note' && el.decoration && el.startChar !== undefined) decorationsByChar.set(el.startChar, el.decoration);
+  const sungByChar = new Map<number, SungElement>();
+  for (const [s, st] of (lines[0]?.staff ?? []).entries())
+    for (const v of (st.voices ?? []).keys()) {
+      const notes = lines.flatMap((l) => l.staff?.[s]?.voices?.[v] ?? []).filter((el) => el.el_type === 'note' && el.startChar !== undefined);
+      for (const el of notes) if (el.decoration) decorationsByChar.set(el.startChar!, el.decoration);
+      for (const sung of readWords(notes, trackClefs.length)) sungByChar.set(sung.char, sung);
+      trackClefs.push(st.clef?.type ?? 'treble');
+    }
 
   const meter = tune.getMeterFraction?.() ?? { num: 4, den: 4 };
   const ts: TimeSignature = { beat: 0, numerator: meter.num || 4, denominator: meter.den || 4 };
@@ -80,7 +159,7 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
 
   const noteTracks = audio.tracks.map((tr) => tr.filter((x) => x.cmd === 'note'));
   const nonEmpty = noteTracks.map((t, i) => ({ t, i })).filter((x) => x.t.length > 0);
-  const raw: (Omit<ScoreNote, 'id' | 'measure'> & { char?: number })[] = [];
+  const raw: RawNote[] = [];
   nonEmpty.forEach(({ t, i }, k) => {
     let hand: Hand = 'unknown';
     if (nonEmpty.length > 1) {
@@ -88,12 +167,13 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
       hand = clef.startsWith('bass') ? 'L' : k === 0 ? 'R' : nonEmpty.some((o) => (trackClefs[o.i] ?? '').startsWith('bass')) ? 'R' : 'L';
     }
     for (const n of t) {
-      const note: Omit<ScoreNote, 'id' | 'measure'> & { char?: number } = {
+      const note: RawNote = {
         midi: n.pitch,
         startBeat: round(n.start * 4),
         durationBeats: round(n.duration * 4),
         hand,
         char: n.startChar,
+        track: i,
       };
       const deco = n.startChar !== undefined ? decorationsByChar.get(n.startChar) : undefined;
       const f = deco?.map(Number).find((x) => x >= 1 && x <= 5);
@@ -140,11 +220,13 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
   } else measures = buildMeasures([ts], end);
 
   const scoreLike = { measures };
+  const measureOf = (n: RawNote) => measureAtBeat(scoreLike, n.startBeat + 1e-6);
+  placeWords(raw, sungByChar, measureOf);
   const notes: ScoreNote[] = raw.map((n, i) => {
-    const { char, ...rest } = n;
+    const { char, track: _track, ...rest } = n;
     const id = `n${i}`;
     if (char !== undefined) noteChars.set(id, char);
-    return { ...rest, id, measure: measureAtBeat(scoreLike, n.startBeat + 1e-6) };
+    return { ...rest, id, measure: measureOf(n) };
   });
 
   const meta = tune.metaText as { title?: string; composer?: string; rhythm?: string };
