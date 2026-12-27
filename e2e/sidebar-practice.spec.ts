@@ -90,7 +90,7 @@ test('AC10 with a mouse, Menu opens the sidebar over the sheet without moving it
   await menu(page).click();
   await addMusic(page).click();
   await expect(importFile(page)).toBeVisible();
-  await sidebar(page).getByText('OpenKeys', { exact: true }).click();
+  await sidebar(page).getByText('Duetkeys', { exact: true }).click();
   await expect(importFile(page)).toBeHidden();
   await expect(sidebar(page)).toBeVisible();
   await addMusic(page).click();

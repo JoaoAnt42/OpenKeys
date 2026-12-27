@@ -33,7 +33,7 @@ test('reloads offline after the first load', async ({ page, context }) => {
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText('OpenKeys').first()).toBeVisible();
+  await expect(page.getByText('Duetkeys').first()).toBeVisible();
   await page.getByRole('button', { name: /Free play/ }).click();
   await expect(page.locator('[data-midi="60"]')).toBeVisible();
   await context.setOffline(false);
