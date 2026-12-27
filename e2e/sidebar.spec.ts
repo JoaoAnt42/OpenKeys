@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { ABC, addMusic, drop, file, goTo, listenForNotes, momentsOf, nav, notesHeard, openApp, openedScore, openSong, pieceName, playMoments, put, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
+import { ABC, BUILT_IN_COUNT, addMusic, drop, file, goTo, listenForNotes, momentsOf, nav, notesHeard, openApp, openedScore, openSong, pieceName, playMoments, put, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
 import { phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -15,7 +15,6 @@ const SCREENS = [
   { name: 'Progress', heading: 'Progress' },
   { name: 'Settings', heading: 'Settings' },
 ];
-const BUILT_IN_COUNT = 24;
 const NO_MATCH = 'Nothing matches. Try clearing the search.';
 const COULD_NOT_OPEN = 'Could not open that piece.';
 const READS = ['get', 'getAll', 'getAllKeys', 'openCursor', 'openKeyCursor', 'count'];
