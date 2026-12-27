@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import type { Hand, Score, ScoreNote } from '../src/core/types';
-import { goTo, nav, openedScore, openLibrary, openVersion, pieceName, put, summary, toolbar, toolbarButton, type OK } from './helpers';
+import { BUILT_IN_COUNT, goTo, nav, openedScore, openLibrary, openVersion, pieceName, put, summary, toolbar, toolbarButton, type OK } from './helpers';
 
 function piece(id: string, title: string, melody: number[], bass: [startBeat: number, midi: number][]): Score {
   const note = (hand: Hand, startBeat: number, durationBeats: number, midi: number): ScoreNote => ({
@@ -30,7 +30,6 @@ const LEFT_ONLY = piece('left-only', 'Left only', [], [[0, 48], [4, 43]]);
 const TUNE = piece('split-tune', 'Split tune', [64, 62, 60, 55, 57, 60, 65, 67], []);
 const SPLIT_TUNE: Score = { ...TUNE, notes: TUNE.notes.map((n) => ({ ...n, hand: n.midi === 55 ? 'L' : 'R' })) };
 const CARD_BUTTONS = ['Practise', 'Edit', 'Export', 'Delete'];
-const BUILT_IN_COUNT = 24;
 
 const card = (page: Page, title: string) => page.locator('.card', { has: page.getByRole('heading', { name: title, exact: true }) });
 const ratings = (page: Page) => page.locator('.card').getByText(/\/10$/);
