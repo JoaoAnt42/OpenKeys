@@ -574,7 +574,7 @@ function Practice({ score }: { score: Score }) {
           low={low}
           high={high}
           height={compact ? 64 : 124}
-          labels={compact ? 'none' : nameOpacity > 0.5 ? 'all' : 'c'}
+          labels="all"
           keyHintsBase={settings.inputSource === 'virtual' ? baseC : null}
           onPress={(m, v, t) => {
             void runtime.ensureAudio();

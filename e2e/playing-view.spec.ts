@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openVersion } from './helpers';
+import { openVersion, put } from './helpers';
+import { phoneLandscape, phonePortrait } from './phone';
 
 type OK = { useApp: { getState(): { settingsLoaded: boolean; updateSettings(p: object): void } } };
 
@@ -67,3 +68,37 @@ test('free play draws notes rising out of the pressed keys', async ({ page }) =>
   await expect.poll(colours).toBeGreaterThan(200);
   await page.keyboard.up('d');
 });
+
+const whiteKeyFaults = (page: Page) =>
+  page.locator('.keyboard .key.white').evaluateAll((keys) => {
+    const blackKeys = [...document.querySelectorAll('.keyboard .key.black')].map((k) => k.getBoundingClientRect());
+    return keys.flatMap((key) => {
+      const name = key.getAttribute('aria-label')!;
+      const label = key.querySelector<HTMLElement>('.kname');
+      if (!label?.innerText.startsWith(name[0])) return `${name}: no letter`;
+      const box = key.getBoundingClientRect();
+      const texts = [label, key.querySelector<HTMLElement>('.kbd')].filter((e) => e?.checkVisibility()).map((e) => e!.getBoundingClientRect());
+      const outside = texts.some((t) => t.left < box.left - 0.5 || t.right > box.right + 0.5 || t.top < box.top || t.bottom > box.bottom);
+      const covered = texts.some((t) => blackKeys.some((b) => b.left < t.right && b.right > t.left && b.bottom > t.top + 1));
+      return [outside && `${name}: outside its key`, covered && `${name}: under a black key`].filter(Boolean);
+    });
+  });
+
+const SCREENS = { 'a computer': {}, 'a phone held upright': phonePortrait, 'a phone held sideways': phoneLandscape };
+for (const [screen, use] of Object.entries(SCREENS)) {
+  test.describe(() => {
+    test.use(use);
+
+    for (const scoreId of ['builtin-ode-R', 'builtin-ode-full', 'builtin-furElise-full']) {
+      test(`every white key shows its letter on ${screen}, also once mastered: ${scoreId}`, async ({ page }) => {
+        await openOde(page);
+        const mastered = Array.from({ length: 200 }, (_, measure) => ({ scoreId, measure, mastery: 1 }));
+        await put(page, 'measureStats', mastered);
+        await openVersion(page, scoreId);
+        await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
+        await expect.poll(() => whiteKeyFaults(page)).toEqual([]);
+        expect(await page.locator('.keyboard .key.white').count()).toBeGreaterThan(6);
+      });
+    }
+  });
+}

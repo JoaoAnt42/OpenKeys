@@ -217,7 +217,10 @@ frustrating feedback**. This file records those choices and why.
     per screen, and going to Today unwinds them. Open panels are the Escape layers; dialogs that only their own
     buttons close join with a close that does nothing. Back during a take or versus turn drops it and leaves. The
     Navigation API and CloseWatcher were rejected: they aren't in every browser, and Playwright's Back can't test them.
-52. **Songs show their words under the right hand**, below the note names, on by default. Each melody is written
+52. **Every white key on the practice keyboard always shows its letter**, whatever the *Note names on the music* setting,
+    the screen size or how well the piece is mastered. That setting only fades the names on the sheet and the falling notes.
+53. **Songs show their words under the right hand**, below the note names, on by default. Each melody is written
     once, so it's one verse, or the chorus, in the original language. They're ABC `w:` lines, so typed and
     imported tunes get them too. Turning them off strips them from the sheet's MusicXML, because OSMD's
     `drawLyrics: false` keeps the empty space.
+||||||| b265e16
