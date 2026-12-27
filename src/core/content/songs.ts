@@ -314,7 +314,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'atireiOPau',
     title: 'Atirei o pau ao gato',
     composer: 'Traditional',
-    blurb: 'Mostly steps, with one leap up from C to A.',
+    blurb: 'Mostly steps, with a big leap up for the last miaow.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Atirei o pau ao gato', 'C:Traditional\nM:2/4\nL:1/8\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\nG3 F | E D E F | G2 G2 | G2 A G | F2 F2 | F2 G F | E2 E2 | E2 C C | A2 A2 | A2 B A | G2 G2 | G2 E F | G2 E F | G F E D | C2 B2 | c4 |]\n` +
