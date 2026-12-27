@@ -7,7 +7,7 @@ import { writeWav } from '../tests/audio/wav';
 export type OK = {
   runtime: {
     bus: { push: (e: object) => void; events: { on: (listen: (e: { kind: string }) => void) => void } };
-    engine: { now: () => number; player: { timeline: { timeAt: (b: number) => number } } };
+    engine: { now: () => number; player: { playing: boolean; timeline: { timeAt: (b: number) => number } } };
   };
   useApp: {
     getState: () => {
@@ -123,7 +123,19 @@ export async function listenForNotes(page: Page) {
   });
 }
 
+export const playing = (page: Page) => page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.engine?.player.playing ?? false);
+
 export const notesHeard = (page: Page) => page.evaluate(() => (window as unknown as { heard: number }).heard);
+
+export const takeResults = (page: Page) => page.getByRole('dialog', { name: 'Take results' });
+
+export const momentsOf = (page: Page, hands: string[] = ['L', 'R']) =>
+  page.evaluate((hands) => {
+    const { score } = (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState();
+    const notes = score.notes.filter((n) => hands.includes(n.hand));
+    const beats = [...new Set(notes.map((n) => n.startBeat))].sort((a, b) => a - b);
+    return beats.map((beat) => notes.filter((n) => n.startBeat === beat).map((n) => n.midi));
+  }, hands);
 
 export async function playMoments(page: Page, moments: number[][], holdMs = 0) {
   for (const midis of moments) {
@@ -151,6 +163,13 @@ export const nav = (page: Page, name: string) => page.getByRole('navigation', { 
 export async function openLibrary(page: Page) {
   await openApp(page);
   await nav(page, 'Library').click();
+}
+
+export async function openMore(page: Page) {
+  const more = nav(page, 'More');
+  await expect(more).toBeVisible();
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
 }
 
 export const MODEL = '**/models/**';

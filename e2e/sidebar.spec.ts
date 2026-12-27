@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { ABC, addMusic, drop, file, goTo, listenForNotes, nav, notesHeard, openApp, openedScore, openSong, pieceName, playMoments, put, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
+import { ABC, addMusic, drop, file, goTo, listenForNotes, momentsOf, nav, notesHeard, openApp, openedScore, openSong, pieceName, playMoments, put, setSettings, sidebar, summary, toasts, toolbar, toolbarButton, type OK } from './helpers';
 import { phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -252,13 +252,7 @@ test('AC8 a lesson piece chosen again in the sidebar stays open and still counts
   await toolbarButton(page, 'Right').click();
   await toolbarButton(page, 'Start').click();
   await expect(toolbarButton(page, 'Stop')).toBeVisible();
-  const moments = await page.evaluate(() => {
-    const { notes } = (globalThis as unknown as { __openkeys: OK }).__openkeys.useApp.getState().score;
-    const right = notes.filter((n) => n.hand !== 'L');
-    const beats = [...new Set(right.map((n) => n.startBeat))].sort((a, b) => a - b);
-    return beats.map((beat) => right.filter((n) => n.startBeat === beat).map((n) => n.midi));
-  });
-  await playMoments(page, moments);
+  await playMoments(page, await momentsOf(page, ['R']));
   await expect(page.getByRole('dialog', { name: 'Take results' })).toBeVisible({ timeout: 10_000 });
 
   await toolbarButton(page, 'Menu').click();

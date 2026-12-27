@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { goTo, nav, openApp, openSong, toasts, toolbarButton, type OK } from './helpers';
+import { goTo, nav, openApp, openMore, openSong, toasts, toolbarButton, type OK } from './helpers';
 import { LANDSCAPE, PORTRAIT, phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -19,13 +19,6 @@ const bar = (page: Page) => page.locator('header.nav');
 const heading = (page: Page, name: string | RegExp) => page.getByRole('main').getByRole('heading', { level: 1, name, exact: true });
 const toast = (page: Page) => toasts(page).locator('.toast', { hasText: TOAST });
 const menuHandle = (page: Page) => toolbarButton(page, 'Menu');
-
-async function openMore(page: Page) {
-  const more = nav(page, 'More');
-  await expect(more).toBeVisible();
-  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
-  await expect(more).toHaveAttribute('aria-expanded', 'true');
-}
 
 async function expectMoreClosed(page: Page) {
   await expect(nav(page, 'More')).toHaveAttribute('aria-expanded', 'false');

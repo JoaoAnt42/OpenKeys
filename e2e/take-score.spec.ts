@@ -1,9 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { goTo, openApp, openOdeRH, openSong, openVersion, playMoments, put, toolbar, toolbarButton, type OK } from './helpers';
+import { goTo, openApp, openOdeRH, openSong, openVersion, playMoments, put, takeResults, toolbar, toolbarButton, type OK } from './helpers';
 
 const SCORE = /^\d{1,3} \/ 100$/;
 
-const takeResults = (page: Page) => page.getByRole('dialog', { name: 'Take results' });
 const card = (page: Page, title: string) => page.locator('.card', { hasText: title });
 
 const melody = (page: Page, hand: 'L' | 'R') =>

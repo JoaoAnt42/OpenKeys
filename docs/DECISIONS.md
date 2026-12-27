@@ -212,3 +212,8 @@ frustrating feedback**. This file records those choices and why.
     MusicXML outside the repo, then compared note by note with Mutopia's own MIDI. A MIDI import alone would lose the
     spelling and the voices. Counting every version, each difficulty from 2 to 9 has at least 2 of the pieces added then; when
     one falls short, the arrangement changes, not the rating formula. Easy versions are written by the project.
+51. **Back closes what's open, then goes to the screen before**, and leaves the app only from Today. The installed
+    app has no other way back on Android. `ui/backNavigation.ts` is the only code that touches `history`: one entry
+    per screen, and going to Today unwinds them. Open panels are the Escape layers; dialogs that only their own
+    buttons close join with a close that does nothing. Back during a take or versus turn drops it and leaves. The
+    Navigation API and CloseWatcher were rejected: they aren't in every browser, and Playwright's Back can't test them.

@@ -5,7 +5,7 @@ import { PianoRoll, type RollNote } from '../components/PianoRoll';
 import { runtime } from '../runtime';
 import { practice } from './controller';
 import { verdictHex } from './live';
-import { useDark } from '../hooks';
+import { useDark, useEscape } from '../hooks';
 import { TempoMap } from '../../core/score/tempo';
 import { Icon } from '../components/Icon';
 
@@ -15,6 +15,7 @@ export function TakeReplay({ score, result, onClose }: { score: Score; result: T
   const played = practice.lastTakePlayed;
   const startT = useRef(0);
   const [playing, setPlaying] = useState(false);
+  useEscape(true, onClose);
   const { expected, mine, t0 } = useMemo(() => {
     const byId = new Map(score.notes.map((n) => [n.id, n]));
     const tm = new TempoMap(score.tempoMap, result.tempoFactor);

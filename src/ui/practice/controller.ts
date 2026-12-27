@@ -83,6 +83,7 @@ class PracticeController {
     if (!score) return;
     this.stop(false);
     const engine = await runtime.ensureAudio();
+    if (this.score !== score) return;
     const s = getSettings();
     const source = s.inputSource;
     const micMode = source === 'mic';

@@ -1,4 +1,7 @@
+import { useEscape } from '../hooks';
+
 export function ShortcutsHelp({ onClose, virtual }: { onClose: () => void; virtual: boolean }) {
+  useEscape(true, onClose);
   const rows: [string, string][] = [
     ['Space', 'Start / stop'],
     ['← / →', 'Previous / next bar'],

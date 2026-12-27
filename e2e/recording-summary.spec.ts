@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import type { Score, ScoreNote } from '../src/core/types';
-import { openLibrary, openOdeRH } from './helpers';
+import { openLibrary, openOdeRH, playing } from './helpers';
 
 type OK = {
   runtime: { engine: { player: { playing: boolean } } | null };
@@ -47,8 +47,6 @@ async function openSummary(page: Page) {
   await page.getByRole('button', { name: 'My imports' }).click();
   return showSummary(page);
 }
-
-const playing = (page: Page) => page.evaluate(() => (globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.engine?.player.playing ?? false);
 
 test('recording summary: Listen plays it and Stop stops it, without saving', async ({ page }) => {
   const summary = await openSummary(page);
