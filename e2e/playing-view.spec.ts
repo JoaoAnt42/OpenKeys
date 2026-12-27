@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openVersion, put } from './helpers';
-import { LANDSCAPE, PORTRAIT } from './phone';
+import { phoneLandscape, phonePortrait } from './phone';
 
 type OK = { useApp: { getState(): { settingsLoaded: boolean; updateSettings(p: object): void } } };
 
@@ -70,30 +70,35 @@ test('free play draws notes rising out of the pressed keys', async ({ page }) =>
 });
 
 const whiteKeyFaults = (page: Page) =>
-  page.locator('.keyboard .key.white').evaluateAll((keys) =>
-    keys.flatMap((key) => {
+  page.locator('.keyboard .key.white').evaluateAll((keys) => {
+    const blackKeys = [...document.querySelectorAll('.keyboard .key.black')].map((k) => k.getBoundingClientRect());
+    return keys.flatMap((key) => {
       const name = key.getAttribute('aria-label')!;
-      const label = [...key.querySelectorAll<HTMLElement>('.klabel span')].find((s) => s.textContent === name);
-      if (!label) return `${name}: no letter`;
-      const [text, box] = [label.getBoundingClientRect(), key.getBoundingClientRect()];
-      const inside = text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom;
-      const blackKeys = [...document.querySelectorAll('.keyboard .key.black')].map((k) => k.getBoundingClientRect());
-      const covered = blackKeys.some((b) => b.left < text.right && b.right > text.left && b.bottom > text.top + 1);
-      return [!inside && `${name}: outside its key`, covered && `${name}: under a black key`].filter(Boolean);
-    }),
-  );
+      const label = key.querySelector<HTMLElement>('.kname');
+      if (!label?.innerText.startsWith(name[0])) return `${name}: no letter`;
+      const box = key.getBoundingClientRect();
+      const texts = [label, key.querySelector<HTMLElement>('.kbd')].filter((e) => e?.checkVisibility()).map((e) => e!.getBoundingClientRect());
+      const outside = texts.some((t) => t.left < box.left - 0.5 || t.right > box.right + 0.5 || t.top < box.top || t.bottom > box.bottom);
+      const covered = texts.some((t) => blackKeys.some((b) => b.left < t.right && b.right > t.left && b.bottom > t.top + 1));
+      return [outside && `${name}: outside its key`, covered && `${name}: under a black key`].filter(Boolean);
+    });
+  });
 
-const SCREENS = { 'a computer': { width: 1280, height: 720 }, 'a phone held upright': PORTRAIT, 'a phone held sideways': LANDSCAPE };
-for (const [screen, viewport] of Object.entries(SCREENS)) {
-  test(`every white key shows its letter on ${screen}, also in a mastered song`, async ({ page }) => {
-    await page.setViewportSize(viewport);
-    await page.goto('/');
-    await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys?.useApp.getState().settingsLoaded);
-    const mastered = Array.from({ length: 16 }, (_, measure) => ({ key: `builtin-ode-R:${measure}`, scoreId: 'builtin-ode-R', measure, mastery: 1 }));
-    await put(page, 'measureStats', mastered);
-    await openOde(page);
-    await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
-    await expect.poll(() => whiteKeyFaults(page)).toEqual([]);
-    expect(await page.locator('.keyboard .key.white').count()).toBeGreaterThan(6);
+const SCREENS = { 'a computer': {}, 'a phone held upright': phonePortrait, 'a phone held sideways': phoneLandscape };
+for (const [screen, use] of Object.entries(SCREENS)) {
+  test.describe(() => {
+    test.use(use);
+
+    for (const scoreId of ['builtin-ode-R', 'builtin-ode-full', 'builtin-furElise-full']) {
+      test(`every white key shows its letter on ${screen}, also once mastered: ${scoreId}`, async ({ page }) => {
+        await openOde(page);
+        const mastered = Array.from({ length: 200 }, (_, measure) => ({ scoreId, measure, mastery: 1 }));
+        await put(page, 'measureStats', mastered);
+        await openVersion(page, scoreId);
+        await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
+        await expect.poll(() => whiteKeyFaults(page)).toEqual([]);
+        expect(await page.locator('.keyboard .key.white').count()).toBeGreaterThan(6);
+      });
+    }
   });
 }
