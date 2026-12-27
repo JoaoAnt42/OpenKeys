@@ -99,6 +99,19 @@ describe('words written in ABC', () => {
     expect(words(verses)).toBe('one two three four five');
   });
 
+  it('reads a verse continued with a backslash without losing notes', () => {
+    const continued = parseAbc('X:1\nL:1/4\nK:C\nC D E F |\nw: a b \\\nw: c d\nG A B c | C4 |]\nw: e f g h i\n');
+    expect(continued.notes).toHaveLength(9);
+    expect(words(continued)).toBe('a b c d e f g h i');
+  });
+
+  it('shows the words of the lower voice in the bars where the upper one rests', () => {
+    const answer =
+      'X:1\nL:1/4\n%%score (S A) | B\nK:C\nV:S clef=treble\nV:A clef=treble\nV:B clef=bass\n' +
+      '[V:S] c2 c2 | z4 |]\nw: Who goes\n[V:A] E4 | E2 E2 |]\nw: x I do\n[V:B] C,4 | C,4 |]\n';
+    expect(words(parseAbc(answer))).toBe('Who goes I do');
+  });
+
   it('keeps the word of a note played as a trill or a turn', () => {
     const ornaments = 'X:1\nL:1/4\nK:C\n|: C TD {c}E !turn!F :|\nw: one two three four\n';
     expect(words(parseAbc(ornaments))).toBe('one two three four one two three four');

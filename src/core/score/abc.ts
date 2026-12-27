@@ -57,13 +57,16 @@ interface SungElement {
  */
 function firstVerseOnly(text: string): string {
   let hasVerse = false;
+  let continues = false;
   return text
     .split('\n')
     .map((line) => {
       const verse = line.startsWith('w:');
-      if (line.startsWith('s:') || (verse && hasVerse)) return `%:${line.slice(2)}`;
-      if (verse) hasVerse = true;
-      else if (line.trim() && !line.startsWith('%')) hasVerse = false;
+      if (line.startsWith('s:') || (verse && hasVerse && !continues)) return `%:${line.slice(2)}`;
+      if (verse) {
+        hasVerse = true;
+        continues = /\\\s*(%.*)?$/.test(line);
+      } else if (line.trim() && !line.startsWith('%')) hasVerse = false;
       return line;
     })
     .join('\n');
@@ -84,8 +87,8 @@ function readWords(notes: AbcElement[], track: number): SungElement[] {
   return sung;
 }
 
-/** Puts each syllable on the lowest note of its chord, from one voice per hand. `raw` is in time and pitch order. */
-function placeWords(raw: RawNote[], sungByChar: Map<number, SungElement>) {
+/** Puts each syllable on the lowest note of its chord, from the top voice singing in each hand and measure. `raw` is in time and pitch order. */
+function placeWords(raw: RawNote[], sungByChar: Map<number, SungElement>, measureOf: (n: RawNote) => number) {
   const placed = new Set<string>();
   const unplaced = new Set(sungByChar.values());
   const place = (n: RawNote, sung: SungElement | undefined) => {
@@ -100,9 +103,10 @@ function placeWords(raw: RawNote[], sungByChar: Map<number, SungElement>) {
   const ornaments = new Map([...unplaced].flatMap((sung) => sung.beats.map((beat) => [`${sung.track}@${beat}`, sung] as const)));
   for (const n of raw) if (n.char === undefined) place(n, ornaments.get(`${n.track}@${n.startBeat}`));
 
-  const singer = new Map<Hand, number>();
-  for (const n of raw) if (n.lyric) singer.set(n.hand, Math.min(n.track, singer.get(n.hand) ?? n.track));
-  for (const n of raw) if (n.track !== singer.get(n.hand)) delete n.lyric;
+  const singer = new Map<string, number>();
+  const part = (n: RawNote) => `${n.hand}@${measureOf(n)}`;
+  for (const n of raw) if (n.lyric) singer.set(part(n), Math.min(n.track, singer.get(part(n)) ?? n.track));
+  for (const n of raw) if (n.lyric && n.track !== singer.get(part(n))) delete n.lyric;
 }
 
 /**
@@ -137,15 +141,13 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
   const lines = (tune.lines as unknown as { staff?: AbcStaffLike[] }[]).filter((l) => l.staff);
   const trackClefs: string[] = [];
   const decorationsByChar = new Map<number, string[]>();
-  if (lines[0]) for (const st of lines[0].staff ?? []) for (let v = 0; v < (st.voices?.length ?? 0); v++) trackClefs.push(st.clef?.type ?? 'treble');
   const sungByChar = new Map<number, SungElement>();
-  let track = 0;
   for (const [s, st] of (lines[0]?.staff ?? []).entries())
     for (const v of (st.voices ?? []).keys()) {
       const notes = lines.flatMap((l) => l.staff?.[s]?.voices?.[v] ?? []).filter((el) => el.el_type === 'note' && el.startChar !== undefined);
       for (const el of notes) if (el.decoration) decorationsByChar.set(el.startChar!, el.decoration);
-      for (const sung of readWords(notes, track)) sungByChar.set(sung.char, sung);
-      track++;
+      for (const sung of readWords(notes, trackClefs.length)) sungByChar.set(sung.char, sung);
+      trackClefs.push(st.clef?.type ?? 'treble');
     }
 
   const meter = tune.getMeterFraction?.() ?? { num: 4, den: 4 };
@@ -209,8 +211,6 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
     }
   }
 
-  placeWords(raw, sungByChar);
-
   const end = Math.max(...raw.map((n) => n.startBeat + n.durationBeats));
   const measureLen = (ts.numerator * 4) / ts.denominator;
   let measures;
@@ -220,11 +220,13 @@ export function parseAbcDetailed(text: string, opts: { splitPoint?: number; id?:
   } else measures = buildMeasures([ts], end);
 
   const scoreLike = { measures };
+  const measureOf = (n: RawNote) => measureAtBeat(scoreLike, n.startBeat + 1e-6);
+  placeWords(raw, sungByChar, measureOf);
   const notes: ScoreNote[] = raw.map((n, i) => {
     const { char, track: _track, ...rest } = n;
     const id = `n${i}`;
     if (char !== undefined) noteChars.set(id, char);
-    return { ...rest, id, measure: measureAtBeat(scoreLike, n.startBeat + 1e-6) };
+    return { ...rest, id, measure: measureOf(n) };
   });
 
   const meta = tune.metaText as { title?: string; composer?: string; rhythm?: string };
