@@ -8,12 +8,10 @@
 <measure number="0" implicit="yes">
 <attributes><divisions>24</divisions><key><fifths>0</fifths><mode>minor</mode></key><time><beats>3</beats><beat-type>8</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
 <direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>72</per-minute></metronome></direction-type><staff>1</staff><sound tempo="72"/></direction>
-<attributes><clef number="1"><sign>G</sign><line>2</line></clef></attributes>
 <direction placement="below"><direction-type><dynamics><pp/></dynamics></direction-type><staff>1</staff></direction>
 <note><pitch><step>E</step><octave>5</octave></pitch><duration>6</duration><voice>1</voice><type>16th</type><staff>1</staff><beam number="1">begin</beam><beam number="2">begin</beam></note>
 <note><pitch><step>D</step><alter>1</alter><octave>5</octave></pitch><duration>6</duration><voice>1</voice><type>16th</type><accidental>sharp</accidental><staff>1</staff><beam number="1">end</beam><beam number="2">end</beam></note>
 <backup><duration>12</duration></backup>
-<attributes><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
 <direction placement="below"><direction-type><dynamics><pp/></dynamics></direction-type><staff>2</staff></direction>
 <note><rest/><duration>12</duration><voice>5</voice><type>eighth</type><staff>2</staff></note>
 </measure>
