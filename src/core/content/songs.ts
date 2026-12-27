@@ -300,6 +300,66 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     fullMusicXml: entertainerFullXml,
     fullLicense: MUTOPIA_LICENSE,
   },
+  {
+    id: 'pombinhas',
+    title: 'As pombinhas da Catrina',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'Pairs of quick notes over a slow left hand.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('As pombinhas da Catrina', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=84\nK:C\n') +
+      `V:1 clef=treble\nG G | c c A G | B B A G | B B A G | c2 E G | E G G G | D D F A | G G D D | C4 |]\n` +
+      `V:2 clef=bass\nz2 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 |]\n`,
+  },
+  {
+    id: 'atireiOPau',
+    title: 'Atirei o pau ao gato',
+    composer: 'Traditional',
+    blurb: 'Mostly steps, with a big leap up for the last miaow.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('Atirei o pau ao gato', 'C:Traditional\nM:2/4\nL:1/8\nQ:1/4=96\nK:C\n') +
+      `V:1 clef=treble\nG3 F | E D E F | G2 G2 | G2 A G | F2 F2 | F2 G F | E2 E2 | E2 C C | A2 A2 | A2 B A | G2 G2 | G2 E F | G2 E F | G F E D | C2 B2 | c4 |]\n` +
+      `V:2 clef=bass\nC,4 | C,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | F,,4 | F,,4 | C,4 | C,4 | C,4 | G,,4 | C,2 G,,2 | C,4 |]\n`,
+  },
+  {
+    id: 'caminhoDeViseu',
+    title: 'Indo eu a caminho de Viseu',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'A round dance: verse and chorus, each line twice.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('Indo eu a caminho de Viseu', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=92\nK:C\n') +
+      `V:1 clef=treble\nC E | G2 A A | G2 D E | F F F F | E2 C E | G2 A A | G2 D E | F F F F | E2 C E | D C B, A, | G,2 F F | E E D D | C2 C E | D C B, A, | G,2 F F | E E D D | C2 C E | G2 G2 | G2 D E | F2 F2 | E2 C E | G2 G2 | G2 D E | F2 F2 | E2 C E | D C B, A, | G, G, F F | E E D D | C2 C E | D C B, A, | G, G, F F | E E D D | C4 |]\n` +
+      `V:2 clef=bass\nz2 | C,4 | C,2 G,,2 | G,,4 | C,4 | C,4 | C,2 G,,2 | G,,4 | C,4 | G,,4 | C,2 F,,2 | C,2 G,,2 | C,4 | G,,4 | C,2 F,,2 | C,2 G,,2 | C,4 | C,4 | C,2 G,,2 | G,,4 | C,4 | C,4 | C,2 G,,2 | G,,4 | C,4 | G,,4 | C,2 F,,2 | C,2 G,,2 | C,4 | G,,4 | C,2 F,,2 | C,2 G,,2 | C,4 |]\n`,
+  },
+  {
+    id: 'machadinha',
+    title: 'Machadinha',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'A minor-key singing game with every line repeated.',
+    tags: ['beginner', 'A minor'],
+    easy: H('Machadinha', 'C:Traditional (Portuguese)\nM:4/4\nL:1/8\nQ:1/4=120\nK:Am\n') +
+      `V:1 clef=treble\nE2 E2 | A2 A B c2 B2 | A2 E2 E2 E2 | A2 A B c2 B2 | A2 E2 G G G F | E2 E D G2 F2 | E2 E2 G G G F | E2 E D G2 F2 | E2 E2 E E E E | A A A B c2 B2 | A2 E2 E E E E | A A A B c2 B2 | A2 E2 G G G F | E E E D G2 F2 | E2 E2 G G G F | E E E D G2 F2 | E2 E2 |]\n` +
+      `V:2 clef=bass\nz4 | A,4 E,4 | A,4 A,4 | A,4 E,4 | A,4 C,4 | C,4 G,,4 | A,,4 C,4 | C,4 G,,4 | A,,4 A,,4 | A,4 E,4 | A,4 A,4 | A,4 E,4 | A,4 C,4 | C,4 G,,4 | A,,4 C,4 | C,4 G,,4 | A,,4 |]\n`,
+  },
+  {
+    id: 'malhao',
+    title: 'Malhão',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'The dance from the north: the left hand keeps the beat while the tune rests.',
+    tags: ['beginner', 'C major'],
+    easy: H('Malhão', 'C:Traditional (Portuguese)\nM:4/4\nL:1/8\nQ:1/4=88\nK:C\n') +
+      `V:1 clef=treble\nz c/c/ c B | G2 z2 z B/B/ B G | c2 z2 z c/c/ c B | G2 z2 z B/B/ B G | c2 z2 z E/F/ G A | G B/B/ B A G G/F/ E D | C4 z E/F/ G A | G B/B/ B A G G/F/ E D | C4 |]\n` +
+      `V:2 clef=bass\nz4 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,4 |]\n`,
+  },
+  {
+    id: 'oliveiraDaSerra',
+    title: 'Oliveira da serra',
+    composer: 'Traditional (Portuguese)',
+    blurb: 'From Beira Alta: the tune starts high and dips under middle C.',
+    tags: ['beginner', 'C major', '2/4'],
+    easy: H('Oliveira da serra', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=92\nK:C\n') +
+      `V:1 clef=treble\nG2 E G | F2 E E | D2 A,2 | F2 D F | E2 D2 | C2 G,2 | G2 E G | F2 E E | D2 A,2 | F2 D F | E2 D2 | C2 G,2 | z G, C E | D2 D3/2B,/ | G, F F F | E2 C2 | z G, C E | D2 F D | B, G, A, B, | C4 | z G, C E | D2 D3/2B,/ | G, F F F | E2 C2 | z G, C E | D2 F D | B, G, A, B, | C4 |]\n` +
+      `V:2 clef=bass\nC,4 | C,4 | D,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | C,4 | D,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 |]\n`,
+  },
 ];
 
 export function songById(id: string): BuiltInSong | undefined {
