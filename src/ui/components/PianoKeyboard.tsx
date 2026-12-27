@@ -8,7 +8,7 @@ interface Props {
   high: number;
   height?: number;
   /** Show note names on keys. */
-  labels?: 'none' | 'c' | 'all';
+  labels?: 'c' | 'all';
   /** Show computer-key hints for the virtual input, relative to this base C. */
   keyHintsBase?: number | null;
   onPress?: (midi: number, velocity: number, perfMs: number) => void;
@@ -127,7 +127,7 @@ export function PianoKeyboard({ low, high, height = 120, labels = 'c', keyHintsB
     >
       <div className="keys">
         {keys.map((k) => {
-          const showName = labels === 'all' ? !k.black : labels === 'c' ? pitchClass(k.midi) === 0 : false;
+          const showName = labels === 'all' ? !k.black : pitchClass(k.midi) === 0;
           const hint = keyHintsBase !== null ? midiToKeyLabel(k.midi, keyHintsBase) : null;
           return (
             <div

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openVersion } from './helpers';
+import { openVersion, put } from './helpers';
+import { LANDSCAPE, PORTRAIT } from './phone';
 
 type OK = { useApp: { getState(): { settingsLoaded: boolean; updateSettings(p: object): void } } };
 
@@ -67,3 +68,32 @@ test('free play draws notes rising out of the pressed keys', async ({ page }) =>
   await expect.poll(colours).toBeGreaterThan(200);
   await page.keyboard.up('d');
 });
+
+const whiteKeyFaults = (page: Page) =>
+  page.locator('.keyboard .key.white').evaluateAll((keys) =>
+    keys.flatMap((key) => {
+      const name = key.getAttribute('aria-label')!;
+      const label = [...key.querySelectorAll<HTMLElement>('.klabel span')].find((s) => s.textContent === name);
+      if (!label) return `${name}: no letter`;
+      const [text, box] = [label.getBoundingClientRect(), key.getBoundingClientRect()];
+      const inside = text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom;
+      const blackKeys = [...document.querySelectorAll('.keyboard .key.black')].map((k) => k.getBoundingClientRect());
+      const covered = blackKeys.some((b) => b.left < text.right && b.right > text.left && b.bottom > text.top + 1);
+      return [!inside && `${name}: outside its key`, covered && `${name}: under a black key`].filter(Boolean);
+    }),
+  );
+
+const SCREENS = { 'a computer': { width: 1280, height: 720 }, 'a phone held upright': PORTRAIT, 'a phone held sideways': LANDSCAPE };
+for (const [screen, viewport] of Object.entries(SCREENS)) {
+  test(`every white key shows its letter on ${screen}, also in a mastered song`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await page.waitForFunction(() => (globalThis as unknown as { __openkeys: OK }).__openkeys?.useApp.getState().settingsLoaded);
+    const mastered = Array.from({ length: 16 }, (_, measure) => ({ key: `builtin-ode-R:${measure}`, scoreId: 'builtin-ode-R', measure, mastery: 1 }));
+    await put(page, 'measureStats', mastered);
+    await openOde(page);
+    await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
+    await expect.poll(() => whiteKeyFaults(page)).toEqual([]);
+    expect(await page.locator('.keyboard .key.white').count()).toBeGreaterThan(6);
+  });
+}
