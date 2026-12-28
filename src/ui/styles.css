@@ -772,6 +772,49 @@ h3 {
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 
+.level {
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.level > h2 {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-lh);
+}
+
+.level > h2 > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  width: 100%;
+  padding: var(--space-xl) 0;
+  border: 0;
+  background: none;
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.level > h2 > button:disabled {
+  cursor: default;
+}
+
+.level > h2 .muted {
+  font-weight: var(--weight-regular);
+}
+
+.level > h2 .icon {
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.level > h2 > button[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+
+.level > .grid {
+  padding-bottom: var(--space-xl);
+}
+
 .muted {
   color: var(--text-secondary);
 }

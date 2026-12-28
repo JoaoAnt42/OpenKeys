@@ -43,6 +43,7 @@ export interface LibraryEntry {
   builtIn: boolean;
   /** 1-10. */
   difficulty: number;
+  rating: number;
   blurb?: string;
   fullLicense?: string;
   addedAt?: number;
@@ -51,12 +52,15 @@ export interface LibraryEntry {
   durationSec?: number;
 }
 
-const diffCache = new Map<string, number>();
+type Difficulty = Pick<LibraryEntry, 'difficulty' | 'rating'>;
 
-function difficultyOf(score: Score): number {
+const diffCache = new Map<string, Difficulty>();
+
+function difficultyOf(score: Score): Difficulty {
   const d = diffCache.get(score.id);
-  if (d !== undefined) return d;
-  const v = estimateDifficulty(score).level;
+  if (d) return d;
+  const { level, rating } = estimateDifficulty(score);
+  const v = { difficulty: level, rating };
   diffCache.set(score.id, v);
   return v;
 }
@@ -69,7 +73,7 @@ export function builtInEntries(): LibraryEntry[] {
       title: song.title,
       composer: song.composer,
       builtIn: true,
-      difficulty: difficultyOf(score),
+      ...difficultyOf(score),
       blurb: song.blurb,
       fullLicense: song.fullLicense,
       measures: score.measures.length,
@@ -79,16 +83,20 @@ export function builtInEntries(): LibraryEntry[] {
 
 export async function importedEntries(): Promise<LibraryEntry[]> {
   const rows = await getDb().scores.where('builtIn').equals(0).toArray();
-  return rows.map((r) => ({
-    id: r.id,
-    title: r.title,
-    composer: r.composer,
-    builtIn: false,
-    difficulty: r.difficulty,
-    addedAt: r.addedAt,
-    lastPlayedAt: r.lastPlayedAt,
-    measures: r.score?.measures?.length ?? 0,
-  }));
+  return rows.map((r) => {
+    const estimate = r.score?.notes && r.score.measures ? estimateDifficulty(r.score) : undefined;
+    return {
+      id: r.id,
+      title: r.title,
+      composer: r.composer,
+      builtIn: false,
+      difficulty: estimate?.level ?? r.difficulty,
+      rating: estimate?.rating ?? r.difficulty,
+      addedAt: r.addedAt,
+      lastPlayedAt: r.lastPlayedAt,
+      measures: r.score?.measures?.length ?? 0,
+    };
+  });
 }
 
 const RECENT_PIECES = 5;

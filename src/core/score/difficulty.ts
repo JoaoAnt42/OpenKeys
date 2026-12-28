@@ -3,6 +3,9 @@ import { buildScoreEvents } from './events';
 import { TempoMap, scoreEndBeat } from './tempo';
 import { keySignatureAccidentals, pitchClass, clamp } from '../music';
 
+const EASIEST_BUILT_IN_RAW = 3.1381795634920633;
+const HARDEST_BUILT_IN_RAW = 9.042093676578705;
+
 export interface DifficultyFeatures {
   notesPerSecond: number;
   /** Semitones between the lowest and highest note of the hand that moves furthest. */
@@ -17,13 +20,14 @@ export interface DifficultyFeatures {
 export interface DifficultyEstimate {
   /** 1-10 */
   level: number;
+  rating: number;
   features: DifficultyFeatures;
 }
 
 /** Rates a piece 1-10 from measurable features. Weights are hand-tuned on the bundled songs. */
 export function estimateDifficulty(score: Score): DifficultyEstimate {
   const notes = score.notes.filter((n) => !n.tiedFromPrevious);
-  if (notes.length === 0) return { level: 1, features: zero() };
+  if (notes.length === 0) return { level: 1, rating: 1, features: zero() };
   const tm = new TempoMap(score.tempoMap);
   const seconds = Math.max(1, tm.beatToSec(scoreEndBeat(score)));
   const events = buildScoreEvents(notes);
@@ -82,7 +86,8 @@ export function estimateDifficulty(score: Score): DifficultyEstimate {
     rhythmicComplexity * 1.2 +
     twoHands * 0.5 +
     handIndependence * 1;
-  return { level: Math.round(clamp(raw, 1, 10)), features };
+  const rating = clamp(1 + ((raw - EASIEST_BUILT_IN_RAW) / (HARDEST_BUILT_IN_RAW - EASIEST_BUILT_IN_RAW)) * 9, 1, 10);
+  return { level: Math.round(rating), rating, features };
 }
 
 function zero(): DifficultyFeatures {

@@ -22,8 +22,9 @@ Simply Piano and flowkey for piano ([how it compares](https://duetkeys.pages.dev
   *Loop drill* (tempo rises 5 % after each clean pass). Hands separately or together; the app can play the other hand.
 - **Versus**: people take turns on the same piece in *Wait* or *Play along*, then the app ranks them by their notes
   score. Nothing is saved.
-- **One version of each song**: the library gives each one a single difficulty from 1 to 10. Built-in songs open with
-  both hands, imported pieces open as you imported them, and course lessons use simpler versions.
+- **One version of each song**: the library groups built-in songs into levels 1 to 10, shows your best score on each
+  one, and gives each import a level too. Built-in songs open with both hands, imported pieces open as you imported
+  them, and course lessons use simpler versions.
 - **Feedback**: notes coloured in place on the sheet music (with ✓ ← → ✕ ○ ? shapes, never colour alone), red
   "ghost" noteheads showing what you actually played, a falling-notes view, results with a score from 0 to 100, a bar-by-bar
   heatmap, your **top trouble spots** with a one-click "Practise this" loop, and pattern-level coaching such as
