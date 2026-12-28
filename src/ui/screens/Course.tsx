@@ -19,7 +19,7 @@ export async function lessonRows(): Promise<Map<string, LessonRecord>> {
 const EXERCISE_PASS_SCORE = 60;
 
 /** Rows saved before scores were done at 2 stars. */
-const lessonDone = (row?: LessonRecord) => !!row?.completedAt || (row?.stars ?? 0) >= 2;
+export const lessonDone = (row?: LessonRecord) => !!row?.completedAt || (row?.stars ?? 0) >= 2;
 const exerciseDone = (row?: LessonRecord) => (row?.score ?? 0) >= EXERCISE_PASS_SCORE || (row?.stars ?? 0) > 0;
 
 export function nextLessonIndex(rows: Map<string, LessonRecord>): number {

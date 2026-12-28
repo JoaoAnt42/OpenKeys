@@ -56,20 +56,6 @@ export interface MeasureStatRecord {
   updatedAt: number;
 }
 
-export interface ReviewRecord {
-  id: string; // scoreId:startMeasure-endMeasure
-  scoreId: string;
-  scoreTitle: string;
-  startMeasure: number;
-  endMeasure: number;
-  tempoFactor: number;
-  easiness: number;
-  interval: number; // days
-  repetitions: number;
-  due: number; // ms epoch
-  createdAt: number;
-}
-
 export interface LessonRecord {
   lessonId: string;
   stars?: number;
@@ -100,7 +86,7 @@ export class OpenKeysDB extends Dexie {
   calibration!: Table<CalibrationRecord, string>;
   sessions!: Table<SessionRecord, number>;
   measureStats!: Table<MeasureStatRecord, [string, number]>;
-  reviews!: Table<ReviewRecord, string>;
+  reviews!: Table<unknown, string>;
   lessons!: Table<LessonRecord, string>;
   takes!: Table<TakeRecord, number>;
   daily!: Table<DailyRecord, string>;

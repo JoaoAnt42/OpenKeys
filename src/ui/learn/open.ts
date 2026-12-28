@@ -2,7 +2,7 @@ import type { HandSelection, PracticeMode, Score } from '../../core/types';
 import { loadScore } from '../../core/progress/library';
 import { useApp } from '../store';
 
-/** Opens a score on the practice screen with a mode/hands preset (lessons, drills, reviews). */
+/** Opens a score on the practice screen with a mode/hands preset (lessons, drills). */
 export function openPractice(score: Score, preset: { mode?: PracticeMode; hands?: HandSelection; tempo?: number; anyPitch?: boolean } = {}, lessonId: string | null = null): void {
   const st = useApp.getState();
   st.set({ practicePreset: preset });

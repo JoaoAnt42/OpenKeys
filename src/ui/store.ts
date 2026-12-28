@@ -27,8 +27,6 @@ interface AppState {
   versusOpen: boolean;
   /** The phone bar brought back while it auto-hides, or the sidebar opened over the page. */
   navOpen: boolean;
-  /** "Practise this" request for the practice screen (loop drill on a range). */
-  pendingDrill: { start: number; end: number; tempo: number; reviewId?: string } | null;
   /** Settings the practice screen applies when it opens (lessons, drills). */
   practicePreset: { mode?: import('../core/types').PracticeMode; hands?: import('../core/types').HandSelection; tempo?: number; anyPitch?: boolean; autoStart?: boolean } | null;
   /** Score waiting for the import summary dialog. */
@@ -59,7 +57,6 @@ export const useApp = create<AppState>((set, get) => ({
   quickCheckOpen: false,
   versusOpen: false,
   navOpen: false,
-  pendingDrill: null,
   pendingImport: null,
   transcribing: null,
   practicePreset: null,
