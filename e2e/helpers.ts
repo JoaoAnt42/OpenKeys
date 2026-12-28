@@ -71,6 +71,8 @@ export const put = (page: Page, store: string, rows: object[]) =>
 export async function openVersion(page: Page, scoreId: string) {
   await goTo(page, 'library');
   await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
+  await goTo(page, 'today');
+  await expect(page.getByRole('button', { name: 'Open course' })).toBeVisible();
   await page.evaluate((id) => (globalThis as unknown as { __openkeys: OK }).__openkeys.openById(id), scoreId);
   await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
 }
