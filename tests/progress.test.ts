@@ -1,29 +1,16 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { sm2, SM2_INITIAL, qualityFromAccuracy, streakDays, localDateKey, DAY_MS } from '../src/core/progress/sm2';
+import { streakDays, localDateKey, DAY_MS } from '../src/core/progress/stats';
 import { OpenKeysDB, setDb, getDb, type LessonRecord } from '../src/core/progress/db';
 import * as progress from '../src/core/progress/progress';
-import { recordTake, gradeReview, dueReviews, measureMastery, exportBackup, importBackup } from '../src/core/progress/progress';
+import { recordTake, measureMastery, exportBackup, importBackup } from '../src/core/progress/progress';
 import { summarizeTake } from '../src/core/judge/scoring';
 import type { TakeResult } from '../src/core/judge/types';
 import { odeRH } from './synth';
 
-describe('SM-2', () => {
-  it('grows intervals on success and resets on failure', () => {
-    let s = SM2_INITIAL;
-    s = sm2(s, 5);
-    expect(s.interval).toBe(1);
-    s = sm2(s, 5);
-    expect(s.interval).toBe(3);
-    s = sm2(s, 4);
-    expect(s.interval).toBeGreaterThan(6);
-    s = sm2(s, 1);
-    expect(s.interval).toBe(1);
-    expect(s.repetitions).toBe(0);
-    expect(qualityFromAccuracy(0.99)).toBe(5);
-    expect(qualityFromAccuracy(0.4)).toBe(0);
-  });
+describe('streak', () => {
   it('counts streak days', () => {
+    expect(streakDays).toBeTypeOf('function');
     const now = Date.now();
     const days = [0, 1, 2, 4].map((d) => ({ date: localDateKey(now - d * DAY_MS), seconds: 300 }));
     expect(streakDays(days, now)).toBe(3);
@@ -39,31 +26,64 @@ function scoredTake(score: number, practice: string[], verdict: 'perfect' | 'mis
   return { ...take, score, practice } as TakeResult;
 }
 
+function takeWithWrongBar() {
+  const score = odeRH();
+  const results = score.notes.map((n) => ({ noteId: n.id, midi: n.midi, hand: n.hand, measure: n.measure, startBeat: n.startBeat, verdict: n.measure === 2 ? ('wrong' as const) : ('perfect' as const), offsetMs: 0, confidence: 1 }));
+  const take = summarizeTake(score, results, [], { scoreId: score.id, mode: 'playalong', hands: 'R', tempoFactor: 1, source: 'virtual', startedAt: Date.now(), durationSec: 120, timingJudged: true });
+  return { score, take };
+}
+
+const review = { id: 'song:0-0', scoreId: 'song', scoreTitle: 'Song', startMeasure: 0, endMeasure: 0, tempoFactor: 0.7, easiness: 2.5, interval: 0, repetitions: 0, due: 1, createdAt: 1 };
+
 const lessonRows = async () => Object.fromEntries((await getDb().lessons.toArray()).map((r) => [r.lessonId, { score: r.score, completedAt: r.completedAt }]));
 
 const bestScores = async () => (progress as { bestScores?: () => Promise<Map<string, number>> }).bestScores?.();
 
 describe('progress store', () => {
-  it('records takes, mastery, reviews and round-trips a backup', async () => {
-    setDb(new OpenKeysDB('test-' + Math.random()));
-    const score = odeRH();
-    const results = score.notes.map((n) => ({ noteId: n.id, midi: n.midi, hand: n.hand, measure: n.measure, startBeat: n.startBeat, verdict: n.measure === 2 ? ('wrong' as const) : ('perfect' as const), offsetMs: 0, confidence: 1 }));
-    const take = summarizeTake(score, results, [], { scoreId: score.id, mode: 'playalong', hands: 'R', tempoFactor: 1, source: 'virtual', startedAt: Date.now(), durationSec: 120, timingJudged: true });
+  it('saves the take, practice time and bar mastery of a take with trouble spots, and no review', async () => {
+    freshDb();
+    const { score, take } = takeWithWrongBar();
     expect(take.troubleSpots.length).toBeGreaterThan(0);
-    await recordTake(score, take, { lessonId: 'L1:piece' });
-    const m = await measureMastery(score.id);
-    expect(m.get(0)!).toBeGreaterThan(m.get(2) ?? 0);
-    const reviews = await getDb().reviews.toArray();
-    expect(reviews.length).toBe(take.troubleSpots.length);
-    expect((await dueReviews(Date.now() + DAY_MS)).length).toBe(reviews.length);
-    await gradeReview(reviews[0].id, 1);
-    expect((await getDb().reviews.get(reviews[0].id))!.repetitions).toBe(1);
-    expect((await getDb().lessons.get('L1:piece'))!.score).toBe(take.score);
+
+    await recordTake(score, take);
+
+    const mastery = await measureMastery(score.id);
+    expect(mastery.get(0)!).toBeGreaterThan(mastery.get(2) ?? 0);
+    expect((await getDb().sessions.toArray()).map((s) => s.scoreId)).toEqual([score.id]);
+    expect((await getDb().daily.toArray()).map((d) => d.seconds)).toEqual([120]);
+    expect(await getDb().table('reviews').toArray()).toEqual([]);
+  });
+
+  it('leaves saved reviews out of a new backup, which still restores the take and bar mastery', async () => {
+    freshDb();
+    const { score, take } = takeWithWrongBar();
+    await recordTake(score, take);
+    await getDb().table('reviews').put(review);
+
     const backup = await exportBackup();
-    setDb(new OpenKeysDB('test-' + Math.random()));
-    const r = await importBackup(backup);
-    expect(r.sessions).toBe(1);
+
+    expect(JSON.parse(backup)).not.toHaveProperty('reviews');
+    freshDb();
+    expect((await importBackup(backup)).sessions).toBe(1);
     expect(await getDb().measureStats.count()).toBeGreaterThan(0);
+  });
+
+  it('restores everything but the reviews from a backup that still has them', async () => {
+    freshDb();
+    const saved = {
+      scores: [{ id: 'song', title: 'Song', builtIn: 0, addedAt: 1, difficulty: 3, score: odeRH() }],
+      kv: [{ key: 'sightLevel', value: 4 }],
+      calibration: [{ profile: 'virtual', updatedAt: 1, data: {} }],
+      sessions: [{ id: 1, scoreId: 'song', startedAt: 1 }],
+      measureStats: [{ scoreId: 'song', measure: 0, attempts: 1, mastery: 0.5, lastAccuracy: 0.5, updatedAt: 1 }],
+      lessons: [{ lessonId: 'L1:piece', score: 90, completedAt: 1 }],
+      daily: [{ date: '2026-01-01', seconds: 60 }],
+    };
+
+    await importBackup(JSON.stringify({ format: 'openkeys-backup', version: 1, ...saved, reviews: [review] }));
+
+    for (const [table, rows] of Object.entries(saved)) expect(await getDb().table(table).toArray(), table).toEqual(rows);
+    expect(await getDb().table('reviews').toArray()).toEqual([]);
   });
 
   it('completes a lesson only when the whole piece is played to the end with 80 or more', async () => {

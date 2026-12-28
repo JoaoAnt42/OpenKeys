@@ -19,7 +19,7 @@ async function reopenWith(page: Page, request: object) {
   await expect(page.locator('.sheet-wrap .osmd-host g.staffline').first()).toBeAttached({ timeout: 15_000 });
 }
 
-const openTwoHands = (page: Page, request: { practicePreset?: object; pendingDrill?: object } = {}) =>
+const openTwoHands = (page: Page, request: { practicePreset?: object } = {}) =>
   openPiece(page, 'builtin-ode-easy', { ...request, practicePreset: { hands: 'R', ...request.practicePreset } });
 
 async function rect(locator: Locator): Promise<Rect> {
@@ -102,10 +102,10 @@ const keysOffScreen = (page: Page) =>
     });
   });
 
-const playFirstBarOnTime = (page: Page) =>
+const playFirstTwoBarsOnTime = (page: Page) =>
   page.evaluate(() => {
     const { runtime, useApp } = (globalThis as unknown as { __openkeys: OK }).__openkeys;
-    for (const { midi, startBeat } of useApp.getState().score.notes.filter((n) => n.hand !== 'L' && n.startBeat < 4)) {
+    for (const { midi, startBeat } of useApp.getState().score.notes.filter((n) => n.hand !== 'L' && n.startBeat < 8)) {
       const time = runtime.engine.player.timeline.timeAt(startBeat);
       runtime.bus.push({ kind: 'noteOn', midi, time, velocity: 0.6, confidence: 1, source: 'virtual' });
       runtime.bus.push({ kind: 'noteOff', midi, time: time + 0.2, velocity: 0, confidence: 1, source: 'virtual' });
@@ -182,7 +182,8 @@ test.describe(() => {
 
   const openAtBar = async (page: Page, scoreId: string, bar: number) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openPiece(page, scoreId, { pendingDrill: { start: bar - 1, end: bar, tempo: 1 } });
+    await openPiece(page, scoreId);
+    for (let at = 1; at < bar; at++) await page.keyboard.press('ArrowRight');
     await expect.poll(() => page.locator('.sheet-wrap').evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   };
 
@@ -337,14 +338,15 @@ for (const [size, phone] of [['800x336', phoneLandscape], ['360x740', phonePortr
     });
 
     test(`AC11 a loop drill keeps its current tempo on screen and raises it after a clean pass at ${size}`, async ({ page }) => {
-      await openTwoHands(page, { pendingDrill: { start: 0, end: 0, tempo: 1 } });
+      await openTwoHands(page, { practicePreset: { mode: 'loop' } });
+      await page.keyboard.press('Shift+L');
       await button(page, 'Start').click();
       await expect(button(page, 'Stop')).toBeInViewport({ ratio: 1 });
       await playMoments(page, [[61]]);
       const shownTempo = (percent: string) => page.getByText(percent, { exact: true }).filter({ visible: true });
       await expect(shownTempo('60%')).toBeInViewport({ ratio: 0.9 });
-      await playFirstBarOnTime(page);
-      await expect(shownTempo('65%')).toBeInViewport({ ratio: 0.9, timeout: 10_000 });
+      await playFirstTwoBarsOnTime(page);
+      await expect(shownTempo('65%')).toBeInViewport({ ratio: 0.9, timeout: 15_000 });
       await expectChoicesHidden(page, 'Loop drill');
       await expectChoicesBack(page);
     });
