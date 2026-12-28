@@ -27,6 +27,7 @@ export interface BuiltInSong {
   /** Licence line for the MusicXML full version, which is not one of our arrangements. */
   fullLicense?: string;
   tags: string[];
+  lang?: string;
 }
 
 export const SONG_LICENSE = 'Public-domain composition; arrangement © OpenKeys and Duetkeys contributors, CC0';

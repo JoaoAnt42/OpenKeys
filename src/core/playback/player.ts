@@ -55,6 +55,7 @@ export class Player {
    * (the written length including ties, not the pedalled sound). Drives the listen-mode keys.
    */
   readonly scheduled = new Emitter<{ midi: number; hand: Hand; time: number; upTime: number }>();
+  readonly phrase = new Emitter<{ text: string; time: number; seconds: number }>();
 
   state: PlayerState = 'stopped';
   config: PlayerConfig = { ...DEFAULT_PLAYER_CONFIG };
