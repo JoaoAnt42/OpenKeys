@@ -36,6 +36,9 @@ const PILL_TOP = 6;
 /** Half the widest pill (px), so the reserved space covers the pills on either side of a notehead. */
 const PILL_HALF_W = 15;
 const MIN_FIT_HEIGHT_ZOOM = 0.5;
+const WORD_HEIGHT = 2;
+const SMALL_WORD_HEIGHT = 1.5;
+const MAX_WORD_SHRINK_STEPS = 8;
 const LYRIC_ELEMENTS = /<lyric(?=[\s/>])(?:[^>]*\/>|[\s\S]*?<\/lyric>)/g;
 
 // The parts of OSMD's (untyped, internal) layout calculator that the pill spacing touches.
@@ -45,7 +48,8 @@ type CalcEntry = {
   PositionAndShape: { RelativePosition: { x: number }; BorderLeft: number; BorderRight: number };
   graphicalVoiceEntries: { notes: CalcNote[] }[];
 };
-type CalcStaffLine = { Measures: { PositionAndShape: { RelativePosition: { x: number } }; staffEntries: CalcEntry[] }[]; SkyBottomLineCalculator: SkyBottom };
+type CalcMeasure = { PositionAndShape: { RelativePosition: { x: number }; BorderRight: number }; staffEntries: CalcEntry[]; IsExtraGraphicalMeasure?: boolean };
+type CalcStaffLine = { Measures: CalcMeasure[]; LyricsDashes: Pick<CalcMeasure, 'PositionAndShape'>[]; SkyBottomLineCalculator: SkyBottom };
 type Calc = { musicSystems: { StaffLines: CalcStaffLine[] }[]; calculateSkyBottomLines: () => void; calculateLyricsPosition: () => void };
 type StaffLines = OSMDType['GraphicSheet']['MusicPages'][number]['MusicSystems'][number]['StaffLines'];
 
@@ -118,6 +122,31 @@ function systemSpan(osmd: OSMDType, lines: StaffLines): { top: number; bottom: n
   };
 }
 
+function dropLineEndHyphens(osmd: OSMDType) {
+  const calc = osmd.GraphicSheet.GetCalculator as unknown as Calc;
+  const lyrics = calc.calculateLyricsPosition.bind(calc);
+  calc.calculateLyricsPosition = () => {
+    lyrics();
+    const onePx = 1 / (10 * osmd.zoom);
+    for (const line of calc.musicSystems.flatMap((system) => system.StaffLines)) {
+      const last = line.Measures.findLast((m) => !m.IsExtraGraphicalMeasure)!.PositionAndShape;
+      const end = last.RelativePosition.x + last.BorderRight - onePx;
+      line.LyricsDashes = line.LyricsDashes.filter(({ PositionAndShape: dash }) => dash.RelativePosition.x + dash.BorderRight < end);
+    }
+  };
+}
+
+function wordsTouch(host: HTMLElement | null): boolean {
+  const words = Array.from(host?.querySelectorAll('svg .lyrics text') ?? [], (word) => word.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+  return words.some((a, i) => {
+    for (let j = i + 1; j < words.length && words[j].top - a.top < a.height / 2; j++) {
+      const b = words[j];
+      if (b.left !== a.left && b.left <= a.right && a.left <= b.right) return true;
+    }
+    return false;
+  });
+}
+
 function noteheads(g: GraphicalNote | null | undefined): HTMLElement[] {
   return (g as unknown as { getNoteheadSVGs?: () => HTMLElement[] } | null | undefined)?.getNoteheadSVGs?.() ?? [];
 }
@@ -185,7 +214,7 @@ export function SheetView({ score, showFingering, showLyrics, noteNameOpacity, d
         const xml = score.musicxml ?? exportMusicXml(score);
         await osmd.load(showLyrics ? xml : xml.replace(LYRIC_ELEMENTS, ''));
         if (cancelled) return;
-        if (namesShown) reservePillSpace(osmd, pillBase.current, pillScale);
+        adjustLayout(osmd);
         renderFit(osmd);
         buildSteps(osmd);
         setStatus('ready');
@@ -204,6 +233,11 @@ export function SheetView({ score, showFingering, showLyrics, noteNameOpacity, d
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [score, showFingering, showLyrics, namesShown]);
 
+  const adjustLayout = (osmd: OSMDType) => {
+    if (namesShown) reservePillSpace(osmd, pillBase.current, pillScale);
+    dropLineEndHyphens(osmd);
+  };
+
   /**
    * Engraves at the requested zoom, then shrinks it if a bar is still too wide for the view, so the
    * sheet always fits the screen's width and never scrolls sideways.
@@ -212,19 +246,49 @@ export function SheetView({ score, showFingering, showLyrics, noteNameOpacity, d
     const avail = wrapRef.current?.clientWidth ?? 0;
     const height = wrapRef.current?.clientHeight ?? 0;
     engraved.current = { width: avail, height };
-    osmd.zoom = zoom;
-    osmd.render();
-    for (let i = 0; i < 4; i++) {
-      const drawn = hostRef.current?.querySelector('svg')?.getBoundingClientRect().width ?? 0;
-      const tooWide = avail && drawn > avail + 0.5 ? drawn / avail : 1;
-      const tooTall = fitHeightRef.current && height ? firstSystemBottom(osmd) / height : 1;
-      const forWidth = tooWide > 1 ? (osmd.zoom / tooWide) * 0.98 : osmd.zoom;
-      const forHeight = tooTall > 1 ? Math.max(MIN_FIT_HEIGHT_ZOOM, (osmd.zoom / tooTall) * 0.98) : osmd.zoom;
-      const next = Math.max(0.3, Math.min(forWidth, forHeight));
-      if (next >= osmd.zoom) return;
-      osmd.zoom = next;
+    const fit = (wordHeight: number) => {
+      if (osmd.EngravingRules.LyricsHeight !== wordHeight) {
+        osmd.EngravingRules.LyricsHeight = wordHeight;
+        // render() keeps the old word size: the labels are built here, with a new calculator.
+        osmd.updateGraphic();
+        adjustLayout(osmd);
+      }
+      osmd.zoom = zoom;
       osmd.render();
+      for (let i = 0; i < 4; i++) {
+        const drawn = hostRef.current?.querySelector('svg')?.getBoundingClientRect().width ?? 0;
+        const tooWide = avail && drawn > avail + 0.5 ? drawn / avail : 1;
+        const tooTall = fitHeightRef.current && height ? firstSystemBottom(osmd) / height : 1;
+        const forWidth = tooWide > 1 ? (osmd.zoom / tooWide) * 0.98 : osmd.zoom;
+        const forHeight = tooTall > 1 ? Math.max(MIN_FIT_HEIGHT_ZOOM, (osmd.zoom / tooTall) * 0.98) : osmd.zoom;
+        const next = Math.max(0.3, Math.min(forWidth, forHeight));
+        if (next >= osmd.zoom) return;
+        osmd.zoom = next;
+        osmd.render();
+      }
+    };
+    fit(WORD_HEIGHT);
+    if (!wordsTouch(hostRef.current)) return;
+    fit(SMALL_WORD_HEIGHT);
+    if (!wordsTouch(hostRef.current)) return;
+    const fitted = osmd.zoom;
+    const touchAfter = (steps: number) => {
+      osmd.zoom = fitted * 0.95 ** steps;
+      osmd.render();
+      return wordsTouch(hostRef.current);
+    };
+    let touching = 0;
+    let apart = MAX_WORD_SHRINK_STEPS;
+    if (touchAfter(apart)) {
+      touchAfter(0);
+      return;
     }
+    while (apart - touching > 1) {
+      const middle = Math.floor((touching + apart) / 2);
+      if (touchAfter(middle)) touching = middle;
+      else apart = middle;
+    }
+    touchAfter(apart);
   };
 
   const buildSteps = (osmd: OSMDType) => {
