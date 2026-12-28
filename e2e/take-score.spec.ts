@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { goTo, openApp, openOdeRH, openSong, openVersion, playMoments, put, takeResults, toolbar, toolbarButton, type OK } from './helpers';
+import { goTo, openApp, openLevels, openOdeRH, openSong, openVersion, playMoments, put, takeResults, toolbar, toolbarButton, type OK } from './helpers';
 
 const SCORE = /^\d{1,3} \/ 100$/;
 
@@ -118,8 +118,9 @@ test('the library shows the best score of the version that opens, and a practice
   const best = card(page, 'Ode to Joy').getByText(/^Best:/);
   const expected = /^Best: \D*92$/;
   await goTo(page, 'library');
+  await openLevels(page);
   await expect(best).toHaveText(expected);
-  await expect(card(page, 'Mary Had a Little Lamb').getByText(/^Best:/)).toHaveCount(0);
+  await expect(card(page, 'Mary Had a Little Lamb').getByText('No best score yet')).toBeVisible();
 
   await openVersion(page, 'builtin-ode-full');
   await toolbarButton(page, 'Right').click();
@@ -150,6 +151,7 @@ test('the progress table shows a score per take, and a dash for takes saved befo
 test('the library shows where a song comes from, only on songs from elsewhere, without naming other versions', async ({ page }) => {
   await openApp(page);
   await goTo(page, 'library');
+  await openLevels(page);
 
   await expect(card(page, 'The Entertainer')).toContainText('Public-domain composition and Mutopia Project edition');
   await expect(card(page, 'The Entertainer')).not.toContainText('Full');

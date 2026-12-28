@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest';
 import credits from '../../CREDITS.md?raw';
 import { songById } from '../../src/core/content/songs';
 import { soundingEndBeat } from '../../src/core/playback/pedal';
-import { builtInScore, builtInVariants } from '../../src/core/progress/library';
-import { estimateDifficulty } from '../../src/core/score/difficulty';
+import { builtInEntries, builtInScore, builtInVariants } from '../../src/core/progress/library';
 
 const ABC_SONGS = ['oldMacDonald', 'silentNight', 'largo'];
 const MUTOPIA_EDITIONS = {
@@ -18,18 +17,13 @@ const MUTOPIA_EDITIONS = {
 const MUTOPIA_SONGS = Object.keys(MUTOPIA_EDITIONS);
 const NEW_SONGS = [...ABC_SONGS, ...MUTOPIA_SONGS];
 
-describe('the added songs', () => {
-  it('give every difficulty from 2 to 9 at least 2 of them', () => {
-    const added = NEW_SONGS.map((id) => {
-      const song = songById(id)!;
-      return { id, ratings: builtInVariants(song).map((variant) => estimateDifficulty(builtInScore(song, variant)).level) };
-    });
-    const short = [2, 3, 4, 5, 6, 7, 8, 9]
-      .map((difficulty) => ({ difficulty, songs: added.filter((song) => song.ratings.includes(difficulty)).map((song) => song.id) }))
-      .filter((level) => level.songs.length < 2);
-    expect(short).toEqual([]);
-  });
+it('AC1 the easiest built-in song is level 1 and the hardest is level 10', () => {
+  const levels = builtInEntries().map((entry) => entry.difficulty);
 
+  expect([Math.min(...levels), Math.max(...levels)]).toEqual([1, 10]);
+});
+
+describe('the added songs', () => {
   it.each(NEW_SONGS)('%s has its arrangements', (id) => {
     const song = songById(id);
     expect(song).toBeDefined();

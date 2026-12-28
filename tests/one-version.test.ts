@@ -55,7 +55,7 @@ describe('one version of each song', () => {
         return [opening.id, estimateDifficulty(opening).level, opening.measures.length];
       }),
     );
-    expect(listed).toEqual(expect.arrayContaining([['builtin-ode-full', 5, 16], ['builtin-mary-easy', 3, 8], ['builtin-musetteD-full', 7, 40]]));
+    expect(listed).toEqual(expect.arrayContaining([['builtin-ode-full', 4, 16], ['builtin-mary-easy', 1, 8], ['builtin-musetteD-full', 7, 40]]));
     for (const entry of entries) {
       for (const gone of ['variants', 'maxDifficulty', 'pieceId']) expect(entry, entry.id).not.toHaveProperty(gone);
     }
@@ -83,10 +83,10 @@ describe('one version of each song', () => {
     }
   });
 
-  it('AC1 AC7 lists an imported piece once, under its own id and with the difficulty saved on its row', async () => {
+  it('AC2 lists an imported piece once, under its own id, with the level of its notes and not the one saved on its row', async () => {
     await getDb().scores.put({ ...olderRow(song()), difficulty: 10 });
 
-    expect(await importedEntries()).toEqual([{ id: 'midi-song', title: 'Song', builtIn: false, difficulty: 10, addedAt: 1000, lastPlayedAt: 1000, measures: 2 }]);
+    expect(await importedEntries()).toMatchObject([{ id: 'midi-song', title: 'Song', builtIn: false, difficulty: estimateDifficulty(song()).level, addedAt: 1000, lastPlayedAt: 1000, measures: 2 }]);
   });
 
   it('AC9 opens the id of an old level as the whole piece', async () => {

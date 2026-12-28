@@ -171,6 +171,22 @@ export async function openMore(page: Page) {
   await expect(more).toHaveAttribute('aria-expanded', 'true');
 }
 
+export async function openLevels(page: Page) {
+  const levels = page.getByRole('main').getByRole('button', { name: /^Level \d+/ });
+  await expect(levels.first()).toBeVisible();
+  for (const level of await levels.all()) {
+    if (!(await level.isEnabled())) continue;
+    if ((await level.getAttribute('aria-expanded')) !== 'true') await level.click();
+    await expect(level).toHaveAttribute('aria-expanded', 'true');
+  }
+}
+
+export function levelSongs(page: Page, level: number) {
+  const main = page.getByRole('main');
+  const name = `Level ${level}`;
+  return main.getByRole('region', { name, exact: true }).or(main.getByRole('group', { name, exact: true }));
+}
+
 export const MODEL = '**/models/**';
 export const SLOW = 40_000;
 export const BUILT_IN_COUNT = 43;

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import type { Hand, Score, ScoreNote } from '../src/core/types';
-import { BUILT_IN_COUNT, goTo, nav, openedScore, openLibrary, openVersion, pieceName, summary, toolbar, type OK } from './helpers';
+import { BUILT_IN_COUNT, goTo, levelSongs, nav, openedScore, openLevels, openLibrary, openVersion, pieceName, summary, toolbar, type OK } from './helpers';
 
 function piece(id: string, title: string, melody: number[], bass: [startBeat: number, midi: number][]): Score {
   const note = (hand: Hand, startBeat: number, durationBeats: number, midi: number): ScoreNote => ({
@@ -30,6 +30,7 @@ const LEFT_ONLY = piece('left-only', 'Left only', [], [[0, 48], [4, 43]]);
 const TUNE = piece('split-tune', 'Split tune', [64, 62, 60, 55, 57, 60, 65, 67], []);
 const SPLIT_TUNE: Score = { ...TUNE, notes: TUNE.notes.map((n) => ({ ...n, hand: n.midi === 55 ? 'L' : 'R' })) };
 const CARD_BUTTONS = ['Practise', 'Edit', 'Export', 'Delete'];
+const LEVEL_1_EASIEST_FIRST = ['Au clair de la lune', 'Mary Had a Little Lamb', 'Canon in D (theme)', 'Amazing Grace', 'Largo from the New World Symphony', 'When the Saints Go Marching In'];
 
 const card = (page: Page, title: string) => page.locator('.card', { has: page.getByRole('heading', { name: title, exact: true }) });
 const ratings = (page: Page) => page.locator('.card').getByText(/\/10$/);
@@ -84,15 +85,16 @@ async function expectHands(page: Page, hands: 'Left' | 'Right' | 'Both') {
   await expect(toolbar(page).getByRole('group', { name: 'Hands' }).getByRole('button', { name: hands, exact: true })).toHaveAttribute('aria-pressed', 'true');
 }
 
-test('AC1 each song has one Practise button and one difficulty number', async ({ page }) => {
+test('AC1 each song has one Practise button, and only an import has a difficulty number', async ({ page }) => {
   await openLibrary(page);
   await importPiece(page, SIX_KEYS);
+  await openLevels(page);
 
   await expect(card(page, SIX_KEYS.title).getByRole('button')).toHaveText(CARD_BUTTONS);
   await expect(card(page, 'Ode to Joy').getByRole('button')).toHaveText(['Practise']);
   await expect(page.locator('.card').getByRole('button', { name: 'Practise', exact: true })).toHaveCount(BUILT_IN_COUNT + 1);
-  await expect(ratings(page)).toHaveText(Array<RegExp>(BUILT_IN_COUNT + 1).fill(/^\d+\/10$/));
-  await expect(card(page, 'Ode to Joy').getByText(/\/10$/)).toHaveText('5/10');
+  await expect(ratings(page)).toHaveText([/^\d+\/10$/]);
+  await expect(card(page, SIX_KEYS.title).getByText(/\/10$/)).toBeVisible();
 });
 
 test('AC2 AC5 an imported piece opens as imported with both hands from the sidebar and the library', async ({ page }) => {
@@ -121,7 +123,11 @@ test('AC3 AC4 AC5 a built-in song opens its full or two-hand version with both h
     ['Mary Had a Little Lamb', 'builtin-mary-easy'],
   ]) {
     const fromSidebar = () => sidebarPiece(page, 'Built-in', title).click();
-    for (const open of [fromSidebar, () => practise(page, title), () => openVersion(page, id), fromSidebar]) {
+    const fromLibrary = async () => {
+      await openLevels(page);
+      await practise(page, title);
+    };
+    for (const open of [fromSidebar, fromLibrary, () => openVersion(page, id), fromSidebar]) {
       await goTo(page, 'library');
       await open();
       expect((await openedScore(page)).id).toBe(id);
@@ -161,19 +167,14 @@ test('AC2 AC5 AC6 Save and practise opens the piece as imported', async ({ page 
   }
 });
 
-test('AC7 sorting and the difficulty filter use the version that opens', async ({ page }) => {
+test('AC7 sorting orders the songs inside a level by the version that opens', async ({ page }) => {
   await openLibrary(page);
-  await expect(ratings(page)).toHaveText(Array<RegExp>(BUILT_IN_COUNT).fill(/^\d+\/10$/));
-  const shown = await ratings(page).allTextContents();
-  expect(shown).toEqual([...shown].sort((a, b) => parseInt(a) - parseInt(b)));
+  await openLevels(page);
+  const titles = levelSongs(page, 1).getByRole('heading', { level: 3 });
+  await expect(titles).toHaveText(LEVEL_1_EASIEST_FIRST);
 
-  const maxDifficulty = page.getByRole('slider', { name: /^Max difficulty/ });
-  await maxDifficulty.fill('2');
-  await expect(page.locator('.card')).toHaveCount(0);
-  await maxDifficulty.fill('3');
-  await expect(ratings(page)).toHaveText(Array<string>(6).fill('3/10'));
-  await expect(card(page, 'Mary Had a Little Lamb')).toBeVisible();
-  await expect(card(page, 'Ode to Joy')).toHaveCount(0);
+  await page.getByRole('combobox', { name: /^Sort/ }).selectOption('title');
+  await expect(titles).toHaveText([...LEVEL_1_EASIEST_FIRST].sort((a, b) => a.localeCompare(b)));
 });
 
 test('AC8 a lesson opens its own version and hands, and the sidebar then opens the full one', async ({ page }) => {

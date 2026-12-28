@@ -1,5 +1,5 @@
 import { devices, expect as baseExpect, test, type Page } from '@playwright/test';
-import { collectErrors, nav, openApp, toasts } from './helpers';
+import { collectErrors, nav, openApp, openLevels, toasts } from './helpers';
 import { phonePortrait } from './phone';
 
 type WakeLockStub = { requests: string[]; refusing: boolean; live: () => number; drop: () => void };
@@ -123,6 +123,7 @@ test('AC4 starts and works with no console error when wake lock is not supported
   expect(await page.evaluate(() => 'wakeLock' in navigator)).toBe(false);
 
   await nav(page, 'Library').tap();
+  await openLevels(page);
   await expect(page.locator('.card').first()).toBeVisible();
   await setVisibility(page, 'hidden');
   await setVisibility(page, 'visible');
