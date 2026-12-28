@@ -6,11 +6,11 @@ import * as progress from '../src/core/progress/progress';
 import { recordTake, measureMastery, exportBackup, importBackup } from '../src/core/progress/progress';
 import { summarizeTake } from '../src/core/judge/scoring';
 import type { TakeResult } from '../src/core/judge/types';
+import { reviewRow } from './helpers';
 import { odeRH } from './synth';
 
 describe('streak', () => {
   it('counts streak days', () => {
-    expect(streakDays).toBeTypeOf('function');
     const now = Date.now();
     const days = [0, 1, 2, 4].map((d) => ({ date: localDateKey(now - d * DAY_MS), seconds: 300 }));
     expect(streakDays(days, now)).toBe(3);
@@ -32,8 +32,6 @@ function takeWithWrongBar() {
   const take = summarizeTake(score, results, [], { scoreId: score.id, mode: 'playalong', hands: 'R', tempoFactor: 1, source: 'virtual', startedAt: Date.now(), durationSec: 120, timingJudged: true });
   return { score, take };
 }
-
-const review = { id: 'song:0-0', scoreId: 'song', scoreTitle: 'Song', startMeasure: 0, endMeasure: 0, tempoFactor: 0.7, easiness: 2.5, interval: 0, repetitions: 0, due: 1, createdAt: 1 };
 
 const lessonRows = async () => Object.fromEntries((await getDb().lessons.toArray()).map((r) => [r.lessonId, { score: r.score, completedAt: r.completedAt }]));
 
@@ -58,7 +56,7 @@ describe('progress store', () => {
     freshDb();
     const { score, take } = takeWithWrongBar();
     await recordTake(score, take);
-    await getDb().table('reviews').put(review);
+    await getDb().table('reviews').put(reviewRow('song'));
 
     const backup = await exportBackup();
 
@@ -80,7 +78,7 @@ describe('progress store', () => {
       daily: [{ date: '2026-01-01', seconds: 60 }],
     };
 
-    await importBackup(JSON.stringify({ format: 'openkeys-backup', version: 1, ...saved, reviews: [review] }));
+    await importBackup(JSON.stringify({ format: 'openkeys-backup', version: 1, ...saved, reviews: [reviewRow('song')] }));
 
     for (const [table, rows] of Object.entries(saved)) expect(await getDb().table(table).toArray(), table).toEqual(rows);
     expect(await getDb().table('reviews').toArray()).toEqual([]);

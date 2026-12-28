@@ -50,15 +50,14 @@ const storedProgress = (page: Page) =>
         req.onerror = () => reject(req.error);
       });
     const db = await done(indexedDB.open('openkeys'));
-    const tables = ['sessions', 'daily', 'measureStats', 'reviews', 'lessons'];
+    const tables = ['sessions', 'daily', 'measureStats', 'lessons'];
     const tx = db.transaction([...tables, 'kv'], 'readonly');
-    const [sessions, daily, measureStats, reviews, lessons, lastPiece, sightLevel] = await Promise.all([
+    const [sessions, daily, measureStats, lessons, sightLevel] = await Promise.all([
       ...tables.map((t) => done(tx.objectStore(t).getAll())),
-      done(tx.objectStore('kv').get('lastPiece')),
       done(tx.objectStore('kv').get('sightLevel')),
     ]);
     db.close();
-    return { sessions, daily, measureStats, reviews, lessons, lastPiece, sightLevel };
+    return { sessions, daily, measureStats, lessons, sightLevel };
   });
 
 async function expectLocked(page: Page, shown: { hands: string; tempo: string }, playing = false) {

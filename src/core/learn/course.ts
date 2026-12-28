@@ -11,6 +11,8 @@ export interface LessonCard {
   keys?: number[];
   /** Finger numbers to show on the demo keys (same order as keys). */
   fingers?: number[];
+  /** Name the black keys as flats. */
+  flats?: boolean;
 }
 
 export interface LessonExercise {
@@ -117,8 +119,8 @@ export const COURSE: Lesson[] = [
         id: 'loop-practice',
         title: 'Repeat the hard part',
         body: [
-          'When one spot keeps going wrong, do not start the whole piece again. Take just that bar or two and repeat it slowly until it feels easy.',
-          'Choose **Loop drill** on the practice screen and drag across the bars. It gets faster after each clean pass, up to the tempo you have set.',
+          'When one spot keeps going wrong, do not start the whole piece again. Take just the bars around it and repeat them slowly until they feel easy.',
+          'Choose **Loop drill** on the practice screen and drag across two or more bars of the sheet music. It gets faster after each clean pass, up to the tempo you have set.',
         ],
       },
     ],
@@ -258,6 +260,7 @@ export const COURSE: Lesson[] = [
           'The picture shows C and G with both middle notes: E♭, the black key, for minor, and E for major. Play one of them at a time.',
         ],
         keys: [60, 63, 64, 67],
+        flats: true,
       },
       {
         id: 'chord-symbols',

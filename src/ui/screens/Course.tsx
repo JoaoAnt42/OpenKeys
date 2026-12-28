@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { COURSE, cardKey, lessonById, lessonKey, type Lesson, type LessonCard } from '../../core/learn/course';
 import { getDb, type LessonRecord } from '../../core/progress/db';
 import { LESSON_PASS_SCORE, setCardRead } from '../../core/progress/progress';
@@ -51,7 +51,7 @@ function LessonProgress({ lesson, rows }: { lesson: Lesson; rows: Map<string, Le
   );
 }
 
-const lessonStarted = (lesson: Lesson, rows: Map<string, LessonRecord>) => readCount(lesson, rows) > 0 || rows.has(lessonKey(lesson.id, 'piece'));
+const lessonStarted = (lesson: Lesson, rows: Map<string, LessonRecord>) => readCount(lesson, rows) > 0 || ['piece', ...lesson.exercises.map((ex) => ex.id)].some((part) => rows.has(lessonKey(lesson.id, part)));
 
 function LessonScore({ row }: { row?: LessonRecord }) {
   if (row?.score !== undefined) return <div className="small">{row.score} / 100</div>;
@@ -62,7 +62,8 @@ export function Course() {
   const [rows, setRows] = useState<Map<string, LessonRecord>>();
   const openLesson = useApp((s) => s.openLesson);
   const set = useApp((s) => s.set);
-  const [returning, setReturning] = useState(() => useApp.getState().openLesson !== null);
+  const [returning, setReturning] = useState(() => useApp.getState().leftForExercise);
+  useEffect(() => set({ leftForExercise: false }), []);
   useEffect(() => void lessonRows().then(setRows, () => setRows((shown) => shown ?? new Map())), [openLesson]);
   const saved = rows ?? new Map<string, LessonRecord>();
   const lesson = openLesson ? lessonById(openLesson) : undefined;
@@ -121,8 +122,8 @@ function ReadCard({ card, position, read, primary, onToggle }: { card: LessonCar
         {card.body.map((p, i) => (
           <p key={i} dangerouslySetInnerHTML={{ __html: rich(p) }} />
         ))}
-        {card.keys && <MiniKeyboard keys={card.keys} fingers={card.fingers} />}
-        <button className={`btn${primary ? ' primary' : ''}`} aria-pressed={read} onClick={onToggle}>
+        {card.keys && <MiniKeyboard keys={card.keys} fingers={card.fingers} flats={card.flats} />}
+        <button className={`btn${primary ? ' primary' : ''}`} onClick={onToggle}>
           {read ? 'Mark as unread' : 'Mark as read'}
         </button>
       </div>
@@ -130,14 +131,12 @@ function ReadCard({ card, position, read, primary, onToggle }: { card: LessonCar
   );
 }
 
-function LessonView({ lesson, rows, atExercises, onRows, onBack }: { lesson: Lesson; rows: Map<string, LessonRecord>; atExercises: boolean; onRows: (rows: Map<string, LessonRecord>) => void; onBack: () => void }) {
+function LessonView({ lesson, rows, atExercises, onRows, onBack }: { lesson: Lesson; rows: Map<string, LessonRecord>; atExercises: boolean; onRows: Dispatch<SetStateAction<Map<string, LessonRecord> | undefined>>; onBack: () => void }) {
   const set = useApp((s) => s.set);
   const toast = useApp((s) => s.toast);
-  const page = useRef<HTMLDivElement>(null);
   const exercises = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     if (atExercises) exercises.current!.scrollIntoView();
-    else showTop(page.current);
   }, []);
   const song = songById(lesson.piece.songId)!;
   const row = (k: string) => rows.get(lessonKey(lesson.id, k));
@@ -145,18 +144,28 @@ function LessonView({ lesson, rows, atExercises, onRows, onBack }: { lesson: Les
   const nextCard = lesson.cards.findIndex((c) => !rows.has(cardKey(lesson.id, c.id)));
   const reading = nextCard >= 0;
   const nextExercise = lesson.exercises.findIndex((ex) => !exerciseDone(row(ex.id)));
-  const mark = (cardId: string, read: boolean) =>
-    setCardRead(lesson.id, cardId, read).then(
-      () => lessonRows().then(onRows),
+  const mark = (key: string, read: boolean) =>
+    setCardRead(key, read).then(
+      () =>
+        onRows((shown) => {
+          const next = new Map(shown);
+          if (read) next.set(key, { lessonId: key });
+          else next.delete(key);
+          return next;
+        }),
       () => toast('Could not save that.', 'bad'),
     );
+  const practise = (...args: Parameters<typeof openPractice>) => {
+    set({ leftForExercise: true });
+    openPractice(...args);
+  };
   const startExercise = (i: number) => {
     const ex = lesson.exercises[i];
     const score = { ...parseAbc(ex.abc, { id: hashId(ex.abc, `lesson-${ex.id}`) }), tags: ['lesson'] };
-    openPractice(score, { mode: ex.mode, hands: ex.hands ?? 'R', tempo: ex.mode === 'playalong' ? 0.8 : 1 }, lessonKey(lesson.id, ex.id));
+    practise(score, { mode: ex.mode, hands: ex.hands ?? 'R', tempo: ex.mode === 'playalong' ? 0.8 : 1 }, lessonKey(lesson.id, ex.id));
   };
   return (
-    <div className="page course-page" ref={page}>
+    <div className="page course-page" ref={atExercises ? undefined : showTop}>
       <button className="btn ghost back" onClick={onBack}>
         <Icon name="chevron-left" size={18} /> All lessons
       </button>
@@ -168,8 +177,9 @@ function LessonView({ lesson, rows, atExercises, onRows, onBack }: { lesson: Les
       </p>
       <div className="col">
         {lesson.cards.map((c, i) => {
-          const read = rows.has(cardKey(lesson.id, c.id));
-          return <ReadCard key={c.id} card={c} position={i + 1} read={read} primary={i === nextCard} onToggle={() => void mark(c.id, !read)} />;
+          const key = cardKey(lesson.id, c.id);
+          const read = rows.has(key);
+          return <ReadCard key={c.id} card={c} position={i + 1} read={read} primary={i === nextCard} onToggle={() => void mark(key, !read)} />;
         })}
       </div>
       {lesson.calibration && (
@@ -201,7 +211,7 @@ function LessonView({ lesson, rows, atExercises, onRows, onBack }: { lesson: Les
           <div className="muted small">{song.blurb} Score {LESSON_PASS_SCORE} or more to complete the lesson.</div>
         </div>
         <LessonScore row={row('piece')} />
-        <button className={`btn${!reading && nextExercise < 0 ? ' primary' : ''}`} onClick={() => openPractice(builtInScore(song, lesson.piece.variant), { mode: lesson.piece.mode, hands: lesson.piece.hands }, lessonKey(lesson.id, 'piece'))}>
+        <button className={`btn${!reading && nextExercise < 0 ? ' primary' : ''}`} onClick={() => practise(builtInScore(song, lesson.piece.variant), { mode: lesson.piece.mode, hands: lesson.piece.hands }, lessonKey(lesson.id, 'piece'))}>
           Play the piece
         </button>
       </div>

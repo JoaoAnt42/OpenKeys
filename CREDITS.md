@@ -42,7 +42,6 @@
 - Onset detection: log-compressed spectral flux with a max-filtered reference (S. Böck and G. Widmer, *Maximum
   filter vibrato suppression for onset detection*, DAFx 2013).
 - Piano inharmonicity: H. Fletcher, *Normal vibration frequencies of a stiff piano string*, JASA 1964.
-- Scheduling: SM-2 (P. Woźniak) for review items.
 
 ## Music
 

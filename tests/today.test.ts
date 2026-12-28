@@ -7,6 +7,7 @@ import { COURSE, lessonKey } from '../src/core/learn/course';
 import { OpenKeysDB, getDb, setDb } from '../src/core/progress/db';
 import { Today } from '../src/ui/screens/Today';
 import { useApp } from '../src/ui/store';
+import { reviewRow } from './helpers';
 
 let host: HTMLElement;
 let root: Root;
@@ -15,16 +16,13 @@ const headings = () => [...host.querySelectorAll('.card h3')].map((h) => h.textC
 const card = (heading: string) => [...host.querySelectorAll('.card')].find((c) => c.querySelector('h3')?.textContent === heading);
 const buttons = (label: string) => [...host.querySelectorAll('button')].filter((b) => b.textContent!.trim() === label);
 
-async function showHomepage() {
-  await act(async () => root.render(createElement(Today)));
-  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
-}
+const showHomepage = () => act(async () => root.render(createElement(Today)));
 
 describe('homepage', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     setDb(new OpenKeysDB('today-' + Math.random()));
-    useApp.setState({ screen: 'today' });
+    useApp.setState(useApp.getInitialState(), true);
     host = document.createElement('div');
     root = createRoot(host);
   });
@@ -48,11 +46,31 @@ describe('homepage', () => {
     }
   });
 
+  it('opens the course list, also with a lesson left open', async () => {
+    useApp.setState({ openLesson: COURSE[2].id });
+    await showHomepage();
+
+    await act(async () => buttons('Open course')[0].click());
+
+    expect(useApp.getState().openLesson).toBeNull();
+  });
+
+  it.each([
+    [false, []],
+    [true, ['Open course']],
+  ])('with onboarded %s, the ink buttons of the cards are %j', async (onboarded, ink) => {
+    useApp.setState({ settings: { ...useApp.getState().settings, onboarded } });
+    await showHomepage();
+
+    expect([...host.querySelectorAll('.card .primary')].map((b) => b.textContent)).toEqual(ink);
+  });
+
   it('shows no Review, Continue or Next lesson card, also with an old last piece and old reviews saved', async () => {
     await getDb().kv.put({ key: 'lastPiece', value: 'builtin-ode-R' });
-    await getDb().table('reviews').put({ id: 'builtin-ode-R:0-0', scoreId: 'builtin-ode-R', scoreTitle: 'Ode to Joy', startMeasure: 0, endMeasure: 0, tempoFactor: 0.7, easiness: 2.5, interval: 0, repetitions: 0, due: 1, createdAt: 1 });
+    await getDb().table('reviews').put(reviewRow('builtin-ode-R'));
 
     await showHomepage();
+    await vi.waitFor(() => expect(card('Course')?.textContent).toContain('Next: 1.'));
 
     expect(headings()).toEqual(['Daily goal', 'Library', 'Course', 'Drills']);
   });
@@ -73,7 +91,7 @@ describe('homepage', () => {
 
     await showHomepage();
 
-    expect(read).toHaveBeenCalled();
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
     expect(buttons('Open course').map((b) => b.closest('.card'))).toEqual([card('Course')]);
   });
 });

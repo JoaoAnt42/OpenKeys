@@ -20,6 +20,8 @@ interface AppState {
   /** Lesson context for the current practice (to save its score). */
   lessonId: string | null;
   openLesson: string | null;
+  /** The lesson was left for one of its exercises or its piece. */
+  leftForExercise: boolean;
   toasts: Toast[];
   audioReady: boolean;
   pianoProgress: number; // 0-1
@@ -54,6 +56,7 @@ export const useApp = create<AppState>((set, get) => ({
   score: null,
   lessonId: null,
   openLesson: null,
+  leftForExercise: false,
   toasts: [],
   audioReady: false,
   pianoProgress: 0,

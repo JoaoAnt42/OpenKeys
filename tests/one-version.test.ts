@@ -8,6 +8,7 @@ import { builtInEntries, builtInScore, builtInVariants, deleteImportedScore, imp
 import { importBackup, recordTake } from '../src/core/progress/progress';
 import { estimateDifficulty } from '../src/core/score/difficulty';
 import { summarizeTake } from '../src/core/judge/scoring';
+import { reviewRow } from './helpers';
 import { piece, type Written } from './synth';
 
 const MELODY: Written[] = [72, 74, 76, 77, 79, 81].map((midi, beat) => [beat, 1, midi]);
@@ -26,20 +27,6 @@ const olderRow = (score: Score): StoredScore => ({ id: score.id, title: score.ti
 const statsRow = (scoreId: string) => ({ scoreId, measure: 0, attempts: 3, mastery: 0.8, lastAccuracy: 0.9, updatedAt: 1000 });
 
 const backupOf = (...scores: StoredScore[]) => JSON.stringify({ format: 'openkeys-backup', scores });
-
-const reviewRow = (scoreId: string) => ({
-  id: `${scoreId}:0-0`,
-  scoreId,
-  scoreTitle: 'Song',
-  startMeasure: 0,
-  endMeasure: 0,
-  tempoFactor: 0.7,
-  easiness: 2.5,
-  interval: 0,
-  repetitions: 0,
-  due: 2000,
-  createdAt: 1000,
-});
 
 async function load(id: string): Promise<Score> {
   const score = await loadScore(id);

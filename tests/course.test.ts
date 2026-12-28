@@ -26,7 +26,7 @@ describe('course', () => {
   });
 
   it('gives every lesson at least 3 cards, each with its own kebab-case id', () => {
-    const ids = COURSE.flatMap((l) => l.cards.map((c) => (c as { id?: string }).id));
+    const ids = COURSE.flatMap((l) => l.cards.map((c) => c.id));
 
     for (const l of COURSE) expect(l.cards.length, l.id).toBeGreaterThanOrEqual(3);
     for (const id of ids) expect(id).toEqual(expect.stringMatching(/^[a-z0-9]+(-[a-z0-9]+)*$/));
@@ -60,8 +60,8 @@ describe('course screen', () => {
     const click = (label: string) => act(async () => buttons(label)[0].click());
 
     await act(async () => root.render(createElement(Course)));
-    await vi.waitFor(() => expect(buttons('Start')).toHaveLength(1));
-    await click('Start');
+    await vi.waitFor(() => expect(buttons('Continue')).toHaveLength(1));
+    await click('Continue');
     for (let unread = lesson.cards.length; unread > 0; unread--) {
       await vi.waitFor(() => expect(buttons('Mark as read')).toHaveLength(unread));
       await click('Mark as read');

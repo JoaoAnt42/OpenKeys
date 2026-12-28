@@ -1,6 +1,5 @@
 import type { Score } from '../types';
 import type { TakeResult } from '../judge/types';
-import { cardKey } from '../learn/course';
 import { getDb, type MeasureStatRecord, type SessionRecord } from './db';
 import { localDateKey } from './stats';
 
@@ -55,9 +54,8 @@ async function saveLesson(lessonId: string, take: TakeResult, now: number) {
   await lessons.put({ ...prev, lessonId, score: Math.max(prev?.score ?? 0, take.score), completedAt: prev?.completedAt ?? (passed ? now : undefined) });
 }
 
-export async function setCardRead(lessonId: string, cardId: string, read: boolean): Promise<void> {
+export async function setCardRead(key: string, read: boolean): Promise<void> {
   const db = getDb();
-  const key = cardKey(lessonId, cardId);
   await db.transaction('rw!', db.lessons, (tx) => {
     const write: PromiseLike<unknown> = read ? db.lessons.put({ lessonId: key }) : db.lessons.delete(key);
     // A reload right after a mark drops a write that is still waiting to commit.
