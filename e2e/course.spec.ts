@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openApp, setSettings } from './helpers';
 
 type OK = {
   runtime: { bus: { push: (e: object) => void }; engine: { now: () => number; player: { timeline: { timeAt: (b: number) => number } } } };
@@ -59,4 +60,31 @@ test('a new user completes lessons 1 to 3 with tracked progress', async ({ page 
   await nav(page, /Progress/);
   await expect(page.getByText('takes logged')).toBeVisible();
   await expect(page.locator('.big-number').nth(3)).toHaveText('3');
+});
+
+test('a lesson opens at its top, and Back from an exercise returns to its exercises', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await openApp(page);
+  await setSettings(page, { onboarded: true });
+  await nav(page, /Course/);
+  const main = page.locator('.main');
+  const last = page.locator('.lesson-node').last();
+  await expect(last).toBeVisible();
+  await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  expect(await main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await last.getByRole('button').click();
+  const heading = page.getByRole('heading', { level: 1, name: 'Lesson 7: Repertoire' });
+  await expect(heading).toBeInViewport();
+
+  const practise = page.getByRole('button', { name: 'Practise' }).first();
+  await practise.click();
+  await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
+  await page.goBack();
+  await expect(heading).toBeAttached();
+  await expect(page.getByRole('heading', { name: 'Exercises' })).toBeInViewport();
+  await expect(practise).toBeInViewport();
+
+  await nav(page, /Course/);
+  await expect(page.locator('.lesson-node')).toHaveCount(7);
+  await expect(heading).toHaveCount(0);
 });
