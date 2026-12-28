@@ -144,8 +144,9 @@ for (const hands of ['Both', 'Left']) {
   test(`each phrase is spoken once, in order, as its first note plays, with hands: ${hands}`, async ({ page }) => {
     await openSung(page);
     await turnSpeakingOn(page);
-    await toolbarButton(page, hands).click();
-    await expect(toolbarButton(page, hands)).toHaveAttribute('aria-pressed', 'true');
+    const button = toolbar(page).getByRole('group', { name: 'Hands' }).getByRole('button', { name: hands, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
     await setTempo(page, 150);
     await start(page);
 
