@@ -90,6 +90,7 @@ test('AC9: a piece imported, renamed, deleted or restored from a backup changes 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export backup' }).click();
   const backup = test.info().outputPath('backup.json');
+  expect((await download).suggestedFilename()).toMatch(/^duetkeys-backup-\d{4}-\d{2}-\d{2}\.json$/);
   await (await download).saveAs(backup);
 
   await nav(page, 'Library').click();

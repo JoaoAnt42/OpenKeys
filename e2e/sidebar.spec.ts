@@ -18,6 +18,7 @@ const SCREENS = [
 const NO_MATCH = 'Nothing matches. Try clearing the search.';
 const COULD_NOT_OPEN = 'Could not open that piece.';
 const READS = ['get', 'getAll', 'getAllKeys', 'openCursor', 'openKeyCursor', 'count'];
+const APP = 'https://duetkeys.pages.dev';
 
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search pieces' });
 const openButton = (page: Page) => sidebar(page).getByRole('button', { name: 'Open sidebar' });
@@ -26,7 +27,7 @@ const pieces = (page: Page) => page.getByRole('navigation', { name: 'Pieces' });
 const group = (page: Page, name: 'Recent' | 'My music' | 'Built-in') => pieces(page).getByRole('group', { name, exact: true });
 const piece = (page: Page, from: 'Recent' | 'My music' | 'Built-in', title: string) => group(page, from).getByRole('button', { name: new RegExp(`^${title}`) });
 const screens = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('button');
-const github = (page: Page) => sidebar(page).getByRole('link', { name: 'OpenKeys on GitHub' });
+const github = (page: Page) => sidebar(page).getByRole('link', { name: 'Duetkeys on GitHub' });
 const main = (page: Page) => page.getByRole('main');
 const heading = (page: Page, name: string | RegExp) => main(page).getByRole('heading', { level: 1, name, exact: true });
 const box = async (target: Locator) => (await target.boundingBox())!;
@@ -505,3 +506,65 @@ for (const [orientation, device] of [
     });
   });
 }
+
+for (const [where, use, link] of [
+  ['sidebar', { viewport: { width: 1024, height: 720 } }, github],
+  ['phone header in landscape', phoneLandscape, (page: Page) => page.getByRole('banner').getByRole('link', { name: 'Duetkeys on GitHub' })],
+] as const) {
+  test.describe(() => {
+    test.use(use);
+    test(`the GitHub link in the ${where} opens the fork`, async ({ page }) => {
+      await openApp(page);
+      await expect(link(page)).toHaveAttribute('href', 'https://github.com/JoaoAnt42/duetkeys');
+    });
+  });
+}
+
+const CREDIT = /PaulJoshi\/OpenKeys|OpenKeys(<\/a>)? by Paul Joshi|OpenKeys, the original/g;
+
+for (const path of ['/', '/llms.txt', '/learn-piano-free/', '/alternatives/', '/yousician-alternative/', '/synthesia-alternative/', '/simply-piano-alternative/', '/flowkey-alternative/']) {
+  test(`${path} is Duetkeys at its own address, with its own source and a credit to the original`, async ({ request }) => {
+    const response = await request.get(path);
+    expect(response.ok()).toBe(true);
+    const text = await response.text();
+    expect(text).toContain('github.com/JoaoAnt42/duetkeys');
+    expect(text).toContain('Paul Joshi');
+    expect(text).toContain('github.com/PaulJoshi/OpenKeys');
+    expect(text).toContain('Duetkeys');
+    expect(text).toContain(path === '/llms.txt' ? `App: ${APP}/` : `rel="canonical" href="${APP}${path}"`);
+    expect(text.replace(CREDIT, '')).not.toMatch(/openkeys/i);
+  });
+}
+
+test('robots.txt and the sitemap point only at the public address', async ({ request }) => {
+  for (const path of ['/robots.txt', '/sitemap.xml']) {
+    const text = await (await request.get(path)).text();
+    const addresses = [...text.matchAll(/(?:Sitemap: |<loc>)([^\s<]+)/g)].map((match) => match[1]);
+    expect(addresses).not.toHaveLength(0);
+    expect(addresses.filter((address) => !address.startsWith(`${APP}/`))).toEqual([]);
+  }
+});
+
+test('a missing address has its own page, which search engines skip, and hashed files are kept for a year', async ({ request }) => {
+  const missing = await (await request.get('/404.html')).text();
+  expect(missing).toContain('Page not found');
+  expect(missing).toContain('content="noindex"');
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain('404');
+  expect(await (await request.get('/_headers')).text()).toMatch(/^\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable$/m);
+});
+
+test('the installed app is named Duetkeys', async ({ request }) => {
+  const manifest = await (await request.get('/manifest.webmanifest')).json();
+  expect(manifest.short_name).toBe('Duetkeys');
+  expect(manifest.name).toContain('Duetkeys');
+  expect(manifest.name).not.toContain('OpenKeys');
+});
+
+test('About in Settings credits Paul Joshi and links to the original', async ({ page }) => {
+  await openApp(page);
+  await goTo(page, 'settings');
+  await page.getByRole('tab', { name: 'About' }).click();
+  await expect(main(page)).toContainText('Paul Joshi');
+  await expect(main(page).locator('a[href="https://github.com/PaulJoshi/OpenKeys"]')).toBeVisible();
+  await expect(main(page).getByRole('heading', { name: 'About Duetkeys' })).toBeVisible();
+});

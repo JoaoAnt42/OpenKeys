@@ -7,10 +7,10 @@ export async function registerPwa(): Promise<void> {
     const { registerSW } = await import('virtual:pwa-register');
     const update = registerSW({
       onNeedRefresh() {
-        useApp.getState().toast('A new version of OpenKeys is available.', 'info', { label: 'Reload', run: () => void update(true) });
+        useApp.getState().toast('A new version of Duetkeys is available.', 'info', { label: 'Reload', run: () => void update(true) });
       },
       onOfflineReady() {
-        useApp.getState().toast('OpenKeys is ready to work offline.', 'good');
+        useApp.getState().toast('Duetkeys is ready to work offline.', 'good');
       },
     });
   } catch (e) {

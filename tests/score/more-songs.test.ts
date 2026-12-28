@@ -36,7 +36,7 @@ describe('the added songs', () => {
     expect(builtInVariants(song!)).toEqual(MUTOPIA_SONGS.includes(id) ? ['R', 'easy', 'full'] : ['R', 'easy']);
   });
 
-  it.each(Object.entries(MUTOPIA_EDITIONS))('%s (full) is licensed and credited to its Mutopia edition', (id, { page, file }) => {
+  it.each(Object.entries({ ...MUTOPIA_EDITIONS, furElise: { page: 931, file: 'fur-elise-full.musicxml' } }))('%s (full) is licensed and credited to its Mutopia edition', (id, { page, file }) => {
     const song = songById(id);
     expect(song).toBeDefined();
     expect(song!.fullLicense).toMatch(/mutopia/i);

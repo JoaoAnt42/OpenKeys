@@ -73,7 +73,7 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
   return (
     <aside ref={ref} className={`sidebar${open ? '' : ' rail'}${over ? ' over' : ''}`} aria-label="Sidebar" tabIndex={-1}>
       <div className="sidebar-top">
-        {open && <div className="brand">OpenKeys</div>}
+        {open && <div className="brand">Duetkeys</div>}
         <button ref={toggleRef} className="icon-btn" onClick={toggle} aria-expanded={open} aria-label={toggleLabel} title={toggleLabel}>
           <Icon name={open ? 'chevron-left' : 'menu'} />
         </button>
@@ -106,7 +106,7 @@ export function Sidebar({ immersive, children }: { immersive: boolean; children:
             <nav className="sidebar-screens" aria-label="Main">
               {children}
             </nav>
-            <a href="https://github.com/PaulJoshi/OpenKeys" target="_blank" rel="noreferrer" aria-label="OpenKeys on GitHub" title="Free and open source, MIT licensed">
+            <a href="https://github.com/JoaoAnt42/duetkeys" target="_blank" rel="noreferrer" aria-label="Duetkeys on GitHub" title="Free and open source, MIT licensed">
               <Icon name="github" size={18} />
               <span>GitHub</span>
             </a>
