@@ -164,6 +164,14 @@ describe('format detection, validation and range', () => {
     expect(far.level).toBe(near.level);
   });
 
+  it('keeps the difficulty from 1 to 10 for pieces easier or harder than the built-in ones', () => {
+    const tune = parseAbc('X:1\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nC D E F|G4|]\n');
+    const chords = Array.from({ length: 64 }, (_, i) => ({ startBeat: i * 0.3, durationBeats: 0.1 + (i % 8) * 0.1, hand: i % 2 ? ('L' as const) : ('R' as const), low: i % 4 < 2 ? 25 : 70 }));
+    const notes = chords.flatMap(({ low, ...chord }, i) => [0, 3, 8].map((step) => ({ ...tune.notes[0], ...chord, id: `${i}-${step}`, midi: low + step })));
+    expect(estimateDifficulty(tune)).toMatchObject({ level: 1, rating: 1 });
+    expect(estimateDifficulty({ ...tune, notes })).toMatchObject({ level: 10, rating: 10 });
+  });
+
   it('estimates difficulty and summarises', () => {
     const easy = parseAbc('X:1\nM:4/4\nL:1/4\nQ:1/4=80\nK:C\nC D E F|G4|]\n');
     const hard = parseAbc(

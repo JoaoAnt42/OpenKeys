@@ -81,22 +81,28 @@ export function builtInEntries(): LibraryEntry[] {
   });
 }
 
+function importDifficulty(row: StoredScore): Difficulty {
+  try {
+    const { level, rating } = estimateDifficulty(row.score);
+    if (row.score.measures && Number.isFinite(rating)) return { difficulty: level, rating };
+  } catch (e) {
+    console.warn(`Could not rate the saved piece ${row.id}`, e);
+  }
+  return { difficulty: row.difficulty, rating: row.difficulty };
+}
+
 export async function importedEntries(): Promise<LibraryEntry[]> {
   const rows = await getDb().scores.where('builtIn').equals(0).toArray();
-  return rows.map((r) => {
-    const estimate = r.score?.notes && r.score.measures ? estimateDifficulty(r.score) : undefined;
-    return {
-      id: r.id,
-      title: r.title,
-      composer: r.composer,
-      builtIn: false,
-      difficulty: estimate?.level ?? r.difficulty,
-      rating: estimate?.rating ?? r.difficulty,
-      addedAt: r.addedAt,
-      lastPlayedAt: r.lastPlayedAt,
-      measures: r.score?.measures?.length ?? 0,
-    };
-  });
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    composer: r.composer,
+    builtIn: false,
+    ...importDifficulty(r),
+    addedAt: r.addedAt,
+    lastPlayedAt: r.lastPlayedAt,
+    measures: r.score?.measures?.length ?? 0,
+  }));
 }
 
 const RECENT_PIECES = 5;

@@ -1,14 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import type { Score } from '../src/core/types';
-import { BUILT_IN_COUNT, goTo, levelSongs, nav, openApp, openLevels, openLibrary, put, toolbar } from './helpers';
+import { BUILT_IN_COUNT, card, goTo, levelRows, levelSongs, nav, openApp, openLevels, openLibrary, put, session, toolbar } from './helpers';
 
 const SONGS_PER_LEVEL = [6, 6, 12, 10, 0, 2, 2, 1, 2, 2];
 
 const main = (page: Page) => page.getByRole('main');
 const level = (page: Page, n: number) => main(page).getByRole('button', { name: new RegExp(`^Level ${n}\\b`) });
-const levels = (page: Page) => main(page).getByRole('button', { name: /^Level \d+\b/ });
 const cards = (page: Page) => main(page).locator('.card');
-const card = (page: Page, title: string) => main(page).locator('.card', { has: page.getByRole('heading', { name: title, exact: true }) });
 const filter = (page: Page, name: string) => main(page).getByRole('button', { name, exact: true });
 
 const imported = (id: string, title: string) => {
@@ -25,22 +23,7 @@ const imported = (id: string, title: string) => {
   return { id, title, builtIn: 0, addedAt: 1000, difficulty: 3, score };
 };
 
-const best = (scoreId: string, score: number) => ({
-  scoreId,
-  scoreTitle: scoreId,
-  startedAt: Date.now(),
-  durationSec: 30,
-  mode: 'playalong',
-  hands: 'both',
-  tempoFactor: 1,
-  source: 'virtual',
-  accuracy: 0.9,
-  timing: 0.8,
-  dynamics: null,
-  notesPlayed: 30,
-  score,
-  counts: true,
-});
+const best = (scoreId: string, score: number) => session({ scoreId, hands: 'both', score, counts: true });
 
 test('AC3 levels 1 to 10 show closed with their song counts, and one opens and closes by mouse and keyboard', async ({ page }) => {
   await openLibrary(page);
@@ -107,7 +90,7 @@ test('AC6 a search opens only the levels with matches and then restores them, an
   await level(page, 2).click();
 
   await search.fill('Beethoven');
-  await expect(levels(page)).toHaveText([/^Level 4/, /^Level 10/]);
+  await expect(levelRows(page)).toHaveText([/^Level 4/, /^Level 10/]);
   for (const [n, title] of [
     [4, 'Ode to Joy'],
     [10, 'Für Elise'],
@@ -119,7 +102,7 @@ test('AC6 a search opens only the levels with matches and then restores them, an
   await expect(cards(page)).toHaveCount(2);
 
   await search.fill('');
-  await expect(levels(page)).toHaveCount(10);
+  await expect(levelRows(page)).toHaveCount(10);
   await expect(level(page, 2)).toHaveAttribute('aria-expanded', 'true');
   for (const n of [4, 10]) {
     await expect(level(page, n)).toHaveAttribute('aria-expanded', 'false');
@@ -128,16 +111,16 @@ test('AC6 a search opens only the levels with matches and then restores them, an
 
   await search.fill('zzzz');
   await expect(main(page).getByText('Nothing matches. Try clearing the search.')).toBeVisible();
-  await expect(levels(page)).toHaveCount(0);
+  await expect(levelRows(page)).toHaveCount(0);
   await search.fill('');
 
   await filter(page, 'My imports').click();
   await expect(card(page, 'Played tune')).toBeVisible();
-  await expect(levels(page)).toHaveCount(0);
+  await expect(levelRows(page)).toHaveCount(0);
   await expect(cards(page)).toHaveCount(1);
 
   await filter(page, 'Built-in').click();
-  await expect(levels(page)).toHaveCount(10);
+  await expect(levelRows(page)).toHaveCount(10);
   await expect(importsHeading).toHaveCount(0);
   await expect(card(page, 'Played tune')).toHaveCount(0);
 });

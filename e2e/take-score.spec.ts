@@ -1,9 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { goTo, openApp, openLevels, openOdeRH, openSong, openVersion, playMoments, put, takeResults, toolbar, toolbarButton, type OK } from './helpers';
+import { card, goTo, openApp, openLevels, openOdeRH, openSong, openVersion, playMoments, put, session, takeResults, toolbar, toolbarButton, type OK } from './helpers';
 
 const SCORE = /^\d{1,3} \/ 100$/;
 
-const card = (page: Page, title: string) => page.locator('.card', { hasText: title });
 
 const melody = (page: Page, hand: 'L' | 'R') =>
   page.evaluate(
@@ -34,22 +33,6 @@ async function startTake(page: Page, mode: 'Wait' | 'Play along') {
   await toolbarButton(page, 'Start').click();
   await expect(toolbarButton(page, 'Stop')).toBeVisible();
 }
-
-const session = (patch: object) => ({
-  scoreId: 'builtin-ode-R',
-  scoreTitle: 'Ode to Joy',
-  startedAt: Date.now(),
-  durationSec: 30,
-  mode: 'playalong',
-  hands: 'R',
-  tempoFactor: 1,
-  source: 'virtual',
-  accuracy: 0.9,
-  timing: 0.8,
-  dynamics: null,
-  notesPlayed: 30,
-  ...patch,
-});
 
 test('the results lead with the score and the judged parts, with hesitations and no stars', async ({ page }) => {
   await openOdeRH(page);
@@ -155,7 +138,7 @@ test('the library shows where a song comes from, only on songs from elsewhere, w
 
   await expect(card(page, 'The Entertainer')).toContainText('Public-domain composition and Mutopia Project edition');
   await expect(card(page, 'The Entertainer')).not.toContainText('Full');
-  await expect(card(page, 'Old MacDonald')).not.toContainText('Public-domain');
+  await expect(card(page, 'Old MacDonald Had a Farm')).not.toContainText('Public-domain');
 });
 
 test('playing a note colours it on the sheet and leaves the note names as they were drawn', async ({ page }) => {

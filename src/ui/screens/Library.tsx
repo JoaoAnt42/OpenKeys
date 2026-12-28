@@ -25,7 +25,7 @@ export function Library() {
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('difficulty');
   const [mastery, setMastery] = useState<Map<string, Map<number, number>>>(new Map());
-  const [best, setBest] = useState<Map<string, number>>(new Map());
+  const [best, setBest] = useState<Map<string, number> | null>(null);
   const builtIns = useMemo(() => builtInEntries(), []);
 
   const refresh = () => void importedEntries().then(setImported).catch(() => setImported([]));
@@ -71,7 +71,7 @@ export function Library() {
       {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}
       {e.fullLicense && <p className="small muted" style={{ margin: '8px 0' }}>{e.fullLicense}</p>}
       <MasteryStrip measures={e.measures} mastery={mastery.get(e.id)} />
-      <div className="small" style={{ marginTop: 8 }}>{best.has(e.id) ? `Best: ${best.get(e.id)}` : 'No best score yet'}</div>
+      {best && <div className="small" style={{ marginTop: 8 }}>{best.has(e.id) ? `Best: ${best.get(e.id)}` : 'No best score yet'}</div>}
       <div className="row" style={{ marginTop: 10 }}>
         <button className="btn small" onClick={() => void openById(e.id)}>
           Practise

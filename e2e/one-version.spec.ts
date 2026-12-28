@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import type { Hand, Score, ScoreNote } from '../src/core/types';
-import { BUILT_IN_COUNT, goTo, levelSongs, nav, openedScore, openLevels, openLibrary, openVersion, pieceName, summary, toolbar, type OK } from './helpers';
+import { BUILT_IN_COUNT, card, goTo, levelSongs, nav, openedScore, openLevels, openLibrary, openVersion, pieceName, summary, toolbar, type OK } from './helpers';
 
 function piece(id: string, title: string, melody: number[], bass: [startBeat: number, midi: number][]): Score {
   const note = (hand: Hand, startBeat: number, durationBeats: number, midi: number): ScoreNote => ({
@@ -32,7 +32,6 @@ const SPLIT_TUNE: Score = { ...TUNE, notes: TUNE.notes.map((n) => ({ ...n, hand:
 const CARD_BUTTONS = ['Practise', 'Edit', 'Export', 'Delete'];
 const LEVEL_1_EASIEST_FIRST = ['Au clair de la lune', 'Mary Had a Little Lamb', 'Canon in D (theme)', 'Amazing Grace', 'Largo from the New World Symphony', 'When the Saints Go Marching In'];
 
-const card = (page: Page, title: string) => page.locator('.card', { has: page.getByRole('heading', { name: title, exact: true }) });
 const ratings = (page: Page) => page.locator('.card').getByText(/\/10$/);
 const sidebarPiece = (page: Page, group: 'My music' | 'Built-in', title: string) =>
   page.getByRole('navigation', { name: 'Pieces' }).getByRole('group', { name: group, exact: true }).getByRole('button', { name: title, exact: true });
