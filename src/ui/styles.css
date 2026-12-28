@@ -1760,6 +1760,10 @@ input[type='range'],
   white-space: pre;
 }
 
+.course-page {
+  max-width: 880px;
+}
+
 .lesson-map {
   display: flex;
   flex-direction: column;
@@ -1767,12 +1771,22 @@ input[type='range'],
 }
 
 .lesson-node {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-lg);
+  gap: var(--space-md) var(--space-lg);
 }
 
-.lesson-node .num {
+.lesson-node h3 {
+  margin: 0;
+}
+
+.lesson-progress {
+  margin-top: var(--space-sm);
+}
+
+.lesson-node .num,
+.read-card .num {
   width: var(--control-h);
   height: var(--control-h);
   border-radius: var(--radius-full);
@@ -1787,6 +1801,73 @@ input[type='range'],
 .lesson-node.done .num {
   background: var(--good);
   color: var(--ok-white);
+}
+
+.read-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-md) var(--space-lg);
+  border: 1px solid transparent;
+}
+
+.read-card h2 {
+  margin: 0;
+}
+
+.read-body {
+  grid-column: 2;
+}
+
+.read-body p {
+  margin: 0 0 var(--space-md);
+}
+
+.read-body .btn {
+  margin-top: var(--space-md);
+}
+
+.read-card.read {
+  background: var(--surface-canvas);
+  border-color: var(--border-hairline);
+}
+
+.read-card.read .num {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.card.read-card.read .btn:not(.primary):not(.ghost):not(.active):not(:disabled) {
+  background: var(--surface-soft);
+}
+
+.calibrate {
+  margin-top: var(--space-lg);
+}
+
+.lesson-section {
+  margin-top: var(--space-section);
+  scroll-margin-top: var(--space-lg);
+}
+
+.lesson-step > .grow {
+  flex: 1 1 240px;
+}
+
+@media (max-width: 599px) {
+  .lesson-node {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .lesson-node .btn {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .read-body {
+    grid-column: 1 / -1;
+  }
 }
 
 .figure {

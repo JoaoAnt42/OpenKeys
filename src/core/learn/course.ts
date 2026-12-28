@@ -322,3 +322,4 @@ export function lessonById(id: string): Lesson | undefined {
 
 /** Lesson progress key for the piece / an exercise. */
 export const lessonKey = (lessonId: string, part: string) => `${lessonId}:${part}`;
+export const cardKey = (lessonId: string, cardId: string) => lessonKey(lessonId, `card-${cardId}`);

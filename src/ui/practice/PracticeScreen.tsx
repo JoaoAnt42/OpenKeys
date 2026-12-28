@@ -50,6 +50,7 @@ export function PracticeScreen() {
 
 function NoScore() {
   const go = useApp((s) => s.go);
+  const openCourse = useApp((s) => s.openCourse);
   return (
     <div className="page">
       <h1>Practice</h1>
@@ -58,7 +59,7 @@ function NoScore() {
         <button className="btn primary big" onClick={() => go('library')}>
           Open the library
         </button>
-        <button className="btn big" onClick={() => go('course')}>
+        <button className="btn big" onClick={openCourse}>
           Go to the course
         </button>
       </div>

@@ -32,9 +32,9 @@ Simply Piano and flowkey for piano ([how it compares](https://duetkeys.pages.dev
   single notes, chords and notes that run into each other, from the music stand or across the room. When the
   microphone isn't sure, the verdict is **"?"** and never counts against you. See [docs/ACCURACY.md](docs/ACCURACY.md) for measured numbers.
 - **Learning path**: a 7-lesson course (keyboard geography → five-finger position → reading → hands together →
-  scales → triads → repertoire), generated drills (scales and arpeggios in any key with standard fingering,
-  chord progressions, adaptive sight-reading, rhythm, ear training, a note-reading game), daily goal and streak,
-  per-bar mastery, and spaced-repetition review of your trouble spots.
+  scales → triads → repertoire) with cards you can mark as read, generated drills (scales and arpeggios in any key
+  with standard fingering, chord progressions, adaptive sight-reading, rhythm, ear training, a note-reading game),
+  daily goal and streak, and per-bar mastery.
 - **Your music**: import **MusicXML / MXL** (e.g. exported from MuseScore), **MIDI**, **ABC** and `.openkeys.json`
   by drag-and-drop. Repeats, voltas and D.C./D.S. are unrolled for judging while the sheet keeps its written layout.
   Write your own exercises in the built-in **ABC script editor**.

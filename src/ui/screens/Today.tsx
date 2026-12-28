@@ -8,6 +8,7 @@ import { Icon } from '../components/Icon';
 export function Today() {
   const s = useApp((x) => x.settings);
   const go = useApp((x) => x.go);
+  const openCourse = useApp((x) => x.openCourse);
   const set = useApp((x) => x.set);
   const update = useApp((x) => x.updateSettings);
   const [course, setCourse] = useState('Short lessons, from first notes to complete pieces.');
@@ -63,7 +64,7 @@ export function Today() {
               className="btn big"
               onClick={() => {
                 update({ inputSource: 'virtual', onboarded: true });
-                go('course');
+                openCourse();
               }}
             >
               <Icon name="keyboard" /> No instrument
@@ -75,17 +76,17 @@ export function Today() {
           </p>
         </section>
       )}
+      <section className="card" style={{ marginBottom: 'var(--space-sm)' }}>
+        <h3>Daily goal</h3>
+        <div className="big-number">
+          {Math.round(minutes)} / {s.dailyGoalMin} min
+        </div>
+        <div className="progress" style={{ margin: '10px 0' }} aria-label="Daily goal progress">
+          <div style={{ width: `${goalPct * 100}%`, background: goalPct >= 1 ? 'var(--good)' : undefined }} />
+        </div>
+        <div className="muted">{streak > 0 ? `${streak}-day streak` : 'Start a streak today'}</div>
+      </section>
       <div className="grid">
-        <section className="card">
-          <h3>Daily goal</h3>
-          <div className="big-number">
-            {Math.round(minutes)} / {s.dailyGoalMin} min
-          </div>
-          <div className="progress" style={{ margin: '10px 0' }} aria-label="Daily goal progress">
-            <div style={{ width: `${goalPct * 100}%`, background: goalPct >= 1 ? 'var(--good)' : undefined }} />
-          </div>
-          <div className="muted">{streak > 0 ? `${streak}-day streak` : 'Start a streak today'}</div>
-        </section>
         <section className="card">
           <h3>Library</h3>
           <p className="muted">Built-in songs and the music you import.</p>
@@ -96,7 +97,7 @@ export function Today() {
         <section className="card">
           <h3>Course</h3>
           <p className="muted">{course}</p>
-          <button className={`btn${s.onboarded ? ' primary' : ''}`} onClick={() => go('course')}>
+          <button className={`btn${s.onboarded ? ' primary' : ''}`} onClick={openCourse}>
             Open course
           </button>
         </section>

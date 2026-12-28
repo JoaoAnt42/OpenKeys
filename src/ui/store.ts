@@ -19,6 +19,7 @@ interface AppState {
   score: Score | null;
   /** Lesson context for the current practice (to save its score). */
   lessonId: string | null;
+  openLesson: string | null;
   toasts: Toast[];
   audioReady: boolean;
   pianoProgress: number; // 0-1
@@ -33,6 +34,8 @@ interface AppState {
   pendingImport: Score | null;
   transcribing: { name: string; progress: number | null; cancel: () => void } | null;
   go: (s: Screen) => void;
+  /** Goes to the course list; `go('course')` keeps the open lesson, for Back. */
+  openCourse: () => void;
   setScore: (s: Score | null, lessonId?: string | null) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   loadSettings: () => Promise<void>;
@@ -50,6 +53,7 @@ export const useApp = create<AppState>((set, get) => ({
   settingsLoaded: false,
   score: null,
   lessonId: null,
+  openLesson: null,
   toasts: [],
   audioReady: false,
   pianoProgress: 0,
@@ -61,6 +65,10 @@ export const useApp = create<AppState>((set, get) => ({
   transcribing: null,
   practicePreset: null,
   go: (screen) => set({ screen, navOpen: false }),
+  openCourse: () => {
+    set({ openLesson: null });
+    get().go('course');
+  },
   setScore: (score, lessonId = null) => set({ score, lessonId }),
   updateSettings: (patch) => {
     const settings = { ...get().settings, ...patch };
