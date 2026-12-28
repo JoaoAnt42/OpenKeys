@@ -20,7 +20,7 @@ const SONGS_WITH_WORDS = [
   { id: 'saints', lang: 'en-US', bare: [], opening: 'Oh, when the saints go marching in,', closing: 'when the saints go marching in.' },
   { id: 'amazing', lang: 'en-US', bare: [3, 12, 15, 20, 29], opening: 'Amazing grace, how sweet the sound', closing: 'but now I see.' },
   { id: 'greensleeves', lang: 'en-US', bare: [4, 9, 14, 23, 28], opening: 'Alas, my love, you do me wrong,', closing: 'delighting in your company.' },
-  { id: 'oldMacDonald', lang: 'en-US', bare: [], opening: 'Old MacDonald had a farm,', closing: 'Old MacDonald had a farm, EIEIO!' },
+  { id: 'oldMacDonald', lang: 'en-US', bare: [], opening: 'Old MacDonald had a farm,', closing: 'Old MacDonald had a farm, E-I-E-I-O!' },
   { id: 'silentNight', lang: 'en-US', bare: [1, 5, 17, 38, 40], opening: 'Silent night, holy night,', closing: 'sleep in heavenly peace.' },
   { id: 'largo', lang: 'en-US', bare: [], opening: "Goin' home, goin' home, I'm a goin' home;", closing: "goin' to fear no more." },
   { id: 'pombinhas', lang: 'pt-PT', bare: [], opening: 'As pombinhas da Catrina', closing: 'ao pombal de São João.' },
