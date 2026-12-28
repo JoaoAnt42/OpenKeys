@@ -1,6 +1,6 @@
 # Design decisions
 
-Where the brief was ambiguous, OpenKeys picks the option that gives the learner the **most accurate and least
+Where the brief was ambiguous, Duetkeys picks the option that gives the learner the **most accurate and least
 frustrating feedback**. This file records those choices and why.
 
 ## Platform and audio
@@ -156,7 +156,7 @@ frustrating feedback**. This file records those choices and why.
     that answer searches ("Yousician alternative", "Synthesia in the browser", "learn piano free") are plain
     HTML written by `scripts/build-site.mjs` from `site/pages.mjs` after `vite build`, together with
     `sitemap.xml`. They use the same tokens and fonts, need no JavaScript, and are excluded from the service
-    worker's app fallback. Claims about other apps stay general, dated and honest about what OpenKeys lacks.
+    worker's app fallback. Claims about other apps stay general, dated and honest about what Duetkeys lacks.
 39. **Notes run into the keys that play them.** The falling notes and the keyboard use the same geometry, edge to
     edge, with nothing between them; input, feedback and title sit below the keys. A phone in landscape is the
     exception: in the Both view the sheet takes the left half and the notes with their keys the right, because
@@ -224,3 +224,6 @@ frustrating feedback**. This file records those choices and why.
     imported tunes get them too. Turning them off strips them from the sheet's MusicXML, because OSMD's
     `drawLyrics: false` keeps the empty space. Where words would touch, they get 25% smaller, and the sheet shrinks
     only if that isn't enough. Hyphens on or past a line's last bar line are left out.
+54. **The fork is called Duetkeys.** It has moved far from Paul Joshi's OpenKeys, so its own name and address keep the
+    two apart, and the app, the info pages and the README credit the original. The database, cache names, file formats
+    and `.openkeys.json` files keep the old name, because renaming them would lose saved progress or reject old files.

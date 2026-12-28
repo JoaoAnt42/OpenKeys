@@ -168,7 +168,7 @@ function EventsTab() {
   return (
     <div className="col" style={{ marginTop: 8 }}>
       <div className="row">
-        <button className="btn small" onClick={() => downloadText(`openkeys-events-${Date.now()}.json`, JSON.stringify(runtime.bus.log, null, 1))}>
+        <button className="btn small" onClick={() => downloadText(`duetkeys-events-${Date.now()}.json`, JSON.stringify(runtime.bus.log, null, 1))}>
           Export JSON
         </button>
         <button className="btn small" onClick={() => runtime.bus.log.splice(0)}>

@@ -1,6 +1,6 @@
-# Contributing to OpenKeys
+# Contributing to Duetkeys
 
-Thanks for helping! OpenKeys is a static, client-only TypeScript app.
+Thanks for helping! Duetkeys is a static, client-only TypeScript app.
 
 ## Setup
 
@@ -33,7 +33,7 @@ not by feel; the most important number is the **false-wrong rate**.
 - Real-time audio analysis runs in the AudioWorklet (`src/worklets`). Never use `ScriptProcessorNode`.
 - New dependencies must be open source with a licence compatible with MIT; add them to `CREDITS.md`.
 - Record design decisions in `docs/DECISIONS.md`.
-- All UI follows the OpenKeys Design System in `docs/design-system/` (summary in `CLAUDE.md`): use the
+- All UI follows the design system in `docs/design-system/` (summary in `CLAUDE.md`): use the
   tokens in `src/ui/design/`, the `Icon` component, and no raw colours, shadows, emoji or bold weights.
 
 ## Adding a built-in song

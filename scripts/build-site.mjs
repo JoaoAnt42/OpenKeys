@@ -1,4 +1,4 @@
-// Writes the static info pages (site/pages.mjs) into dist/ after `vite build`, plus sitemap.xml.
+// Writes the static info pages (site/pages.mjs) into dist/ after `vite build`, plus 404.html and sitemap.xml.
 // The pages are plain HTML so search engines read them without running the app. They reuse the app's
 // design tokens and the fonts Vite already emitted into dist/assets.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
@@ -28,7 +28,7 @@ const CHEVRON =
 const stripTags = (s) => s.replace(/<[^>]+>/g, '');
 
 const header = (page) => `<header class="top"><div class="wrap">
-<a class="brand" href="${href('')}">OpenKeys</a>
+<a class="brand" href="${href('')}">Duetkeys</a>
 <nav aria-label="Main">
 <a class="hide-sm" href="${href('learn-piano-free')}"${page.slug === 'learn-piano-free' ? ' aria-current="page"' : ''}>How it works</a>
 <a class="hide-sm" href="${href('alternatives')}"${page.slug === 'alternatives' ? ' aria-current="page"' : ''}>Compare</a>
@@ -37,11 +37,11 @@ const header = (page) => `<header class="top"><div class="wrap">
 
 const footer = () => `<footer><div class="wrap">
 <div class="cols">
-<div><b>OpenKeys</b><a href="${href('')}">Open the app</a><a href="${href('learn-piano-free')}">Learn piano free</a><a href="https://github.com/PaulJoshi/OpenKeys">Source code on GitHub</a></div>
+<div><b>Duetkeys</b><a href="${href('')}">Open the app</a><a href="${href('learn-piano-free')}">Learn piano free</a><a href="https://github.com/JoaoAnt42/duetkeys">Source code on GitHub</a></div>
 <div><b>Compare</b><a href="${href('alternatives')}">All piano apps</a>${PAGES.filter((p) => p.them).map((p) => `<a href="${href(p.slug)}">${esc(p.them.name)} alternative</a>`).join('')}</div>
-<div><b>Project</b><a href="https://github.com/PaulJoshi/OpenKeys/blob/main/LICENSE">MIT licence</a><a href="https://github.com/PaulJoshi/OpenKeys/blob/main/docs/ACCURACY.md">Microphone accuracy</a><a href="https://github.com/PaulJoshi/OpenKeys/issues">Report a problem</a></div>
+<div><b>Project</b><a href="https://github.com/JoaoAnt42/duetkeys/blob/main/LICENSE">MIT licence</a><a href="https://github.com/JoaoAnt42/duetkeys/blob/main/docs/ACCURACY.md">Microphone accuracy</a><a href="https://github.com/JoaoAnt42/duetkeys/issues">Report a problem</a></div>
 </div>
-<p class="legal">OpenKeys is free and open source, made by Paul Joshi and contributors. Yousician, Synthesia, Simply Piano and flowkey are trademarks of their owners; OpenKeys is not affiliated with or endorsed by them. Comparisons reflect public information as of ${COMPARED_ON} and may change.</p>
+<p class="legal">Duetkeys is a fork of <a href="https://github.com/PaulJoshi/OpenKeys">OpenKeys</a> by Paul Joshi. It is free and open source. Yousician, Synthesia, Simply Piano and flowkey are trademarks of their owners; Duetkeys is not affiliated with or endorsed by them. Comparisons reflect public information as of ${COMPARED_ON} and may change.</p>
 </div></footer>`;
 
 const table = (t) => `<div class="table-scroll"><table>
@@ -65,7 +65,7 @@ const related = (page) => {
 };
 
 function jsonLd(page) {
-  const crumbs = [{ name: 'OpenKeys', item: url('') }];
+  const crumbs = [{ name: 'Duetkeys', item: url('') }];
   if (page.slug !== 'alternatives' && page.them) crumbs.push({ name: 'Compare', item: url('alternatives') });
   crumbs.push({ name: page.nav, item: url(page.slug) });
   return [
@@ -77,8 +77,8 @@ function jsonLd(page) {
       url: url(page.slug),
       dateModified: UPDATED,
       inLanguage: 'en',
-      isPartOf: { '@type': 'WebSite', name: 'OpenKeys', url: url('') },
-      about: { '@type': 'WebApplication', name: 'OpenKeys', url: url(''), applicationCategory: 'EducationalApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+      isPartOf: { '@type': 'WebSite', name: 'Duetkeys', url: url('') },
+      about: { '@type': 'WebApplication', name: 'Duetkeys', url: url(''), applicationCategory: 'EducationalApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
     },
     {
       '@context': 'https://schema.org',
@@ -93,24 +93,38 @@ function jsonLd(page) {
   ];
 }
 
-function render(page) {
-  const them = page.them;
-  return `<!doctype html>
+const shell = (page, head, main) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${esc(page.title)}</title>
-<meta name="description" content="${esc(page.description)}" />
-<link rel="canonical" href="${url(page.slug)}" />
-<meta name="robots" content="index, follow, max-image-preview:large" />
 <meta name="theme-color" content="#111111" />
 <link rel="icon" type="image/svg+xml" href="${base}icon.svg" />
 <link rel="apple-touch-icon" href="${base}icon-192.png" />
 <link rel="preload" href="${base}site.css" as="style" />
 <link rel="stylesheet" href="${base}site.css" />
+${head}
+</head>
+<body>
+${header(page)}
+<main><div class="wrap">
+${main}
+</div></main>
+${footer()}
+</body>
+</html>
+`;
+
+function render(page) {
+  const them = page.them;
+  return shell(
+    page,
+    `<title>${esc(page.title)}</title>
+<meta name="description" content="${esc(page.description)}" />
+<link rel="canonical" href="${url(page.slug)}" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="OpenKeys" />
+<meta property="og:site_name" content="Duetkeys" />
 <meta property="og:url" content="${url(page.slug)}" />
 <meta property="og:title" content="${esc(page.h1)}" />
 <meta property="og:description" content="${esc(page.description)}" />
@@ -121,34 +135,26 @@ function render(page) {
 <meta name="twitter:title" content="${esc(page.h1)}" />
 <meta name="twitter:description" content="${esc(page.description)}" />
 <meta name="twitter:image" content="${SITE}/og-image.jpg" />
-${jsonLd(page).map((d) => `<script type="application/ld+json">${JSON.stringify(d)}</script>`).join('\n')}
-</head>
-<body>
-${header(page)}
-<main><div class="wrap">
-<p class="crumbs"><a href="${href('')}">OpenKeys</a>${them ? ` / <a href="${href('alternatives')}">Compare</a>` : ''} / ${esc(page.nav)}</p>
+${jsonLd(page).map((d) => `<script type="application/ld+json">${JSON.stringify(d)}</script>`).join('\n')}`,
+    `<p class="crumbs"><a href="${href('')}">Duetkeys</a>${them ? ` / <a href="${href('alternatives')}">Compare</a>` : ''} / ${esc(page.nav)}</p>
 <section>
 <h1 class="display">${esc(page.h1)}</h1>
 <p class="lede">${esc(page.lede)}</p>
-<div class="row"><a class="btn primary" href="${href('')}">Start playing</a><a class="btn" href="https://github.com/PaulJoshi/OpenKeys">View source</a></div>
-<figure class="shot"><img src="${base}img/practice.jpg" width="1280" height="780" alt="OpenKeys practice screen: sheet music with notes marked right and wrong, falling notes and an on-screen piano keyboard" /><figcaption>Practising in OpenKeys: sheet music, falling notes and the keyboard, in a browser.</figcaption></figure>
+<div class="row"><a class="btn primary" href="${href('')}">Start playing</a><a class="btn" href="https://github.com/JoaoAnt42/duetkeys">View source</a></div>
+<figure class="shot"><img src="${base}img/practice.jpg" width="1280" height="780" alt="Duetkeys practice screen: sheet music with notes marked right and wrong, falling notes and an on-screen piano keyboard" /><figcaption>Practising in Duetkeys: sheet music, falling notes and the keyboard, in a browser.</figcaption></figure>
 </section>
 <section>
 ${page.intro.map((p) => `<p>${esc(p)}</p>`).join('\n')}
 </section>
-${page.table ? `<section><h2>${them ? `OpenKeys and ${esc(them.name)} side by side` : 'At a glance'}</h2>${table(page.table)}</section>` : ''}
-${them ? `<section><h2>When OpenKeys is the better fit</h2><ul class="plain">${page.better.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></section>
+${page.table ? `<section><h2>${them ? `Duetkeys and ${esc(them.name)} side by side` : 'At a glance'}</h2>${table(page.table)}</section>` : ''}
+${them ? `<section><h2>When Duetkeys is the better fit</h2><ul class="plain">${page.better.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></section>
 <section><h2>When ${esc(them.name)} is the better fit</h2><ul class="plain">${page.worse.map((b) => `<li>${esc(b)}</li>`).join('')}</ul></section>` : ''}
 ${(page.sections ?? []).map((s) => `<section><h2>${esc(s.h2)}</h2>${s.html}</section>`).join('\n')}
-<section><h2>What OpenKeys does</h2>${tiles()}</section>
+<section><h2>What Duetkeys does</h2>${tiles()}</section>
 <section><h2>Questions</h2>${faq(page.faq)}</section>
-<section><h2>Try it now</h2><p>OpenKeys opens in your browser in a few seconds. No account, nothing to install.</p><div class="row"><a class="btn primary" href="${href('')}">Start playing</a></div></section>
-<section><h2>More</h2>${related(page)}</section>
-</div></main>
-${footer()}
-</body>
-</html>
-`;
+<section><h2>Try it now</h2><p>Duetkeys opens in your browser in a few seconds. No account, nothing to install.</p><div class="row"><a class="btn primary" href="${href('')}">Start playing</a></div></section>
+<section><h2>More</h2>${related(page)}</section>`,
+  );
 }
 
 for (const page of PAGES) {
@@ -157,10 +163,22 @@ for (const page of PAGES) {
   writeFileSync(join(dir, 'index.html'), render(page));
 }
 
+const notFound = shell(
+  {},
+  `<title>Page not found · Duetkeys</title>
+<meta name="robots" content="noindex" />`,
+  `<section>
+<h1 class="display">Page not found</h1>
+<p class="lede">There is nothing at this address.</p>
+<div class="row"><a class="btn primary" href="${href('')}">Open the app</a></div>
+</section>`,
+);
+writeFileSync(join(dist, '404.html'), notFound);
+
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${['', ...PAGES.map((p) => p.slug)].map((s) => `  <url><loc>${url(s)}</loc><lastmod>${UPDATED}</lastmod></url>`).join('\n')}
 </urlset>
 `;
 writeFileSync(join(dist, 'sitemap.xml'), sitemap);
-console.log(`build-site: ${PAGES.length} pages and sitemap.xml written to dist/`);
+console.log(`build-site: ${PAGES.length} pages, 404.html and sitemap.xml written to dist/`);

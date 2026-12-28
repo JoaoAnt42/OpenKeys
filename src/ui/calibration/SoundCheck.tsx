@@ -106,7 +106,7 @@ export function SoundCheck({ onDone }: { onDone?: () => void }) {
           ? 'Stay quiet for three seconds.'
           : phase === 'play'
             ? 'Play middle C five times. Let each note ring for a second.'
-            : 'Stay quiet for three seconds, then play middle C five times. OpenKeys learns your room noise and how your keyboard sounds.'}
+            : 'Stay quiet for three seconds, then play middle C five times. Duetkeys learns your room noise and how your keyboard sounds.'}
       </p>
       {listening && (
         <p className="big-number" aria-live="polite">
@@ -131,7 +131,7 @@ export function SoundCheck({ onDone }: { onDone?: () => void }) {
       )}
       {good && (
         <Result kind="good">
-          Saved. {Math.abs(sound!.tuningCents) <= 3 ? 'Your keyboard is in tune' : `Your keyboard is ${Math.abs(sound!.tuningCents)} cents ${sound!.tuningCents > 0 ? 'sharp' : 'flat'}, and OpenKeys allows for that`}.
+          Saved. {Math.abs(sound!.tuningCents) <= 3 ? 'Your keyboard is in tune' : `Your keyboard is ${Math.abs(sound!.tuningCents)} cents ${sound!.tuningCents > 0 ? 'sharp' : 'flat'}, and Duetkeys allows for that`}.
         </Result>
       )}
       {phase === 'done' && noise?.unsteady && <Result kind="warn">There was a sound during the quiet part. Run the check again if you can.</Result>}

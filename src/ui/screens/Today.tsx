@@ -56,7 +56,7 @@ export function Today() {
       {!s.onboarded && (
         <section style={{ marginBottom: 'var(--space-section)' }}>
           <h1 className="display">Learn piano. For free.</h1>
-          <p>OpenKeys listens while you play and tells you what went well and what to fix. Everything runs on this device; nothing is uploaded.</p>
+          <p>Duetkeys listens while you play and tells you what went well and what to fix. Everything runs on this device; nothing is uploaded.</p>
           <p>
             <b>First, how will you play?</b> With a keyboard nearby, the microphone works right away. A USB cable (MIDI) is the most accurate. No instrument? Use the computer keys.
           </p>
@@ -90,7 +90,7 @@ export function Today() {
             </button>
           </div>
           <p className="muted small" style={{ marginTop: 'var(--space-lg)' }}>
-            <a href={`${import.meta.env.BASE_URL}learn-piano-free/`}>How OpenKeys works</a> ·{' '}
+            <a href={`${import.meta.env.BASE_URL}learn-piano-free/`}>How Duetkeys works</a> ·{' '}
             <a href={`${import.meta.env.BASE_URL}alternatives/`}>How it compares with other piano apps</a>
           </p>
         </section>

@@ -180,7 +180,7 @@ export const COURSE: Lesson[] = [
     title: 'Repertoire',
     summary: 'Complete short pieces, with dynamics and phrasing.',
     cards: [
-      { title: 'Dynamics', body: ['**p** (piano) means soft, **f** (forte) loud; **mp** and **mf** are in between. A wedge opening up (<) is a **crescendo**: get gradually louder.', 'With a touch-sensitive keyboard (or the microphone), OpenKeys checks your dynamics too.'] },
+      { title: 'Dynamics', body: ['**p** (piano) means soft, **f** (forte) loud; **mp** and **mf** are in between. A wedge opening up (<) is a **crescendo**: get gradually louder.', 'With a touch-sensitive keyboard (or the microphone), Duetkeys checks your dynamics too.'] },
       { title: 'Phrasing', body: ['Music breathes in phrases, usually 2 or 4 bars long. Shape each phrase: a little growth towards its high point, then relax.'] },
     ],
     exercises: [

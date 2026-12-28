@@ -3,9 +3,11 @@
 ## Sound
 
 - **Salamander Grand Piano V3** by Alexander Holm, licensed [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-  OpenKeys self-hosts a trimmed set (4 of 16 velocity layers, samples every minor third).
+  Duetkeys self-hosts a trimmed set (4 of 16 velocity layers, samples every minor third).
 - The microphone's key model (`src/core/input/mic/keymodel.weights.ts`) is trained by the OpenKeys project
-  (`tools/mic-model`) on performances rendered with these same recordings and with synthetic tones.
+  (`tools/mic-model`) on performances rendered with these same recordings and with synthetic tones. No other
+  recordings or datasets were used. The weights are MIT like the rest of the project; see
+  [tools/mic-model](tools/mic-model/README.md#licence).
 - MP3 conversion from the `@audio-samples/piano-mp3-velocity*` npm packages by Jan Forst (MIT).
 
 ## Libraries
@@ -45,24 +47,22 @@
 ## Music
 
 The built-in songs are public-domain compositions (Beethoven, Bach, Mozart, Chopin, Clementi, Burgmüller,
-Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional melodies) **arranged by the OpenKeys project** and released under CC0, with these exceptions:
+Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional melodies) **arranged by the OpenKeys and Duetkeys projects** and released under CC0, with these exceptions:
 
-- **Für Elise, full version** (`src/core/content/scores/fur-elise-full.musicxml`): fingered arrangement by
-  Verona ([pianolessenassen.nl/bladmuziek](https://pianolessenassen.nl/bladmuziek)), published on
-  [MuseScore](https://musescore.com/user/2423821/scores/6647035). Added by the maintainer as free to use; the file
-  is bundled unchanged and is not covered by the CC0 dedication above.
 - **Gymnopédie No. 1, full version** (`src/core/content/scores/gymnopedie-1-full.musicxml`): notes, dynamics,
   hairpins and slurs from the [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37) edition
   typeset by Evin Robertson from the original (Mutopia-2014/12/14-37), placed in the public domain. OpenKeys wrote
   it out in full as in Satie's original, moved the left-hand chords to the bass staff, and added fingering,
   pedalling and a starting dynamic for the left hand; those additions are CC0.
-- **Six more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. OpenKeys
+- **Seven more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. Duetkeys
   converted the notes, dynamics, articulation, pedalling and fingering to MusicXML, left out slurs and text markings,
   and set the tempo. Two changes from the editions: a B flat in bar 85 of the waltz, as in bar 12, where the edition has
-  B natural, and the left-hand fingering of bar 7 of the Arabesque, which was upside down:
+  B natural, and the left-hand fingering of bar 7 of the Arabesque, which was upside down.
+  The Für Elise edition only marks *pp*, so Duetkeys added the other dynamics, which are CC0:
 
   | Piece | File in `src/core/content/scores` | Edition | Typeset by |
   | --- | --- | --- | --- |
+  | Beethoven, Für Elise, WoO 59 | `fur-elise-full.musicxml` | [931](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931) | Stelios Samelis |
   | Musette in D, BWV Anh. 126 | `musette-in-d-full.musicxml` | [79](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=79) | Allen Garvin |
   | Clementi, Sonatina Op. 36 No. 1, first movement | `clementi-sonatina-op36-1-full.musicxml` | [804](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=804) | Brian D. Rude |
   | Burgmüller, Arabesque Op. 100 No. 2 | `burgmuller-arabesque-full.musicxml` | [203](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=203) | Bas Wassink |

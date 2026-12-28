@@ -84,7 +84,7 @@ export function DeviceStep({ onNext }: { onNext: () => void }) {
           {micStatus !== 'running' && (
             <div className="notice info">
               <p style={{ marginTop: 0 }}>
-                OpenKeys listens to your keyboard through the microphone to hear which notes you play. <b>The audio is analysed on this device and never recorded or sent anywhere.</b>
+                Duetkeys listens to your keyboard through the microphone to hear which notes you play. <b>The audio is analysed on this device and never recorded or sent anywhere.</b>
               </p>
               <button className="btn primary" onClick={() => void runtime.startMic()} disabled={micStatus === 'starting'}>
                 {micStatus === 'starting' ? 'Waiting for permission…' : 'Allow the microphone'}
@@ -116,7 +116,7 @@ export function DeviceStep({ onNext }: { onNext: () => void }) {
               )}
               {runtime.mic?.warnings?.ignored.length ? (
                 <Result kind="warn">
-                  The browser kept {runtime.mic.warnings.ignored.join(', ')} switched on even though OpenKeys asked to turn it off. This can swallow soft notes. If your system has
+                  The browser kept {runtime.mic.warnings.ignored.join(', ')} switched on even though Duetkeys asked to turn it off. This can swallow soft notes. If your system has
                   “audio enhancements” or “voice isolation” settings, turn them off.
                 </Result>
               ) : (
@@ -135,7 +135,7 @@ export function DeviceStep({ onNext }: { onNext: () => void }) {
           ) : midiStatus !== 'running' ? (
             <div className="notice info">
               <p style={{ marginTop: 0 }}>
-                Connect your keyboard with a USB cable (the Casio CT-S1 uses its USB-B “to host” port; no driver needed). OpenKeys will then ask your permission to read the keys you play.
+                Connect your keyboard with a USB cable (the Casio CT-S1 uses its USB-B “to host” port; no driver needed). Duetkeys will then ask your permission to read the keys you play.
               </p>
               <button className="btn primary" onClick={() => void runtime.startMidi()}>
                 Connect MIDI keyboard

@@ -30,7 +30,7 @@ function makeScore(id: string, title: string, notes: DraftNote[], opts: { bpm: n
   return {
     id,
     title,
-    composer: 'OpenKeys drill',
+    composer: 'Duetkeys drill',
     license: 'Generated exercise',
     source: 'json',
     tempoMap: [{ beat: 0, bpm: opts.bpm }],

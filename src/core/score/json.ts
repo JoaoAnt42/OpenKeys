@@ -18,16 +18,16 @@ export function serializeScore(score: Score): string {
 
 /** Upgrades older .openkeys.json files to the current schema. */
 export function migrate(data: unknown): OpenKeysFile {
-  if (!data || typeof data !== 'object') throw new ImportError('Not an OpenKeys score file.');
+  if (!data || typeof data !== 'object') throw new ImportError('Not a Duetkeys score file.');
   const obj = data as Record<string, unknown>;
   // Version 0: a bare Score object without the envelope.
   if (!('format' in obj) && 'notes' in obj && 'measures' in obj) {
     return migrate({ format: OPENKEYS_FORMAT, version: 1, score: obj });
   }
-  if (obj.format !== OPENKEYS_FORMAT) throw new ImportError('Not an OpenKeys score file.');
+  if (obj.format !== OPENKEYS_FORMAT) throw new ImportError('Not a Duetkeys score file.');
   const version = Number(obj.version);
-  if (!(version >= 1)) throw new ImportError('Unknown OpenKeys file version.');
-  if (version > OPENKEYS_SCHEMA_VERSION) throw new ImportError('This file was made by a newer version of OpenKeys.');
+  if (!(version >= 1)) throw new ImportError('Unknown Duetkeys file version.');
+  if (version > OPENKEYS_SCHEMA_VERSION) throw new ImportError('This file was made by a newer version of Duetkeys.');
   const score = obj.score as Score;
   // v1 is current. Future migrations go here: if (version < 2) { ... }
   return { format: OPENKEYS_FORMAT, version: OPENKEYS_SCHEMA_VERSION, score };

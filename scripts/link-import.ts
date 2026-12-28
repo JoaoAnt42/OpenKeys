@@ -13,7 +13,7 @@ const MAX_BODY_BYTES = 4096;
 const MAX_OUTPUT_CHARS = 64 * 1024;
 
 const UNREADABLE_ANSWER = 'Could not read what yt-dlp said about this video. Nothing was saved.';
-const MISSING_TOOL = 'OpenKeys needs yt-dlp to read YouTube links. Install it and try again.';
+const MISSING_TOOL = 'Duetkeys needs yt-dlp to read YouTube links. Install it and try again.';
 
 interface Run {
   code: number | null;
@@ -143,7 +143,7 @@ async function download(res: ServerResponse, command: string, id: string, folder
 
 async function answer(req: IncomingMessage, res: ServerResponse, command: string, gone: AbortController): Promise<void> {
   if (req.method !== 'POST') return refuse(res, 405, 'Only POST is allowed.');
-  if (!sameOrigin(req)) return refuse(res, 403, 'This request did not come from OpenKeys. Nothing was saved.');
+  if (!sameOrigin(req)) return refuse(res, 403, 'This request did not come from Duetkeys. Nothing was saved.');
   const body = await readBody(req);
   if (body === null) return refuse(res, 413, 'That request is too long. Nothing was saved.');
   let url: unknown;

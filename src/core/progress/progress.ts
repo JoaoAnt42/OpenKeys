@@ -155,7 +155,7 @@ export async function exportBackup(): Promise<string> {
 
 export async function importBackup(json: string): Promise<{ sessions: number; scores: number }> {
   const data = JSON.parse(json) as Record<string, unknown>;
-  if (data.format !== 'openkeys-backup') throw new Error('Not an OpenKeys backup file.');
+  if (data.format !== 'openkeys-backup') throw new Error('Not a Duetkeys or OpenKeys backup file.');
   const db = getDb();
   const arr = <T,>(k: string) => (Array.isArray(data[k]) ? (data[k] as T[]) : []);
   await db.transaction('rw', [db.scores, db.kv, db.calibration, db.sessions, db.measureStats, db.reviews, db.lessons, db.daily], async () => {

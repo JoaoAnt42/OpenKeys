@@ -1,5 +1,5 @@
 /**
- * Core types shared by every OpenKeys module.
+ * Core types shared by every Duetkeys module.
  *
  * Everything in `src/core` is plain TypeScript: no React, no DOM, so it can be
  * unit-tested with recorded or synthetic event streams.
