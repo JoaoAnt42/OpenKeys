@@ -14,7 +14,7 @@ export const speechLang = (lang?: string) => languageTag(lang) ?? languageTag(na
 export const hasWords = (score: Score) => score.notes.some((n) => n.lyric);
 
 export function voiceFor(lang?: string): SpeechSynthesisVoice | null {
-  const wanted = tag(speechLang(lang));
+  const wanted = speechLang(lang).toLowerCase();
   const rank = (v: SpeechSynthesisVoice) => (tag(v.lang) === wanted ? 4 : 0) + (v.localService ? 2 : 0) + (v.default ? 1 : 0);
   const voices = synth()?.getVoices() ?? [];
   return voices.filter((v) => languageOf(tag(v.lang)) === languageOf(wanted)).sort((a, b) => rank(b) - rank(a))[0] ?? null;

@@ -7,6 +7,7 @@ import { builtInScore, builtInVariants } from '../../src/core/progress/library';
 import { parseAbc } from '../../src/core/score/abc';
 import type { Score, ScoreNote } from '../../src/core/types';
 import { Ticks } from '../follow/harness';
+import { piece } from '../synth';
 
 const LINES = [
   'Beautiful yellow butterflies everywhere.',
@@ -90,21 +91,10 @@ type Sung = [beat: number, text: string, syllabic?: Syllabic, beats?: number];
 
 const textsOf = (score: Score) => phrasesOf(score).map((phrase) => phrase.text);
 
-function songOf(sung: Sung[]): Score {
-  return {
-    ...sungScore(),
-    measures: [{ index: 0, startBeat: 0, lengthBeats: 64 }],
-    notes: sung.map(([startBeat, text, syllabic = 'single', durationBeats = 1], i) => ({
-      id: `n${i}`,
-      midi: 60,
-      startBeat,
-      durationBeats,
-      measure: 0,
-      hand: 'R' as const,
-      lyric: { text, syllabic },
-    })),
-  };
-}
+const songOf = (sung: Sung[]): Score => ({
+  ...piece(sung.map(([beat, text, syllabic = 'single', beats = 1]) => [beat, beats, 60, { lyric: { text, syllabic } }])),
+  tempoMap: [{ beat: 0, bpm: 60 }],
+});
 
 const inARow = (words: string, syllabic?: Syllabic): Sung[] => words.split(' ').map((text, beat) => [beat, text, syllabic]);
 
@@ -132,6 +122,11 @@ describe('cutting the words into phrases', () => {
     ['hears no rest while the other hand holds a melody note', 'c C, C,2 | c4 |]\nw: go down * up\n', ['go down up']],
   ])('%s', (_, tune, phrases) => {
     expect(textsOf(parseAbc(`X:1\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n${tune}`))).toEqual(phrases);
+  });
+
+  it('follows the right hand when both hands sing the words in their own rhythm', () => {
+    const duet = 'V:1 clef=treble\nc3/2 B/ A G |]\nw: Joy to the world\nV:2 clef=bass\nC, D, E, F, |]\nw: Joy to the world\n';
+    expect(textsOf(parseAbc(`X:1\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n${duet}`))).toEqual(['Joy to the world']);
   });
 
   it.each([

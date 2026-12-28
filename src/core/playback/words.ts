@@ -17,32 +17,31 @@ const PUNCTUATED = /[,.!?;:][)\]}"'”’»]*$/;
 
 function sungLine(notes: readonly ScoreNote[]): ScoreNote[] {
   const sung = notes.filter((n) => n.lyric);
-  const rightBeats = new Set(sung.filter((n) => n.hand !== 'L').map((n) => n.startBeat));
-  const rightBars = new Set(sung.filter((n) => n.hand !== 'L').map((n) => n.measure));
-  const leftBars = new Set(sung.filter((n) => n.hand === 'L' && !rightBeats.has(n.startBeat)).map((n) => n.measure));
+  const right = sung.filter((n) => n.hand !== 'L');
+  const left = sung.filter((n) => n.hand === 'L');
+  const rightBeats = new Set(right.map((n) => n.startBeat));
+  const rightBars = new Set(right.map((n) => n.measure));
+  const duetBars = new Set(left.filter((n) => rightBeats.has(n.startBeat)).map((n) => n.measure));
+  const leftBars = new Set(left.map((n) => n.measure).filter((bar) => !duetBars.has(bar)));
   return notes
-    .filter((n) => (n.hand === 'L' ? rightBars.size === 0 || leftBars.has(n.measure) : rightBars.size > 0 && (rightBars.has(n.measure) || !leftBars.has(n.measure))))
+    .filter((n) => {
+      const leftSings = rightBars.size === 0 || leftBars.has(n.measure);
+      return n.hand === 'L' ? leftSings : !leftSings || rightBars.has(n.measure);
+    })
     .sort((a, b) => a.startBeat - b.startBeat || Number(a.hand === 'L') - Number(b.hand === 'L'));
 }
 
-interface Syllable {
-  note: ScoreNote;
-  text: string;
-  syllabic: NonNullable<ScoreNote['lyric']>['syllabic'];
-  afterRest: boolean;
-}
+type Syllable = NonNullable<ScoreNote['lyric']> & { note: ScoreNote; afterRest: boolean };
 
 function syllablesOf(notes: readonly ScoreNote[]): Syllable[] {
   const syllables: Syllable[] = [];
-  let sungBeat = -1;
   let reach = 0;
   let afterRest = false;
   for (const note of sungLine(notes)) {
     afterRest ||= note.startBeat - reach >= REST_BEATS - 1e-6;
     reach = Math.max(reach, note.startBeat + note.durationBeats);
-    if (!note.lyric || note.tiedFromPrevious || note.startBeat === sungBeat) continue;
+    if (!note.lyric || note.tiedFromPrevious || note.startBeat === syllables.at(-1)?.note.startBeat) continue;
     syllables.push({ note, ...note.lyric, afterRest });
-    sungBeat = note.startBeat;
     afterRest = false;
   }
   return syllables;
@@ -56,9 +55,9 @@ function wordsOf(syllables: readonly Syllable[]) {
     const next = words[i + 1]?.syllabic;
     const hyphen = hasRealHyphen(text);
     const closed = !hyphen && (syllabic === 'single' || syllabic === 'end');
-    const dropped = !closed && (!next || (!hyphen && (next === 'begin' || next === 'single')));
-    if (closed || dropped) unterminated = dropped;
-    words[i].endsWord = closed || dropped;
+    const endsWord = closed || !next || (!hyphen && (next === 'begin' || next === 'single'));
+    if (endsWord) unterminated = !closed;
+    words[i].endsWord = endsWord;
     words[i].unterminated = unterminated;
   }
   return words;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectErrors, drop, file, goTo, openApp, openedScore, openVersion, playing, put, setSettings, summary, toolbar, toolbarButton, type OK } from './helpers';
+import { collectErrors, drop, file, goTo, mockMidiKeyboard, openApp, openedScore, openVersion, playing, put, setSettings, summary, toolbar, toolbarButton, type OK } from './helpers';
 import { phoneLandscape } from './phone';
 
 type Entry = { doc: number; kind: 'speak' | 'cancel'; text?: string; lang?: string; rate?: number; at: number };
@@ -208,17 +208,11 @@ test('a device with no voices shows the disabled switch and says why', async ({ 
   await expect(listenMenu(page).getByText('This device has no voice for German')).toBeVisible();
 });
 
-const fakeKeyboard = () => {
-  const port = { id: 'keys', name: 'Keyboard', state: 'connected', onmidimessage: null, send() {} };
-  const access = { inputs: new Map([['in', { ...port, type: 'input' }]]), outputs: new Map([['out', { ...port, type: 'output' }]]), onstatechange: null };
-  Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => access });
-};
-
 test.describe('on a short phone held sideways', () => {
   test.use({ ...phoneLandscape, viewport: { width: 568, height: 320 } });
 
   test('the whole Listen options menu is on screen and the Options panel still scrolls', async ({ page }) => {
-    await page.addInitScript(fakeKeyboard);
+    await page.addInitScript(mockMidiKeyboard);
     await openSung(page, []);
     await setSettings(page, { inputSource: 'midi' });
     await page.evaluate(() => (globalThis as unknown as { __openkeys: { runtime: { startMidi: () => Promise<unknown> } } }).__openkeys.runtime.startMidi().then(() => {}));

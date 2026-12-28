@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { takeScore } from '../../src/core/judge/scoring';
 import { PracticeSession, type SessionConfig } from '../../src/core/session';
-import { Player, type TickSource } from '../../src/core/playback/player';
+import { Player } from '../../src/core/playback/player';
 import { RecordingSink } from '../../src/core/playback/sink';
 import { BUILT_IN_SONGS } from '../../src/core/content/songs';
 import { builtInScore, builtInVariants } from '../../src/core/progress/library';
@@ -10,18 +10,8 @@ import { buildMoments, buildScoreEvents, tiedLengthBeats } from '../../src/core/
 import { TempoMap } from '../../src/core/score/tempo';
 import type { ScoreParts, TakeResult } from '../../src/core/judge/types';
 import type { Score, ScoreNote } from '../../src/core/types';
+import { Ticks } from '../follow/harness';
 import { odeRH, piece, type Written } from '../synth';
-
-class Ticks implements TickSource {
-  cbs = new Set<() => void>();
-  onTick(cb: () => void) {
-    this.cbs.add(cb);
-    return () => this.cbs.delete(cb);
-  }
-  run() {
-    for (const cb of [...this.cbs]) cb();
-  }
-}
 
 const base: SessionConfig = {
   mode: 'playalong',
