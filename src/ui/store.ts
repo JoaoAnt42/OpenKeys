@@ -20,7 +20,6 @@ interface AppState {
   /** Lesson context for the current practice (to save its score). */
   lessonId: string | null;
   openLesson: string | null;
-  /** The lesson was left for one of its exercises or its piece. */
   leftForExercise: boolean;
   toasts: Toast[];
   audioReady: boolean;

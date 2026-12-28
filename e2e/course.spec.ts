@@ -62,11 +62,15 @@ test('a new user completes lessons 1 to 3 with tracked progress', async ({ page 
   await expect(page.locator('.big-number').nth(3)).toHaveText('3');
 });
 
-test('a lesson opens at its top, and Back from an exercise returns to its exercises', async ({ page }) => {
+async function openCourseOnShortScreen(page: Page) {
   await page.setViewportSize({ width: 1280, height: 500 });
   await openApp(page);
   await setSettings(page, { onboarded: true });
   await nav(page, /Course/);
+}
+
+test('a lesson opens at its top, and Back from an exercise returns to its exercises', async ({ page }) => {
+  await openCourseOnShortScreen(page);
   const main = page.locator('.main');
   const last = page.locator('.lesson-node').last();
   await expect(last).toBeVisible();
@@ -90,10 +94,7 @@ test('a lesson opens at its top, and Back from an exercise returns to its exerci
 });
 
 test('Back from another screen opens the lesson at its top, and a card marked just before a reload stays read', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 500 });
-  await openApp(page);
-  await setSettings(page, { onboarded: true });
-  await nav(page, /Course/);
+  await openCourseOnShortScreen(page);
   await page.locator('.lesson-node').first().getByRole('button').click();
   const heading = page.getByRole('heading', { level: 1, name: 'Lesson 1: Getting to know the keyboard' });
   await expect(heading).toBeInViewport();

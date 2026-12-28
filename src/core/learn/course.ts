@@ -11,7 +11,6 @@ export interface LessonCard {
   keys?: number[];
   /** Finger numbers to show on the demo keys (same order as keys). */
   fingers?: number[];
-  /** Name the black keys as flats. */
   flats?: boolean;
 }
 
