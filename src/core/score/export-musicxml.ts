@@ -1,5 +1,6 @@
 import type { Hand, Score, ScoreNote } from '../types';
 import { pitchClass, octaveOf } from '../music';
+import { hasRealHyphen } from './lyrics';
 import { timeSignatureAt } from './tempo';
 
 /**
@@ -198,7 +199,8 @@ function writeSegment(
   let xml = '';
   const sung = firstPiece ? notes.find((n) => n.lyric)?.lyric : undefined;
   // The sheet draws its own hyphen after these syllables, so a real one would show twice.
-  const sungText = sung?.syllabic === 'begin' || sung?.syllabic === 'middle' ? sung.text.replace(/(?<=\p{L})-$/u, '') : sung?.text;
+  const hyphenates = sung?.syllabic === 'begin' || sung?.syllabic === 'middle';
+  const sungText = hyphenates && hasRealHyphen(sung.text) ? sung.text.slice(0, -1) : sung?.text;
   pieces.forEach((p, pi) => {
     const tStop = tieIn || pi > 0;
     const tStart = tieOut || pi < pieces.length - 1;

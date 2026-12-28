@@ -131,6 +131,17 @@ describe('OpenKeys JSON', () => {
     expect(migrate(JSON.parse(JSON.stringify(s))).score.id).toBe(s.id);
     expect(() => parseOpenKeysJson('{"format":"openkeys-score","version":99,"score":{}}')).toThrow(/newer/);
   });
+
+  it.each<[unknown, string | undefined]>([
+    ['pt-PT', 'pt-PT'],
+    ['pt_PT', 'pt-PT'],
+    [5, undefined],
+    ['not a language', undefined],
+    ['', undefined],
+  ])('reads the language %j as %j', (lang, read) => {
+    const score = { ...parseAbc(ODE_ABC), lang: lang as string };
+    expect(parseOpenKeysJson(serializeScore(score)).lang).toBe(read);
+  });
 });
 
 describe('format detection, validation and range', () => {

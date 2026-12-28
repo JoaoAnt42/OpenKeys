@@ -4,7 +4,7 @@ import { RecordingSink } from '../../src/core/playback/sink';
 import { PracticeSession, type SessionConfig } from '../../src/core/session';
 import type { Score } from '../../src/core/types';
 
-class Ticks implements TickSource {
+export class Ticks implements TickSource {
   cbs = new Set<() => void>();
   onTick(cb: () => void) {
     this.cbs.add(cb);

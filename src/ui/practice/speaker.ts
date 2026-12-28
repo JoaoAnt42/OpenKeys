@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { hyphenated, languageOf, languageTag } from '../../core/language';
 import { speechRate } from '../../core/playback/words';
 import type { Score } from '../../core/types';
 
@@ -6,22 +7,23 @@ const VOICE_LIST_WAIT_MS = 1000;
 
 const synth = () => (typeof window !== 'undefined' && window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null);
 
-const tag = (lang: string) => lang.replace(/_/g, '-').toLowerCase();
+const tag = (lang: string) => (languageTag(lang) ?? hyphenated(lang)).toLowerCase();
+
+export const speechLang = (lang?: string) => languageTag(lang) ?? languageTag(navigator.language) ?? 'en';
 
 export const hasWords = (score: Score) => score.notes.some((n) => n.lyric);
 
-export function voiceFor(lang = navigator.language): SpeechSynthesisVoice | null {
-  const wanted = tag(lang);
-  const language = wanted.split('-')[0];
-  const rank = (v: SpeechSynthesisVoice) => (tag(v.lang) === wanted ? 2 : 0) + (v.localService ? 1 : 0);
+export function voiceFor(lang?: string): SpeechSynthesisVoice | null {
+  const wanted = tag(speechLang(lang));
+  const rank = (v: SpeechSynthesisVoice) => (tag(v.lang) === wanted ? 4 : 0) + (v.localService ? 2 : 0) + (v.default ? 1 : 0);
   const voices = synth()?.getVoices() ?? [];
-  return voices.filter((v) => tag(v.lang).split('-')[0] === language).sort((a, b) => rank(b) - rank(a))[0] ?? null;
+  return voices.filter((v) => languageOf(tag(v.lang)) === languageOf(wanted)).sort((a, b) => rank(b) - rank(a))[0] ?? null;
 }
 
 function utter(text: string, voice: SpeechSynthesisVoice): SpeechSynthesisUtterance {
   const u = new SpeechSynthesisUtterance(text);
   u.voice = voice;
-  u.lang = voice.lang.replace(/_/g, '-');
+  u.lang = hyphenated(voice.lang);
   return u;
 }
 
@@ -43,7 +45,6 @@ export const speaker = {
     if (!voice) return;
     const u = utter(text, voice);
     u.rate = speechRate(text, seconds);
-    u.pitch = 1;
     this.hush();
     synth()?.speak(u);
     this.utterance = u;

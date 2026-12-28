@@ -4,7 +4,8 @@ import { runtime } from '../runtime';
 import { liveKeys } from '../live';
 import { useDismiss } from '../hooks';
 import { Icon } from '../components/Icon';
-import { hasWords, speaker, useHasVoice } from './speaker';
+import { languageOf } from '../../core/language';
+import { hasWords, speaker, speechLang, useHasVoice } from './speaker';
 
 /** Names of the connected MIDI outputs (empty until MIDI is in use). */
 function useMidiOutputs(): string[] {
@@ -40,7 +41,7 @@ function Switch({ on, label, title, disabled, onChange }: { on: boolean; label: 
   );
 }
 
-const languageName = (lang: string) => new Intl.DisplayNames(['en'], { type: 'language' }).of(lang.split(/[-_]/)[0]);
+const languageName = (lang?: string) => new Intl.DisplayNames(['en'], { type: 'language' }).of(languageOf(speechLang(lang)));
 
 /**
  * Listen-mode options behind a small settings button; the menu opens upwards over the keyboard.
@@ -118,7 +119,7 @@ export function ListenOptions() {
                   else speaker.hush();
                 }}
               />
-              {hasVoice === false && <div className="listen-menu-note">This device has no voice for {languageName(score.lang ?? navigator.language)}</div>}
+              {hasVoice === false && <div className="listen-menu-note">This device has no voice for {languageName(score.lang)}</div>}
             </>
           )}
         </div>

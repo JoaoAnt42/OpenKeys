@@ -24,7 +24,7 @@ const SONGS_WITH_WORDS = [
   { id: 'silentNight', lang: 'en-US', bare: [1, 5, 17, 38, 40], opening: 'Silent night, holy night,', closing: 'sleep in heavenly peace.' },
   { id: 'largo', lang: 'en-US', bare: [], opening: "Goin' home, goin' home, I'm a goin' home;", closing: "goin' to fear no more." },
   { id: 'pombinhas', lang: 'pt-PT', bare: [], opening: 'As pombinhas da Catrina', closing: 'ao pombal de São João.' },
-  { id: 'atireiOPau', lang: 'pt-PT', bare: [], opening: 'Atirei o pau ao gatoto,', closing: 'que o gato deu: miau!' },
+  { id: 'atireiOPau', lang: 'pt-PT', bare: [], opening: 'Atirei o pau ao gato-to,', closing: 'que o gato deu: miau!' },
   { id: 'caminhoDeViseu', lang: 'pt-PT', bare: [], opening: 'Indo eu, indo eu, a caminho de Viseu,', closing: "ora arreda lá p'ra trás!" },
   { id: 'machadinha', lang: 'pt-PT', bare: [], opening: 'Ah, ah, ah, minha machadinha,', closing: "p'ró meio da rua." },
   { id: 'malhao', lang: 'pt-PT', bare: [], opening: 'Ó Malhão, Malhão, que vida é a tua?', closing: 'passear na rua.' },
@@ -97,6 +97,12 @@ describe('words of the built-in songs', () => {
   }
 });
 
+describe('the words of When the Saints', () => {
+  it('spell "number" as one word', () => {
+    expect(words(builtInScore(songById('saints')!, 'easy'))).toContain('in that number,');
+  });
+});
+
 describe('the language of the built-in songs', () => {
   it('is the one their words are written in, in every version', () => {
     const spoken = SONGS_WITH_WORDS.map(({ id }) => {
@@ -159,6 +165,11 @@ describe('words written in ABC', () => {
 
   it('writes a syllable once on a note drawn as two tied ones', () => {
     expect(writtenLyrics(exportMusicXml(parseAbc('X:1\nM:4/4\nL:1/8\nK:C\nC5 D3 |]\nw: long end\n')))).toEqual([[['long', 'single']], [], [['end', 'single']]]);
+  });
+
+  it('leaves the real hyphen out of a syllable the sheet hyphenates itself', () => {
+    const [first] = writtenLyrics(exportMusicXml(builtInScore(songById('oldMacDonald')!, 'easy'))).flat().filter(([text]) => text.startsWith('E'));
+    expect(first).toEqual(['E', 'begin']);
   });
 
   it('keeps the word of a note another voice plays at the same time', () => {

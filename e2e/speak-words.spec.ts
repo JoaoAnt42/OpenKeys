@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-import { goTo, openApp, openVersion, playing, setSettings, toolbar, toolbarButton, type OK } from './helpers';
+import { collectErrors, drop, file, goTo, openApp, openedScore, openVersion, playing, put, setSettings, summary, toolbar, toolbarButton, type OK } from './helpers';
+import { phoneLandscape } from './phone';
 
-type Entry = { doc: number; kind: 'speak' | 'cancel'; text?: string; lang?: string; rate?: number; pitch?: number; at: number };
+type Entry = { doc: number; kind: 'speak' | 'cancel'; text?: string; lang?: string; rate?: number; at: number };
 
 const SONG = 'builtin-ode-easy';
 const VOICES = ['en-US', 'de-DE'];
@@ -19,66 +20,34 @@ const fakeSpeech = (voiceLangs: string[]) => {
     sessionStorage.setItem('speechLog', JSON.stringify(log));
   };
 
-  class Utterance extends EventTarget {
+  class Utterance {
     text: string;
     lang = '';
     rate = 1;
-    pitch = 1;
-    volume = 1;
-    voice = null;
-    onstart: ((e: Event) => void) | null = null;
-    onend: ((e: Event) => void) | null = null;
-    onerror = null;
     constructor(text = '') {
-      super();
       this.text = text;
     }
   }
 
   let voices: object[] = [];
   let loading = false;
-  let timers: number[] = [];
   const synth = Object.assign(new EventTarget(), {
-    speaking: false,
-    pending: false,
-    paused: false,
-    onvoiceschanged: null as ((e: Event) => void) | null,
     getVoices() {
       if (!loading) {
         loading = true;
         window.setTimeout(() => {
           voices = voiceLangs.map((lang) => ({ name: `Voice ${lang}`, voiceURI: lang, lang, localService: true, default: false }));
-          const event = new Event('voiceschanged');
-          synth.dispatchEvent(event);
-          synth.onvoiceschanged?.(event);
+          synth.dispatchEvent(new Event('voiceschanged'));
         }, 50);
       }
       return voices;
     },
     speak(u: Utterance) {
-      record({ kind: 'speak', text: u.text, lang: u.lang, rate: u.rate, pitch: u.pitch });
-      synth.speaking = true;
-      const start = window.setTimeout(() => {
-        const event = new Event('start');
-        u.dispatchEvent(event);
-        u.onstart?.(event);
-      }, 10);
-      const end = window.setTimeout(() => {
-        synth.speaking = false;
-        const event = new Event('end');
-        u.dispatchEvent(event);
-        u.onend?.(event);
-      }, 100);
-      timers.push(start, end);
+      record({ kind: 'speak', text: u.text, lang: u.lang, rate: u.rate });
     },
     cancel() {
       record({ kind: 'cancel' });
-      timers.forEach((id) => window.clearTimeout(id));
-      timers = [];
-      synth.speaking = false;
     },
-    pause() {},
-    resume() {},
   });
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: synth });
   Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, writable: true, value: Utterance });
@@ -88,6 +57,7 @@ const speechLog = (page: Page) => page.evaluate(() => JSON.parse(sessionStorage.
 const isPhrase = (e: Entry) => e.kind === 'speak' && !!e.text?.trim();
 const spoken = async (page: Page) => (await speechLog(page)).filter(isPhrase);
 const spokenText = async (page: Page) => (await spoken(page)).map((e) => e.text);
+const utterances = async (page: Page) => (await speechLog(page)).filter((e) => e.kind === 'speak').map((e) => e.text);
 
 const currentBeat = (page: Page) => page.evaluate(() => ((globalThis as unknown as { __openkeys: OK }).__openkeys.runtime.engine.player as unknown as { beat: number }).beat);
 
@@ -106,7 +76,9 @@ const listenMenu = (page: Page) => page.getByRole('group', { name: 'Listen optio
 
 async function openInListen(page: Page, scoreId: string) {
   await openVersion(page, scoreId);
-  await toolbarButton(page, 'Listen').click();
+  const modes = toolbar(page).getByRole('combobox', { name: 'Mode' });
+  if (await modes.isVisible()) await modes.selectOption({ label: 'Listen' });
+  else await toolbarButton(page, 'Listen').click();
 }
 
 async function openSung(page: Page, voices = VOICES) {
@@ -196,6 +168,107 @@ test('with no voice for the language the switch is disabled, says why, and the p
   expect(await playing(page)).toBe(true);
   expect(await spokenText(page)).toEqual([]);
 });
+
+test('the voice is slower at a slower tempo', async ({ page }) => {
+  await openSung(page);
+  await turnSpeakingOn(page);
+  const rateAt = async (percent: number) => {
+    const before = (await spoken(page)).length;
+    await setTempo(page, percent);
+    await start(page);
+    await expect.poll(async () => (await spoken(page)).length).toBe(before + 1);
+    await stop(page);
+    return (await spoken(page))[before].rate!;
+  };
+
+  const faster = await rateAt(150);
+  const slower = await rateAt(125);
+
+  expect(faster).toBeLessThan(2);
+  expect(slower).toBeGreaterThan(0.5);
+  expect(slower).toBeLessThan(faster);
+});
+
+test('a blank utterance primes the voice on switching on and on Start, before any phrase', async ({ page }) => {
+  await openSung(page);
+  await turnSpeakingOn(page);
+  await expect.poll(() => utterances(page)).toEqual([' ']);
+
+  await setTempo(page, 150);
+  await start(page);
+
+  await expect.poll(() => utterances(page)).toEqual([' ', ' ', OPENING[0]]);
+});
+
+test('a device with no voices shows the disabled switch and says why', async ({ page }) => {
+  await openSung(page, []);
+  await openListenOptions(page);
+
+  await expect(speakSwitch(page)).toBeDisabled();
+  await expect(listenMenu(page).getByText('This device has no voice for German')).toBeVisible();
+});
+
+const fakeKeyboard = () => {
+  const port = { id: 'keys', name: 'Keyboard', state: 'connected', onmidimessage: null, send() {} };
+  const access = { inputs: new Map([['in', { ...port, type: 'input' }]]), outputs: new Map([['out', { ...port, type: 'output' }]]), onstatechange: null };
+  Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => access });
+};
+
+test.describe('on a short phone held sideways', () => {
+  test.use({ ...phoneLandscape, viewport: { width: 568, height: 320 } });
+
+  test('the whole Listen options menu is on screen and the Options panel still scrolls', async ({ page }) => {
+    await page.addInitScript(fakeKeyboard);
+    await openSung(page, []);
+    await setSettings(page, { inputSource: 'midi' });
+    await page.evaluate(() => (globalThis as unknown as { __openkeys: { runtime: { startMidi: () => Promise<unknown> } } }).__openkeys.runtime.startMidi().then(() => {}));
+    await toolbar(page).getByRole('button', { name: 'Options', exact: true }).click();
+    await openListenOptions(page);
+    await expect(page.getByRole('switch', { name: 'Keyboard speakers' })).toBeVisible();
+    await expect(listenMenu(page).getByText('This device has no voice for German')).toBeVisible();
+
+    await expect(listenMenu(page)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('dialog', { name: 'Options' }).locator('.options')).toHaveCSS('overflow', 'auto');
+  });
+});
+
+const WRONG_LANG = 'not a language';
+
+const BAD_LANGUAGES: [string, (page: Page) => Promise<unknown>][] = [
+  [
+    'a stored score',
+    async (page) => {
+      const score = { ...(await openedScore(page)), id: 'bad-lang', lang: WRONG_LANG };
+      await put(page, 'scores', [{ id: score.id, title: score.title, builtIn: 0, addedAt: Date.now(), difficulty: 1, score }]);
+      await openInListen(page, score.id);
+    },
+  ],
+  [
+    'an imported score',
+    async (page) => {
+      const score = { ...(await openedScore(page)), id: 'bad-lang', lang: WRONG_LANG };
+      const path = file('bad-lang.openkeys.json', JSON.stringify({ format: 'openkeys-score', version: 1, score }));
+      await drop(page, { path, type: 'application/json' });
+      await summary(page).getByRole('button', { name: 'Save and practise' }).click();
+      await expect(summary(page)).toHaveCount(0);
+      await toolbarButton(page, 'Listen').click();
+    },
+  ],
+];
+
+for (const [kind, open] of BAD_LANGUAGES) {
+  test(`${kind} with an invalid language is spoken in the browser's`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await openSung(page);
+    await open(page);
+    await openListenOptions(page);
+
+    await expect(speakSwitch(page)).toBeEnabled();
+    await speakSwitch(page).click();
+    await expect.poll(async () => (await speechLog(page)).map((e) => e.lang)).toContain('en-US');
+    expect(errors).toEqual([]);
+  });
+}
 
 const SILENCERS: [string, (page: Page) => Promise<unknown>][] = [
   ['Stop', stop],

@@ -354,7 +354,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Atirei o pau ao gato', 'C:Traditional\nM:2/4\nL:1/8\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\nG3 F | E D E F | G2 G2 | G2 A G | F2 F2 | F2 G F | E2 E2 | E2 C C | A2 A2 | A2 B A | G2 G2 | G2 E F | G2 E F | G F E D | C2 B2 | c4 |]\n` +
-      `w: A-ti-rei o pau ao ga-to-to, mas o ga-to-to não mor-reu-reu-reu. Do-na Chi-ca-ca ad-mi-rou\\--se\\--se do ber-ro, do ber-ro que~o ga-to deu: mi-au!\n` +
+      `w: A-ti-rei o pau ao ga-to\\--to, mas o ga-to\\--to não mor-reu\\--reu\\--reu. Do-na Chi-ca\\--ca ad-mi-rou\\--se\\--se do ber-ro, do ber-ro que~o ga-to deu: mi-au!\n` +
       `V:2 clef=bass\nC,4 | C,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | F,,4 | F,,4 | C,4 | C,4 | C,4 | G,,4 | C,2 G,,2 | C,4 |]\n`,
   },
   {

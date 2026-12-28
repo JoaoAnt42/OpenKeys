@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { songById } from '../../src/core/content/songs';
-import { Player, type PlayerConfig, type TickSource } from '../../src/core/playback/player';
+import { Player, type PlayerConfig } from '../../src/core/playback/player';
 import { RecordingSink } from '../../src/core/playback/sink';
 import { phrasesOf, speechRate } from '../../src/core/playback/words';
-import { builtInScore } from '../../src/core/progress/library';
-import type { Score } from '../../src/core/types';
+import { builtInScore, builtInVariants } from '../../src/core/progress/library';
+import { parseAbc } from '../../src/core/score/abc';
+import type { Score, ScoreNote } from '../../src/core/types';
+import { Ticks } from '../follow/harness';
 
 const LINES = [
   'Beautiful yellow butterflies everywhere.',
@@ -36,13 +38,7 @@ function sungScore(): Score {
 
 function spoken(config: Partial<PlayerConfig>, fromBeat: number, forSeconds: number) {
   let t = 10;
-  const cbs = new Set<() => void>();
-  const ticks: TickSource = {
-    onTick(cb) {
-      cbs.add(cb);
-      return () => cbs.delete(cb);
-    },
-  };
+  const ticks = new Ticks();
   const sink = new RecordingSink();
   const p = new Player(() => t, ticks, sink, sink);
   p.setScore(sungScore());
@@ -52,7 +48,7 @@ function spoken(config: Partial<PlayerConfig>, fromBeat: number, forSeconds: num
   const start = p.start(fromBeat);
   while (t < start + forSeconds) {
     t += 0.025;
-    for (const cb of [...cbs]) cb();
+    ticks.run();
   }
   p.stop();
   const round = (seconds: number) => Math.round(seconds * 1000) / 1000;
@@ -87,13 +83,73 @@ describe('speaking the words', () => {
     expect(gentler).toBeGreaterThan(0.5);
     expect(gentler).toBeLessThan(faster);
   });
+});
 
-  it('keeps the real hyphens of a word and joins its syllables', () => {
-    const textOf = (id: string) => phrasesOf(builtInScore(songById(id)!, 'easy')).map((phrase) => phrase.text).join(' ');
-    const french = textOf('aucLair');
-    const english = textOf('oldMacDonald');
+type Syllabic = NonNullable<ScoreNote['lyric']>['syllabic'];
+type Sung = [beat: number, text: string, syllabic?: Syllabic, beats?: number];
 
-    for (const word of ['prête-moi', 'ouvre-moi', 'Pierrot']) expect(french).toContain(word);
-    for (const word of ['E-I-E-I-O', 'MacDonald']) expect(english).toContain(word);
+const textsOf = (score: Score) => phrasesOf(score).map((phrase) => phrase.text);
+
+function songOf(sung: Sung[]): Score {
+  return {
+    ...sungScore(),
+    measures: [{ index: 0, startBeat: 0, lengthBeats: 64 }],
+    notes: sung.map(([startBeat, text, syllabic = 'single', durationBeats = 1], i) => ({
+      id: `n${i}`,
+      midi: 60,
+      startBeat,
+      durationBeats,
+      measure: 0,
+      hand: 'R' as const,
+      lyric: { text, syllabic },
+    })),
+  };
+}
+
+const inARow = (words: string, syllabic?: Syllabic): Sung[] => words.split(' ').map((text, beat) => [beat, text, syllabic]);
+
+describe('cutting the words into phrases', () => {
+  it.each<[string, Sung[], string[]]>([
+    ['at punctuation, once the phrase lasts 1.5 s', inARow('Oh, yes, we go.'), ['Oh, yes,', 'we go.']],
+    ['after 6 s with no punctuation', inARow('a b c d e f g h'), ['a b c d e f', 'g h']],
+    ['at a rest of one beat', [[0, 'a'], [1, 'b'], [3, 'c'], [4, 'd']], ['a b', 'c d']],
+    ['not at a rest of half a beat', [[0, 'a'], [1, 'b'], [2.5, 'c']], ['a b c']],
+  ])('%s', (_, sung, phrases) => {
+    expect(textsOf(songOf(sung))).toEqual(phrases);
+  });
+
+  it.each<[string, Sung[], string[]]>([
+    ['ends a word with no end at the next word', [[0, 'Ba', 'begin'], [1, 'oh'], [2, 'na', 'middle'], [3, 'ni', 'begin']], ['Ba oh na ni']],
+    ['cuts a word with no end after 6 s', inARow('a b c d e f g h', 'middle'), ['abcdef', 'gh']],
+    ['cuts a word with no end at a rest', [[0, 'a', 'begin'], [1, 'b', 'middle'], [3, 'c', 'middle']], ['ab', 'c']],
+    ['never cuts a word that ends', [...inARow('a b c d e f g h', 'middle'), [9, 'i', 'end']], ['abcdefghi']],
+  ])('%s', (_, sung, phrases) => {
+    expect(textsOf(songOf(sung))).toEqual(phrases);
+  });
+
+  it.each([
+    ['keeps the syllables of a melody split across hands', 'c C, e G |]\nw: one two three four\n', ['one two three four']],
+    ['hears no rest while the other hand holds a melody note', 'c C, C,2 | c4 |]\nw: go down * up\n', ['go down up']],
+  ])('%s', (_, tune, phrases) => {
+    expect(textsOf(parseAbc(`X:1\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n${tune}`))).toEqual(phrases);
+  });
+
+  it.each([
+    ['aucLair', ['prête-moi', 'ouvre-moi']],
+    ['frere', ['Dormez-vous?']],
+    ['jingle', ['one-horse']],
+    ['oldMacDonald', ['E-I-E-I-O!']],
+    ['largo', ['quiet-like,']],
+    ['atireiOPau', ['gato-to,', 'morreu-reu-reu.', 'Chica-ca', 'admirou-se-se']],
+    ['malhao', ['terrim-tim-tim,']],
+    ['oliveiraDaSerra', ['ó-i-ó-ai,']],
+    ['marEnrola', ['vê-la']],
+    ['papagaioLoiro', ['leva-me']],
+  ])('keeps the real hyphens of %s in every version', (id, hyphenated) => {
+    const song = songById(id)!;
+    for (const variant of builtInVariants(song)) {
+      const spokenWords = textsOf(builtInScore(song, variant)).join(' ').split(' ');
+      expect(spokenWords, variant).toEqual(expect.arrayContaining(hyphenated));
+    }
   });
 });

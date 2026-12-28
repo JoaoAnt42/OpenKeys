@@ -2081,6 +2081,16 @@ kbd {
 }
 
 @media (max-height: 540px) and (orientation: landscape) and (pointer: coarse) {
+  .options:has(.listen-menu) {
+    overflow: auto;
+  }
+  .options .listen-menu {
+    position: fixed;
+    right: calc(max(var(--space-lg), 50vw - 360px) + var(--space-xl) + var(--hit) + var(--space-sm));
+    bottom: var(--space-sm);
+    max-height: calc(100vh - 2 * var(--space-sm));
+    overflow-y: auto;
+  }
   .practice {
     grid-template-columns: auto minmax(200px, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;

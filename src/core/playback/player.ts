@@ -238,7 +238,6 @@ export class Player {
         this.log?.addClick(t);
         this.pulse.emit({ time: t, accent: c.accent, sub: c.sub, countIn: false });
       }
-      // Words.
       while (this.phraseIdx < this.segPhrases.length && this.segPhrases[this.phraseIdx].startBeat < horizonBeat) {
         const p = this.segPhrases[this.phraseIdx++];
         const t = this.segTime(p.startBeat);
