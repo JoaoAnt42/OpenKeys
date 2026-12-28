@@ -1,53 +1,34 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../store';
 import { COURSE, lessonKey } from '../../core/learn/course';
-import { lessonRows, nextLessonIndex } from './Course';
-import { dueReviews } from '../../core/progress/progress';
-import type { ReviewRecord } from '../../core/progress/db';
-import { kvGet } from '../../core/progress/db';
-import { loadScore } from '../../core/progress/library';
+import { lessonDone, lessonRows, nextLessonIndex } from './Course';
 import { progressOverview } from '../../core/progress/stats';
-import { openPractice } from '../learn/open';
 import { Icon } from '../components/Icon';
 
 export function Today() {
   const s = useApp((x) => x.settings);
   const go = useApp((x) => x.go);
+  const openCourse = useApp((x) => x.openCourse);
   const set = useApp((x) => x.set);
   const update = useApp((x) => x.updateSettings);
-  const [next, setNext] = useState<number | null>(null);
-  const [nextScore, setNextScore] = useState<number | undefined>();
-  const [reviews, setReviews] = useState<ReviewRecord[]>([]);
-  const [last, setLast] = useState<{ id: string; title: string } | null>(null);
+  const [course, setCourse] = useState('Short lessons, from first notes to complete pieces.');
   const [minutes, setMinutes] = useState(0);
   const [streak, setStreak] = useState(0);
 
   useEffect(() => {
-    void lessonRows().then((rows) => {
-      const i = nextLessonIndex(rows);
-      setNext(i);
-      setNextScore(rows.get(lessonKey(COURSE[i].id, 'piece'))?.score);
-    });
-    void dueReviews().then(setReviews);
-    void kvGet<string>('lastPiece').then(async (id) => {
-      if (!id) return;
-      const sc = await loadScore(id);
-      if (sc) setLast({ id, title: sc.title + (sc.variant ? ` (${sc.variant})` : '') });
-    });
+    void lessonRows().then(
+      (rows) => {
+        const lesson = COURSE[nextLessonIndex(rows)];
+        setCourse(lessonDone(rows.get(lessonKey(lesson.id, 'piece'))) ? 'Course complete' : `Next: ${lesson.number}. ${lesson.title}`);
+      },
+      () => {},
+    );
     void progressOverview(1).then((p) => {
       setMinutes(p.todayMinutes);
       setStreak(p.streak);
     });
   }, []);
 
-  const practiseReview = async (r: ReviewRecord) => {
-    const sc = await loadScore(r.scoreId);
-    if (!sc) return;
-    set({ pendingDrill: { start: r.startMeasure, end: r.endMeasure, tempo: r.tempoFactor, reviewId: r.id } });
-    openPractice(sc);
-  };
-
-  const lesson = next !== null ? COURSE[next] : null;
   const goalPct = Math.min(1, minutes / Math.max(1, s.dailyGoalMin));
 
   return (
@@ -83,7 +64,7 @@ export function Today() {
               className="btn big"
               onClick={() => {
                 update({ inputSource: 'virtual', onboarded: true });
-                go('course');
+                openCourse();
               }}
             >
               <Icon name="keyboard" /> No instrument
@@ -95,70 +76,39 @@ export function Today() {
           </p>
         </section>
       )}
-      <div className="grid" style={{ marginBottom: 20 }}>
-        <section className="card">
-          <h3>Daily goal</h3>
-          <div className="big-number">
-            {Math.round(minutes)} / {s.dailyGoalMin} min
-          </div>
-          <div className="progress" style={{ margin: '10px 0' }} aria-label="Daily goal progress">
-            <div style={{ width: `${goalPct * 100}%`, background: goalPct >= 1 ? 'var(--good)' : undefined }} />
-          </div>
-          <div className="muted">{streak > 0 ? `${streak}-day streak` : 'Start a streak today'}</div>
-        </section>
-        {lesson && (
-          <section className="card">
-            <h3>Next lesson</h3>
-            <div className="figure">
-              {lesson.number}. {lesson.title}
-            </div>
-            <div className="muted small" style={{ marginBottom: 10 }}>
-              {lesson.summary} {nextScore !== undefined && `· best ${nextScore} / 100 so far`}
-            </div>
-            <button className={`btn${s.onboarded ? ' primary' : ''}`} onClick={() => go('course')}>
-              Continue the course
-            </button>
-          </section>
-        )}
-        {last && (
-          <section className="card">
-            <h3>Continue</h3>
-            <div style={{ fontWeight: 500 }}>{last.title}</div>
-            <button
-              className="btn"
-              style={{ marginTop: 10 }}
-              onClick={async () => {
-                const sc = await loadScore(last.id);
-                if (sc) openPractice(sc);
-              }}
-            >
-              Pick up where you left off
-            </button>
-          </section>
-        )}
-      </div>
-      <section className="card">
-        <h3>Review ({reviews.length})</h3>
-        {reviews.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>
-            Nothing due. Trouble spots from your takes appear here on a spaced-repetition schedule.
-          </p>
-        ) : (
-          <div className="col">
-            {reviews.slice(0, 6).map((r) => (
-              <div className="row" key={r.id}>
-                <span className="grow">
-                  <b>{r.scoreTitle}</b> · bar{r.startMeasure === r.endMeasure ? ` ${r.startMeasure + 1}` : `s ${r.startMeasure + 1}–${r.endMeasure + 1}`}{' '}
-                  <span className="muted small">at {Math.round(r.tempoFactor * 100)}%</span>
-                </span>
-                <button className="btn small" onClick={() => void practiseReview(r)}>
-                  Practise
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+      <section className="card" style={{ marginBottom: 'var(--space-sm)' }}>
+        <h3>Daily goal</h3>
+        <div className="big-number">
+          {Math.round(minutes)} / {s.dailyGoalMin} min
+        </div>
+        <div className="progress" style={{ margin: '10px 0' }} aria-label="Daily goal progress">
+          <div style={{ width: `${goalPct * 100}%`, background: goalPct >= 1 ? 'var(--good)' : undefined }} />
+        </div>
+        <div className="muted">{streak > 0 ? `${streak}-day streak` : 'Start a streak today'}</div>
       </section>
+      <div className="grid">
+        <section className="card">
+          <h3>Library</h3>
+          <p className="muted">Built-in songs and the music you import.</p>
+          <button className="btn" onClick={() => go('library')}>
+            Open library
+          </button>
+        </section>
+        <section className="card">
+          <h3>Course</h3>
+          <p className="muted">{course}</p>
+          <button className={`btn${s.onboarded ? ' primary' : ''}`} onClick={openCourse}>
+            Open course
+          </button>
+        </section>
+        <section className="card">
+          <h3>Drills</h3>
+          <p className="muted">Scales, chords, sight-reading, rhythm and ear training.</p>
+          <button className="btn" onClick={() => go('drills')}>
+            Open drills
+          </button>
+        </section>
+      </div>
     </div>
   );
 }

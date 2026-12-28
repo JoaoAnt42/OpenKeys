@@ -50,6 +50,7 @@ export function PracticeScreen() {
 
 function NoScore() {
   const go = useApp((s) => s.go);
+  const openCourse = useApp((s) => s.openCourse);
   return (
     <div className="page">
       <h1>Practice</h1>
@@ -58,7 +59,7 @@ function NoScore() {
         <button className="btn primary big" onClick={() => go('library')}>
           Open the library
         </button>
-        <button className="btn big" onClick={() => go('course')}>
+        <button className="btn big" onClick={openCourse}>
           Go to the course
         </button>
       </div>
@@ -94,7 +95,6 @@ function Practice({ score }: { score: Score }) {
   const nameOpacity = masteryOpacity ?? 0;
   const [baseC, setBaseC] = useState(runtime.virtual.baseC);
   const pulseRef = useRef<HTMLDivElement>(null);
-  const [reviewId, setReviewId] = useState<string | null>(null);
   const [anyPitch, setAnyPitch] = useState(false);
   const [replay, setReplay] = useState(false);
   const [help, setHelp] = useState(false);
@@ -140,20 +140,6 @@ function Practice({ score }: { score: Score }) {
     if (p.hands) setHands(p.hands);
     if (p.tempo) setTempo(p.tempo);
     setAnyPitch(!!p.anyPitch);
-  }, [score]);
-
-  // Pending "practise this" requests from Today / Library (review items).
-  useEffect(() => {
-    const pending = useApp.getState().pendingDrill;
-    if (pending) {
-      useApp.getState().set({ pendingDrill: null });
-      setRange({ startMeasure: pending.start, endMeasure: pending.end });
-      setLoopOn(true);
-      setMode('loop');
-      setTempo(pending.tempo);
-      setReviewId(pending.reviewId ?? null);
-      practice.setIdleBeat(score.measures[pending.start]?.startBeat ?? 0);
-    }
   }, [score]);
 
   // Note names fade out as mastery grows (auto mode).
@@ -221,15 +207,15 @@ function Practice({ score }: { score: Score }) {
       versusTake.current = gameRef.current !== null;
       if (versusTake.current) {
         const wholePiece = { startMeasure: 0, endMeasure: score.measures.length - 1 };
-        return practice.start({ mode, hands, tempoFactor: tempo, range: wholePiece, loop: false, reviewId: null, record: false });
+        return practice.start({ mode, hands, tempoFactor: tempo, range: wholePiece, loop: false, record: false });
       }
       const m = over?.mode ?? mode;
       const rg = over?.range !== undefined ? over.range : range;
       const startM = rg?.startMeasure ?? measureAtBeat(score, practice.idle);
       const effRange = rg ?? (startM > 0 ? { startMeasure: startM, endMeasure: score.measures.length - 1 } : null);
-      return practice.start({ mode: m, hands, tempoFactor: over?.tempo ?? tempo, range: effRange, loop: over?.loop ?? (loopOn && !!rg), reviewId, anyPitch, onResult: (r) => onResultRef.current?.(r) });
+      return practice.start({ mode: m, hands, tempoFactor: over?.tempo ?? tempo, range: effRange, loop: over?.loop ?? (loopOn && !!rg), anyPitch, onResult: (r) => onResultRef.current?.(r) });
     },
-    [mode, range, score, hands, tempo, loopOn, reviewId, anyPitch],
+    [mode, range, score, hands, tempo, loopOn, anyPitch],
   );
 
   const stop = useCallback(() => practice.stop(), []);

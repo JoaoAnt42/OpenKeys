@@ -7,6 +7,7 @@ import type { InputSource, NoteEvent } from '../core/types';
 import { midiToName } from '../core/music';
 import { liveKeys, meter } from './live';
 import { useApp, getSettings } from './store';
+import { openById } from './learn/open';
 import { MicInput } from '../core/input/mic/mic';
 import type { PianoDetectorOptions } from '../core/input/mic/piano';
 import type { AnalysisFrame } from '../core/input/mic/frames';
@@ -310,7 +311,7 @@ class Runtime {
 export const runtime = new Runtime();
 
 // Exposed for end-to-end tests and the dev console.
-(globalThis as unknown as { __openkeys: unknown }).__openkeys = { runtime, useApp };
+(globalThis as unknown as { __openkeys: unknown }).__openkeys = { runtime, useApp, openById };
 
 // Re-apply calibration/detector settings whenever settings change.
 useApp.subscribe((st, prev) => {

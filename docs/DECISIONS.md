@@ -179,8 +179,7 @@ frustrating feedback**. This file records those choices and why.
     notes still ringing are cleaned up. The tempo map follows the player beat by beat, because one steady tempo
     loses the beat on a real take. The learner sets the beats per bar (4 by default): a wrong guess is easy to miss.
 45. **Imported pieces are played as imported.** The five computed levels are gone, so there's one choice less before
-    playing. Lessons already cover simpler versions. Progress saved on an old level stays saved, and a review on one
-    opens the whole piece.
+    playing. Lessons already cover simpler versions. Progress saved on an old level stays saved.
 46. **A YouTube link works only on your own computer.** A web page can't read the audio behind a link, so the
     `npm run dev` server runs `yt-dlp` and hands the audio to the same import as a file. Downloading is against
     YouTube's terms, so the public build has none of it: the page code loads only in dev, and a test checks that no
@@ -227,3 +226,8 @@ frustrating feedback**. This file records those choices and why.
 54. **The fork is called Duetkeys.** It has moved far from Paul Joshi's OpenKeys, so its own name and address keep the
     two apart, and the app, the info pages and the README credit the original. The database, cache names, file formats
     and `.openkeys.json` files keep the old name, because renaming them would lose saved progress or reject old files.
+55. **Reading a card doesn't finish a lesson.** Each card can be marked as read and back, and the course shows how many
+    are. A lesson is still done only by its piece (17), so **Next** doesn't move on reading alone. A lesson is one page,
+    with every card, then the exercises and the piece, so nothing is hidden behind Previous and Next.
+56. **Spaced review is gone.** Trouble spots are only offered in the results of the take. Reviews saved before stay in
+    the database, unused: dropping their table would delete them for good. Backups leave them out.

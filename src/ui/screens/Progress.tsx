@@ -8,7 +8,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export function ProgressScreen() {
   const goal = useApp((s) => s.settings.dailyGoalMin);
-  const go = useApp((s) => s.go);
+  const openCourse = useApp((s) => s.openCourse);
   const [p, setP] = useState<ProgressOverview | null>(null);
   const [table, setTable] = useState(false);
   useEffect(() => void progressOverview().then(setP), []);
@@ -41,7 +41,7 @@ export function ProgressScreen() {
         <section className="card">
           <h2>Your first take starts the record</h2>
           <p className="muted">Practice time, accuracy, timing and skills appear here once you have played something.</p>
-          <button className="btn primary" onClick={() => go('course')}>
+          <button className="btn primary" onClick={openCourse}>
             Open the course
           </button>
         </section>

@@ -1,5 +1,25 @@
 import { getDb, type SessionRecord } from './db';
-import { DAY_MS, localDateKey, streakDays } from './sm2';
+
+export const DAY_MS = 86400000;
+
+export function localDateKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Consecutive days (ending today or yesterday) with practice meeting `minSeconds`. */
+export function streakDays(days: { date: string; seconds: number }[], today: number, minSeconds = 60): number {
+  const set = new Map(days.map((d) => [d.date, d.seconds]));
+  let streak = 0;
+  let t = today;
+  // Today not yet practised doesn't break the streak.
+  if ((set.get(localDateKey(t)) ?? 0) < minSeconds) t -= DAY_MS;
+  while ((set.get(localDateKey(t)) ?? 0) >= minSeconds) {
+    streak++;
+    t -= DAY_MS;
+  }
+  return streak;
+}
 
 export interface ProgressOverview {
   days: { date: string; minutes: number }[];

@@ -22,3 +22,17 @@ export function handEnd(score: Score, hand: Hand): number {
 export function lastBar(score: Score, hand: Hand): number {
   return measureAtBeat(score, handEnd(score, hand) - 0.01);
 }
+
+export const reviewRow = (scoreId: string) => ({
+  id: `${scoreId}:0-0`,
+  scoreId,
+  scoreTitle: 'Song',
+  startMeasure: 0,
+  endMeasure: 0,
+  tempoFactor: 0.7,
+  easiness: 2.5,
+  interval: 0,
+  repetitions: 0,
+  due: 2000,
+  createdAt: 1000,
+});

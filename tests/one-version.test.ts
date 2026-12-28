@@ -2,12 +2,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Score } from '../src/core/types';
-import { OpenKeysDB, setDb, getDb, kvGet, type StoredScore } from '../src/core/progress/db';
+import { OpenKeysDB, setDb, getDb, type StoredScore } from '../src/core/progress/db';
 import { BUILT_IN_SONGS } from '../src/core/content/songs';
 import { builtInEntries, builtInScore, builtInVariants, deleteImportedScore, importedEntries, loadScore, saveImportedScore } from '../src/core/progress/library';
 import { importBackup, recordTake } from '../src/core/progress/progress';
 import { estimateDifficulty } from '../src/core/score/difficulty';
 import { summarizeTake } from '../src/core/judge/scoring';
+import { reviewRow } from './helpers';
 import { piece, type Written } from './synth';
 
 const MELODY: Written[] = [72, 74, 76, 77, 79, 81].map((midi, beat) => [beat, 1, midi]);
@@ -26,20 +27,6 @@ const olderRow = (score: Score): StoredScore => ({ id: score.id, title: score.ti
 const statsRow = (scoreId: string) => ({ scoreId, measure: 0, attempts: 3, mastery: 0.8, lastAccuracy: 0.9, updatedAt: 1000 });
 
 const backupOf = (...scores: StoredScore[]) => JSON.stringify({ format: 'openkeys-backup', scores });
-
-const reviewRow = (scoreId: string) => ({
-  id: `${scoreId}:0-0`,
-  scoreId,
-  scoreTitle: 'Song',
-  startMeasure: 0,
-  endMeasure: 0,
-  tempoFactor: 0.7,
-  easiness: 2.5,
-  interval: 0,
-  repetitions: 0,
-  due: 2000,
-  createdAt: 1000,
-});
 
 async function load(id: string): Promise<Score> {
   const score = await loadScore(id);
@@ -108,7 +95,7 @@ describe('one version of each song', () => {
     for (const suffix of OLD_SUFFIXES) expect(await loadScore(`midi-song${suffix}`), suffix).toEqual(song());
   });
 
-  it('AC2 AC9 saves takes and reviews under the piece, titled without a level', async () => {
+  it('AC2 AC9 saves takes under the piece, titled without a level', async () => {
     await saveImportedScore(song());
     vi.spyOn(Date, 'now').mockReturnValue(5000);
 
@@ -116,8 +103,6 @@ describe('one version of each song', () => {
     await practiseMissingFirstBar(await load('midi-song~L3'));
 
     expect((await getDb().sessions.toArray()).map((s) => [s.scoreId, s.scoreTitle])).toEqual([['midi-song', 'Song'], ['midi-song', 'Song']]);
-    expect((await getDb().reviews.toArray()).map((r) => [r.scoreId, r.scoreTitle])).toEqual([['midi-song', 'Song']]);
-    expect(await kvGet('lastPiece')).toBe('midi-song');
     expect((await importedEntries()).map((e) => [e.id, e.lastPlayedAt])).toEqual([['midi-song', 5000]]);
   });
 
@@ -126,13 +111,13 @@ describe('one version of each song', () => {
     await saveImportedScore(song({ id: 'midi-song-2', title: 'Other' }));
     for (const id of [...OLD_SUFFIXES.map((suffix) => `midi-song${suffix}`), 'midi-song', 'midi-song-2~L2', 'midi-song-2']) {
       await getDb().measureStats.put(statsRow(id));
-      await getDb().reviews.put(reviewRow(id));
+      await getDb().table('reviews').put(reviewRow(id));
     }
 
     await deleteImportedScore('midi-song');
 
     expect((await getDb().measureStats.toArray()).map((s) => s.scoreId)).toEqual(['midi-song-2', 'midi-song-2~L2']);
-    expect((await getDb().reviews.toArray()).map((r) => r.scoreId)).toEqual(['midi-song-2', 'midi-song-2~L2']);
+    expect((await getDb().table('reviews').toArray()).map((r) => r.scoreId)).toEqual(['midi-song-2', 'midi-song-2~L2']);
   });
 
   it('AC9 AC10 opens a stored piece whose own id looks like an old level id, and keeps it when the other piece is deleted', async () => {

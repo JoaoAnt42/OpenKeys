@@ -3,7 +3,7 @@ import { PracticeSession, type SessionConfig } from '../../core/session';
 import type { TakeResult } from '../../core/judge/types';
 import type { FollowerFeedback } from '../../core/follow/types';
 import { TempoMap, measureLengthBeats, timeSignatureAt } from '../../core/score/tempo';
-import { recordTake, gradeReview } from '../../core/progress/progress';
+import { recordTake } from '../../core/progress/progress';
 import { runtime } from '../runtime';
 import { liveKeys } from '../live';
 import { practiceLive } from './live';
@@ -17,8 +17,6 @@ export interface TakeOptions {
   tempoFactor: number;
   range: { startMeasure: number; endMeasure: number } | null;
   loop: boolean;
-  /** Review item being drilled (graded on finish). */
-  reviewId?: string | null;
   anyPitch?: boolean;
   record?: boolean;
   /** Called with the result before it is saved (drills adapt their level). */
@@ -256,7 +254,6 @@ class PracticeController {
       const { lessonId } = useApp.getState();
       try {
         await recordTake(this.score, result, { lessonId });
-        if (this.opts?.reviewId) await gradeReview(this.opts.reviewId, result.accuracy);
       } catch (e) {
         console.warn('Could not save progress', e);
       }

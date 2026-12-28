@@ -5,6 +5,7 @@ import type { Score } from '../src/core/types';
 import { writeWav } from '../tests/audio/wav';
 
 export type OK = {
+  openById: (id: string) => Promise<void>;
   runtime: {
     bus: { push: (e: object) => void; events: { on: (listen: (e: { kind: string }) => void) => void } };
     engine: { now: () => number; player: { playing: boolean; timeline: { timeAt: (b: number) => number } } };
@@ -68,11 +69,9 @@ export const put = (page: Page, store: string, rows: object[]) =>
   );
 
 export async function openVersion(page: Page, scoreId: string) {
-  await put(page, 'kv', [{ key: 'lastPiece', value: scoreId }]);
-  await goTo(page, 'library');
-  await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
   await goTo(page, 'today');
-  await page.getByRole('button', { name: 'Pick up where you left off' }).click();
+  await expect(page.getByRole('button', { name: 'Open course' })).toBeVisible();
+  await page.evaluate((id) => (globalThis as unknown as { __openkeys: OK }).__openkeys.openById(id), scoreId);
   await expect(page.getByRole('button', { name: /Start/ })).toBeVisible();
 }
 

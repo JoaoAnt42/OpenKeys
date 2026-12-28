@@ -53,6 +53,9 @@ test('play-along: timing, a wrong note and a missed note are graded', async ({ p
   await expect(results).toContainText('Missed 1');
   await expect(results).toContainText('Wrong note 1');
   await expect(results).toContainText('Trouble spots');
+  await results.getByRole('button', { name: /^Practise this at \d+%$/ }).first().click();
+  await expect(results).toBeHidden();
+  await expect(toolbarButton(page, 'Loop drill')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the sidebar stays away while a piece is open, the top edge brings nothing, and Menu opens it', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import type { Hand, Score, ScoreNote } from '../src/core/types';
-import { BUILT_IN_COUNT, goTo, nav, openedScore, openLibrary, openVersion, pieceName, put, summary, toolbar, toolbarButton, type OK } from './helpers';
+import { BUILT_IN_COUNT, goTo, nav, openedScore, openLibrary, openVersion, pieceName, summary, toolbar, type OK } from './helpers';
 
 function piece(id: string, title: string, melody: number[], bass: [startBeat: number, midi: number][]): Score {
   const note = (hand: Hand, startBeat: number, durationBeats: number, midi: number): ScoreNote => ({
@@ -42,25 +42,6 @@ async function practise(page: Page, title: string) {
   await expect(button).toBeVisible();
   await button.click();
 }
-
-async function reviewFromToday(page: Page, title: string) {
-  await goTo(page, 'today');
-  await page.locator('.row', { hasText: `${title} · bar` }).getByRole('button', { name: 'Practise' }).click();
-}
-
-const reviewRow = (scoreId: string, scoreTitle: string) => ({
-  id: `${scoreId}:0-0`,
-  scoreId,
-  scoreTitle,
-  startMeasure: 0,
-  endMeasure: 0,
-  tempoFactor: 0.7,
-  easiness: 2.5,
-  interval: 0,
-  repetitions: 0,
-  due: 1,
-  createdAt: 1,
-});
 
 async function chooseFile(page: Page, score: Score) {
   const chooser = page.waitForEvent('filechooser');
@@ -114,15 +95,13 @@ test('AC1 each song has one Practise button and one difficulty number', async ({
   await expect(card(page, 'Ode to Joy').getByText(/\/10$/)).toHaveText('5/10');
 });
 
-test('AC2 AC5 an imported piece opens as imported with both hands from the sidebar, the library and Today', async ({ page }) => {
+test('AC2 AC5 an imported piece opens as imported with both hands from the sidebar and the library', async ({ page }) => {
   await openLibrary(page);
   await importPiece(page, SIX_KEYS);
-  await put(page, 'reviews', [reviewRow(SIX_KEYS.id, SIX_KEYS.title)]);
   const ways = [
     () => sidebarPiece(page, 'My music', SIX_KEYS.title).click(),
     () => practise(page, SIX_KEYS.title),
     () => openVersion(page, SIX_KEYS.id),
-    () => reviewFromToday(page, SIX_KEYS.title),
     () => sidebarPiece(page, 'My music', SIX_KEYS.title).click(),
   ];
 
@@ -149,9 +128,6 @@ test('AC3 AC4 AC5 a built-in song opens its full or two-hand version with both h
       await expectHands(page, 'Both');
       await expect(pieceName(page)).toHaveText(title);
     }
-    await goTo(page, 'today');
-    const continueCard = page.locator('.card', { has: page.getByRole('heading', { name: 'Continue', exact: true }) });
-    await expect(continueCard.locator('div')).toHaveText(title);
   }
 });
 
@@ -217,27 +193,6 @@ test('AC8 a lesson opens its own version and hands, and the sidebar then opens t
   await expect(pieceName(page)).toHaveText('Ode to Joy');
   expect((await openedScore(page)).id).toBe('builtin-ode-full');
   expect(await openedLesson(page)).toBeNull();
-});
-
-test('AC9 a review saved on an old version still opens, and so does Continue on an old level', async ({ page }) => {
-  await openLibrary(page);
-  await importPiece(page, SIX_KEYS);
-  await put(page, 'reviews', [reviewRow('builtin-ode-R', 'Ode to Joy'), reviewRow(`${SIX_KEYS.id}~L3`, SIX_KEYS.title)]);
-
-  await reviewFromToday(page, 'Ode to Joy');
-  await expect(pieceName(page)).toHaveText('Ode to Joy · Right hand');
-  await expect(toolbarButton(page, 'Loop drill')).toHaveAttribute('aria-pressed', 'true');
-  await expectHands(page, 'Right');
-  expect((await openedScore(page)).id).toBe('builtin-ode-R');
-
-  await goTo(page, 'library');
-  await reviewFromToday(page, SIX_KEYS.title);
-  await expect(toolbarButton(page, 'Loop drill')).toHaveAttribute('aria-pressed', 'true');
-  expectAsImported(await openedScore(page), SIX_KEYS);
-  await expectHands(page, 'Both');
-
-  await openVersion(page, `${SIX_KEYS.id}~L3`);
-  expectAsImported(await openedScore(page), SIX_KEYS);
 });
 
 test('AC10 Edit, Export and Delete work on the piece as imported', async ({ page }) => {

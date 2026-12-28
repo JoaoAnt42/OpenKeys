@@ -19,6 +19,8 @@ interface AppState {
   score: Score | null;
   /** Lesson context for the current practice (to save its score). */
   lessonId: string | null;
+  openLesson: string | null;
+  leftForExercise: boolean;
   toasts: Toast[];
   audioReady: boolean;
   pianoProgress: number; // 0-1
@@ -27,14 +29,14 @@ interface AppState {
   versusOpen: boolean;
   /** The phone bar brought back while it auto-hides, or the sidebar opened over the page. */
   navOpen: boolean;
-  /** "Practise this" request for the practice screen (loop drill on a range). */
-  pendingDrill: { start: number; end: number; tempo: number; reviewId?: string } | null;
   /** Settings the practice screen applies when it opens (lessons, drills). */
   practicePreset: { mode?: import('../core/types').PracticeMode; hands?: import('../core/types').HandSelection; tempo?: number; anyPitch?: boolean; autoStart?: boolean } | null;
   /** Score waiting for the import summary dialog. */
   pendingImport: Score | null;
   transcribing: { name: string; progress: number | null; cancel: () => void } | null;
   go: (s: Screen) => void;
+  /** Goes to the course list; `go('course')` keeps the open lesson, for Back. */
+  openCourse: () => void;
   setScore: (s: Score | null, lessonId?: string | null) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   loadSettings: () => Promise<void>;
@@ -52,6 +54,8 @@ export const useApp = create<AppState>((set, get) => ({
   settingsLoaded: false,
   score: null,
   lessonId: null,
+  openLesson: null,
+  leftForExercise: false,
   toasts: [],
   audioReady: false,
   pianoProgress: 0,
@@ -59,11 +63,14 @@ export const useApp = create<AppState>((set, get) => ({
   quickCheckOpen: false,
   versusOpen: false,
   navOpen: false,
-  pendingDrill: null,
   pendingImport: null,
   transcribing: null,
   practicePreset: null,
   go: (screen) => set({ screen, navOpen: false }),
+  openCourse: () => {
+    set({ openLesson: null });
+    get().go('course');
+  },
   setScore: (score, lessonId = null) => set({ score, lessonId }),
   updateSettings: (patch) => {
     const settings = { ...get().settings, ...patch };

@@ -1,13 +1,13 @@
 import type { Score } from '../types';
 import type { TakeResult } from '../judge/types';
-import { getDb, type MeasureStatRecord, type ReviewRecord, type SessionRecord } from './db';
-import { DAY_MS, SM2_INITIAL, localDateKey, qualityFromAccuracy, sm2 } from './sm2';
+import { getDb, type MeasureStatRecord, type SessionRecord } from './db';
+import { localDateKey } from './stats';
 
 /** EMA weight of the newest take in per-measure mastery. */
 const MASTERY_ALPHA = 0.35;
 export const LESSON_PASS_SCORE = 80;
 
-/** Saves a finished take: session log, practice time, per-measure mastery, review items, lesson. */
+/** Saves a finished take: session log, practice time, per-measure mastery, lesson. */
 export async function recordTake(score: Score, take: TakeResult, opts: { lessonId?: string | null } = {}): Promise<void> {
   const db = getDb();
   const now = Date.now();
@@ -28,7 +28,7 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
     notesPlayed: take.notes.length,
     skills: skillContributions(score, take),
   };
-  await db.transaction('rw', [db.sessions, db.daily, db.measureStats, db.reviews, db.lessons, db.scores], async () => {
+  await db.transaction('rw', [db.sessions, db.daily, db.measureStats, db.lessons, db.scores], async () => {
     await db.sessions.add(session);
     await addPracticeTime(take.durationSec, now);
     // Per-measure mastery (EMA), scaled by tempo: practising at 50% counts less towards mastery.
@@ -42,29 +42,9 @@ export async function recordTake(score: Score, take: TakeResult, opts: { lessonI
         : { scoreId: score.id, measure: m, attempts: 1, mastery: value * 0.6, lastAccuracy: acc, updatedAt: now };
       await db.measureStats.put(rec);
     }
-    // Trouble spots become review items; practising an existing item grades it.
-    for (const t of take.troubleSpots) {
-      const id = `${score.id}:${t.startMeasure}-${t.endMeasure}`;
-      const prev = await db.reviews.get(id);
-      if (!prev) {
-        const rec: ReviewRecord = {
-          id,
-          scoreId: score.id,
-          scoreTitle: score.title,
-          startMeasure: t.startMeasure,
-          endMeasure: t.endMeasure,
-          tempoFactor: t.suggestedTempo,
-          ...SM2_INITIAL,
-          due: now + DAY_MS * 0.5,
-          createdAt: now,
-        };
-        await db.reviews.put(rec);
-      }
-    }
     if (opts.lessonId) await saveLesson(opts.lessonId, take, now);
     await db.scores.update(score.id, { lastPlayedAt: now });
   });
-  await kvLastPiece(score.id);
 }
 
 async function saveLesson(lessonId: string, take: TakeResult, now: number) {
@@ -74,22 +54,14 @@ async function saveLesson(lessonId: string, take: TakeResult, now: number) {
   await lessons.put({ ...prev, lessonId, score: Math.max(prev?.score ?? 0, take.score), completedAt: prev?.completedAt ?? (passed ? now : undefined) });
 }
 
-async function kvLastPiece(scoreId: string) {
-  await getDb().kv.put({ key: 'lastPiece', value: scoreId });
-}
-
-/** Grades a review item after a loop drill on its measures. */
-export async function gradeReview(id: string, accuracy: number): Promise<void> {
+export async function setCardRead(key: string, read: boolean): Promise<void> {
   const db = getDb();
-  const r = await db.reviews.get(id);
-  if (!r) return;
-  const next = sm2(r, qualityFromAccuracy(accuracy));
-  // Retire items that are solid: three good repetitions with a long interval.
-  if (next.repetitions >= 4 && next.interval >= 14) {
-    await db.reviews.delete(id);
-    return;
-  }
-  await db.reviews.put({ ...r, ...next, due: Date.now() + next.interval * DAY_MS });
+  await db.transaction('rw!', db.lessons, (tx) => {
+    const write: PromiseLike<unknown> = read ? db.lessons.put({ lessonId: key }) : db.lessons.delete(key);
+    // A reload right after a mark drops a write that is still waiting to commit.
+    tx.idbtrans.commit();
+    return write;
+  });
 }
 
 export async function addPracticeTime(seconds: number, now = Date.now()): Promise<void> {
@@ -97,10 +69,6 @@ export async function addPracticeTime(seconds: number, now = Date.now()): Promis
   const date = localDateKey(now);
   const prev = await db.daily.get(date);
   await db.daily.put({ date, seconds: (prev?.seconds ?? 0) + Math.max(0, Math.min(seconds, 4 * 3600)) });
-}
-
-export async function dueReviews(now = Date.now()): Promise<ReviewRecord[]> {
-  return getDb().reviews.where('due').belowOrEqual(now).sortBy('due');
 }
 
 export async function measureMastery(scoreId: string): Promise<Map<number, number>> {
@@ -146,7 +114,6 @@ export async function exportBackup(): Promise<string> {
     calibration: await db.calibration.toArray(),
     sessions: await db.sessions.toArray(),
     measureStats: await db.measureStats.toArray(),
-    reviews: await db.reviews.toArray(),
     lessons: await db.lessons.toArray(),
     daily: await db.daily.toArray(),
   };
@@ -158,14 +125,13 @@ export async function importBackup(json: string): Promise<{ sessions: number; sc
   if (data.format !== 'openkeys-backup') throw new Error('Not a Duetkeys or OpenKeys backup file.');
   const db = getDb();
   const arr = <T,>(k: string) => (Array.isArray(data[k]) ? (data[k] as T[]) : []);
-  await db.transaction('rw', [db.scores, db.kv, db.calibration, db.sessions, db.measureStats, db.reviews, db.lessons, db.daily], async () => {
+  await db.transaction('rw', [db.scores, db.kv, db.calibration, db.sessions, db.measureStats, db.lessons, db.daily], async () => {
     await db.scores.bulkPut(arr('scores'));
     await db.kv.bulkPut(arr('kv'));
     await db.calibration.bulkPut(arr('calibration'));
     // Sessions have auto-increment ids: drop ids to avoid clobbering.
     await db.sessions.bulkAdd(arr<SessionRecord>('sessions').map(({ id: _id, ...rest }) => rest as SessionRecord));
     await db.measureStats.bulkPut(arr('measureStats'));
-    await db.reviews.bulkPut(arr('reviews'));
     await db.lessons.bulkPut(arr('lessons'));
     await db.daily.bulkPut(arr('daily'));
   });

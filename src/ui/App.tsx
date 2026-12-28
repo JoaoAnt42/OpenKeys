@@ -37,6 +37,7 @@ function isTyping(e: KeyboardEvent): boolean {
 export function App() {
   const screen = useApp((s) => s.screen);
   const go = useApp((s) => s.go);
+  const openCourse = useApp((s) => s.openCourse);
   const theme = useApp((s) => s.settings.theme);
   const loadSettings = useApp((s) => s.loadSettings);
   const [screens, setScreens] = useState<Partial<Record<Screen, () => ReactNode>>>({});
@@ -197,7 +198,8 @@ export function App() {
       aria-current={screen === n.id ? 'page' : undefined}
       onClick={() => {
         setMore(false);
-        go(n.id);
+        if (n.id === 'course') openCourse();
+        else go(n.id);
       }}
     >
       {n.label}

@@ -2,12 +2,12 @@ import { keyboardLayout } from '../components/PianoKeyboard';
 import { midiToName } from '../../core/music';
 
 /** Static keyboard diagram for lesson cards: highlighted keys with optional finger numbers. */
-export function MiniKeyboard({ low = 48, high = 76, keys = [], fingers = [] }: { low?: number; high?: number; keys?: number[]; fingers?: number[] }) {
+export function MiniKeyboard({ low = 48, high = 76, keys = [], fingers = [], flats = false }: { low?: number; high?: number; keys?: number[]; fingers?: number[]; flats?: boolean }) {
   const lo = Math.min(low, ...keys.map((k) => k - 2));
   const hi = Math.max(high, ...keys.map((k) => k + 2));
   const layout = keyboardLayout(lo, hi);
   return (
-    <div className="keyboard" style={{ height: 90, maxWidth: 640 }} role="img" aria-label={keys.length ? `Keys: ${keys.map((k, i) => `${midiToName(k)}${fingers[i] ? ` finger ${fingers[i]}` : ''}`).join(', ')}` : 'Keyboard'}>
+    <div className="keyboard" style={{ height: 90, maxWidth: 640 }} role="img" aria-label={keys.length ? `Keys: ${keys.map((k, i) => `${midiToName(k, flats)}${fingers[i] ? ` finger ${fingers[i]}` : ''}`).join(', ')}` : 'Keyboard'}>
       <div className="keys">
         {layout.map((k) => {
           const i = keys.indexOf(k.midi);
