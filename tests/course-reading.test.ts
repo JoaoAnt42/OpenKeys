@@ -164,6 +164,7 @@ describe('read cards', () => {
     };
     const labelled = (label: string, i = 0) => [...host.querySelectorAll('button')].filter((b) => text(b) === label)[i];
 
+    await expectInk(() => cardButton(lesson.cards[0].title));
     await save(['card-' + lesson.cards[0].id]);
     await expectInk(() => cardButton(lesson.cards[1].title));
     await save(lesson.cards.map((c) => 'card-' + c.id));
