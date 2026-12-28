@@ -46,5 +46,5 @@ export function parseOpenKeysJson(text: string): Score {
   const errors = validateScore(score).filter((i) => i.level === 'error');
   if (errors.length) throw new ImportError(errors.map((e) => e.message).join(' '));
   const notes = score.notes.map(({ lyric, ...n }) => (isLyric(lyric) ? { ...n, lyric } : n));
-  return { ...score, notes, source: score.source ?? 'json' };
+  return { ...score, notes, lang: typeof score.lang === 'string' ? score.lang : undefined, source: score.source ?? 'json' };
 }

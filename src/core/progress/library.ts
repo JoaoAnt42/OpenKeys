@@ -23,7 +23,7 @@ export function builtInScore(song: BuiltInSong, variant: Variant): Score {
   const abc = variant === 'full' && song.full ? song.full : song.easy;
   const base = xml ? parseMusicXml(xml) : parseAbc(abc, { id });
   const license = xml ? song.fullLicense ?? SONG_LICENSE : SONG_LICENSE;
-  let score: Score = { ...base, id, title: song.title, composer: song.composer, license, tags: ['built-in', ...song.tags], variant: variant === builtInVariants(song).at(-1) ? undefined : VARIANT_LABEL[variant] };
+  let score: Score = { ...base, id, title: song.title, composer: song.composer, lang: song.lang, license, tags: ['built-in', ...song.tags], variant: variant === builtInVariants(song).at(-1) ? undefined : VARIANT_LABEL[variant] };
   if (variant === 'R') {
     const notes = score.notes.filter((n) => n.hand === 'R');
     score = { ...score, notes, abc: undefined };

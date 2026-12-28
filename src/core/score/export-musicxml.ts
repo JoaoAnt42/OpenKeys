@@ -197,6 +197,8 @@ function writeSegment(
 ): string {
   let xml = '';
   const sung = firstPiece ? notes.find((n) => n.lyric)?.lyric : undefined;
+  // The sheet draws its own hyphen after these syllables, so a real one would show twice.
+  const sungText = sung?.syllabic === 'begin' || sung?.syllabic === 'middle' ? sung.text.replace(/(?<=\p{L})-$/u, '') : sung?.text;
   pieces.forEach((p, pi) => {
     const tStop = tieIn || pi > 0;
     const tStart = tieOut || pi < pieces.length - 1;
@@ -215,7 +217,7 @@ function writeSegment(
         const tied = (tStop ? '<tied type="stop"/>' : '') + (tStart ? '<tied type="start"/>' : '');
         const finger = n.finger && firstPiece && pi === 0 ? `<technical><fingering>${n.finger}</fingering></technical>` : '';
         const notations = tied || finger ? `<notations>${tied}${finger}</notations>` : '';
-        const lyric = sung && pi === 0 && ni === 0 ? `<lyric number="1"><syllabic>${sung.syllabic}</syllabic><text>${esc(sung.text)}</text></lyric>` : '';
+        const lyric = sung && pi === 0 && ni === 0 ? `<lyric number="1"><syllabic>${sung.syllabic}</syllabic><text>${esc(sungText!)}</text></lyric>` : '';
         xml += `<note>${ni > 0 ? '<chord/>' : ''}${pitchXml(n.midi, flats)}<duration>${p.units}</duration>${ties}<voice>${staff}</voice><type>${p.type}</type>${dots}${tm}${staffXml}${notations}${lyric}</note>`;
       });
   });

@@ -44,6 +44,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'twinkle',
     title: 'Twinkle, Twinkle, Little Star',
     composer: 'Traditional',
+    lang: 'en-US',
     blurb: 'A five-finger melody with one stretch to A, over chords.',
     tags: ['beginner', 'C major'],
     easy: H('Twinkle, Twinkle, Little Star', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=96\nK:C\n') +
@@ -59,6 +60,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'mary',
     title: 'Mary Had a Little Lamb',
     composer: 'Traditional',
+    lang: 'en-US',
     blurb: 'Four notes, steady quarter notes.',
     tags: ['beginner', 'C major'],
     easy: H('Mary Had a Little Lamb', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\n') +
@@ -70,6 +72,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'ode',
     title: 'Ode to Joy',
     composer: 'Ludwig van Beethoven',
+    lang: 'de-DE',
     blurb: 'The theme from the Ninth Symphony, in C.',
     tags: ['beginner', 'C major'],
     easy: H('Ode to Joy', 'C:Ludwig van Beethoven\nM:4/4\nL:1/4\nQ:1/4=100\nK:C\n') +
@@ -85,28 +88,31 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'aucLair',
     title: 'Au clair de la lune',
     composer: 'Traditional (French)',
+    lang: 'fr-FR',
     blurb: 'A gentle tune with a stepwise middle section.',
     tags: ['beginner', 'C major'],
     easy: H('Au clair de la lune', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=92\nK:C\n') +
       `V:1 clef=treble\nC C C D | E2 D2 | C E D D | C4 | C C C D | E2 D2 | C E D D | C4 | D D D D | A,2 A,2 | D C B, A, | G,4 | C C C D | E2 D2 | C E D D | C4 |]\n` +
-      `w: Au clair de la lu-ne, mon a-mi Pier-rot, prê-te-moi ta plu-me pour é-crire un mot. Ma chan-delle est mor-te, je n'ai plus de feu; ou-vre-moi ta por-te pour l'a-mour de Dieu.\n` +
+      `w: Au clair de la lu-ne, mon a-mi Pier-rot, prê-te\\--moi ta plu-me pour é-crire un mot. Ma chan-delle est mor-te, je n'ai plus de feu; ou-vre\\--moi ta por-te pour l'a-mour de Dieu.\n` +
       `V:2 clef=bass\nC,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | G,,4 | C,2 G,,2 | C,4 | G,,4 | D,4 | G,,4 | G,,4 | C,4 | G,,4 | C,2 G,,2 | C,4 |]\n`,
   },
   {
     id: 'frere',
     title: 'Frère Jacques',
     composer: 'Traditional (French)',
+    lang: 'fr-FR',
     blurb: 'Eighth notes and a leap down to G.',
     tags: ['beginner', 'C major'],
     easy: H('Frère Jacques', 'C:Traditional\nM:4/4\nL:1/8\nQ:1/4=100\nK:C\n') +
       `V:1 clef=treble\nC2 D2 E2 C2 | C2 D2 E2 C2 | E2 F2 G4 | E2 F2 G4 | GAGF E2 C2 | GAGF E2 C2 | C2 G,2 C4 | C2 G,2 C4 |]\n` +
-      `w: Frè-re Jac-ques, frè-re Jac-ques, dor-mez-vous? Dor-mez-vous? Son-nez les ma-ti-nes! Son-nez les ma-ti-nes! Ding, dang, dong. Ding, dang, dong.\n` +
+      `w: Frè-re Jac-ques, frè-re Jac-ques, dor-mez\\--vous? Dor-mez\\--vous? Son-nez les ma-ti-nes! Son-nez les ma-ti-nes! Ding, dang, dong. Ding, dang, dong.\n` +
       `V:2 clef=bass\nC,4 G,,4 | C,4 G,,4 | C,4 C,4 | C,4 C,4 | C,4 G,,4 | C,4 G,,4 | C,4 C,4 | C,4 C,4 |]\n`,
   },
   {
     id: 'rowboat',
     title: 'Row, Row, Row Your Boat',
     composer: 'Traditional',
+    lang: 'en-US',
     blurb: 'Lilting 6/8 time.',
     tags: ['beginner', 'C major', '6/8'],
     easy: H('Row, Row, Row Your Boat', 'C:Traditional\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\n') +
@@ -118,28 +124,31 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'jingle',
     title: 'Jingle Bells (chorus)',
     composer: 'James Lord Pierpont',
+    lang: 'en-US',
     blurb: 'Repeated notes: keep them even.',
     tags: ['beginner', 'C major'],
     easy: H('Jingle Bells (chorus)', 'C:James Lord Pierpont\nM:4/4\nL:1/4\nQ:1/4=112\nK:C\n') +
       `V:1 clef=treble\nE E E2 | E E E2 | E G C3/2 D/ | E4 | F F F3/2 F/ | F E E E/E/ | E D D E | D2 G2 | E E E2 | E E E2 | E G C3/2 D/ | E4 | F F F F | F E E E/E/ | G G F D | C4 |]\n` +
-      `w: Jin-gle bells, jin-gle bells, jin-gle all the way! Oh, what fun it is to ride in a one-horse o-pen sleigh, hey! Jin-gle bells, jin-gle bells, jin-gle all the way! Oh, what fun it is to ride in a one-horse o-pen sleigh!\n` +
+      `w: Jin-gle bells, jin-gle bells, jin-gle all the way! Oh, what fun it is to ride in a one\\--horse o-pen sleigh, hey! Jin-gle bells, jin-gle bells, jin-gle all the way! Oh, what fun it is to ride in a one\\--horse o-pen sleigh!\n` +
       `V:2 clef=bass\nC,4 | C,4 | C,4 | C,4 | F,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | C,4 | C,4 | F,4 | C,4 | G,,4 | C,4 |]\n`,
   },
   {
     id: 'saints',
     title: 'When the Saints Go Marching In',
     composer: 'Traditional',
+    lang: 'en-US',
     blurb: 'Starts after the beat: count the rest.',
     tags: ['beginner', 'C major'],
     easy: H('When the Saints Go Marching In', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=110\nK:C\n') +
       `V:1 clef=treble\nz C E F | G4 | z C E F | G4 | z C E F | G2 E2 | C2 E2 | D4 | z E E D | C3 C | E2 G2 | G F3 | z E F G | E2 C2 | D2 D2 | C4 |]\n` +
-      `w: Oh, when the saints go march-ing in, oh, when the saints go march-ing in, oh, Lord, I want to be in that num~ber, oh, when the saints go march-ing in.\n` +
+      `w: Oh, when the saints go march-ing in, oh, when the saints go march-ing in, oh, Lord, I want to be in that number, oh, when the saints go march-ing in.\n` +
       `V:2 clef=bass\nC,4 | C,4 | C,4 | C,4 | C,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | F,4 | C,4 | C,4 | G,,4 | C,4 |]\n`,
   },
   {
     id: 'amazing',
     title: 'Amazing Grace',
     composer: 'Traditional (New Britain)',
+    lang: 'en-US',
     blurb: '3/4 with a pickup note.',
     tags: ['beginner', 'C major', '3/4'],
     easy: H('Amazing Grace', 'C:Traditional\nM:3/4\nL:1/4\nQ:1/4=84\nK:C\n') +
@@ -151,6 +160,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'greensleeves',
     title: 'Greensleeves',
     composer: 'Traditional (English)',
+    lang: 'en-US',
     blurb: 'A minor, with G sharps to watch.',
     tags: ['intermediate', 'A minor', '3/4'],
     easy: H('Greensleeves', 'C:Traditional\nM:3/4\nL:1/8\nQ:1/4=96\nK:Am\n') +
@@ -219,17 +229,19 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'oldMacDonald',
     title: 'Old MacDonald Had a Farm',
     composer: 'Traditional',
+    lang: 'en-US',
     blurb: 'Mostly repeated notes, with quick ones in the middle.',
     tags: ['beginner', 'C major'],
     easy: H('Old MacDonald Had a Farm', 'C:Traditional\nM:4/4\nL:1/4\nQ:1/4=76\nK:C\n') +
       `V:1 clef=treble\nC C C G, | A, A, G,2 | E E D D | C3 G, | C C C G, | A, A, G,2 | E E D D | C3 G,/G,/ | C C C G,/G,/ | C C C2 | C/C/ C C/C/ C | C/C/C/C/ C C | C C C G, | A, A, G,2 | E E D D | C4 |]\n` +
-      `w: Old Mac-Don-ald had a farm, E-I-E-I-O! And on his farm he had a cow, E-I-E-I-O! With a moo moo here and a moo moo there, here a moo, there a moo, ev-ery-where a moo moo, Old Mac-Don-ald had a farm, E-I-E-I-O!\n` +
+      `w: Old Mac-Don-ald had a farm, E\\--I\\--E\\--I\\--O! And on his farm he had a cow, E\\--I\\--E\\--I\\--O! With a moo moo here and a moo moo there, here a moo, there a moo, ev-ery-where a moo moo, Old Mac-Don-ald had a farm, E\\--I\\--E\\--I\\--O!\n` +
       `V:2 clef=bass\nC,4 | F,,2 C,2 | C,2 G,,2 | C,4 | C,4 | F,,2 C,2 | C,2 G,,2 | C,4 | C,4 | C,4 | C,4 | C,4 | C,4 | F,,2 C,2 | C,2 G,,2 | C,4 |]\n`,
   },
   {
     id: 'silentNight',
     title: 'Silent Night',
     composer: 'Franz Xaver Gruber',
+    lang: 'en-US',
     blurb: 'Slow 6/8: let the long notes sing.',
     tags: ['beginner', 'C major', '6/8'],
     easy: H('Silent Night', 'C:Franz Xaver Gruber\nM:6/8\nL:1/8\nQ:3/8=44\nK:C\n') +
@@ -241,11 +253,12 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'largo',
     title: 'Largo from the New World Symphony',
     composer: 'Antonín Dvořák',
+    lang: 'en-US',
     blurb: 'Slow and simple: hold every note for its full length.',
     tags: ['beginner', 'C major'],
     easy: H('Largo from the New World Symphony', 'C:Antonín Dvořák\nM:4/4\nL:1/4\nQ:1/4=56\nK:C\n') +
       `V:1 clef=treble\n!p!E3/2 G/ G2 | E3/2 D/ C2 | D E G3/2 E/ | D4 | E3/2 G/ G2 | E3/2 D/ C2 | D E D3/2 C/ | C4 | A3/2 c/ c2 | B G A2 | A3/2 c/ B G | A4 | E3/2 G/ G2 | E3/2 D/ C2 | D E D3/2 C/ | C4 |]\n` +
-      `w: Go-in' home, go-in' home, I'm a go-in' home; qui-et-like, some still day, I'm just go-in' home. It's not far, just close by, through an o-pen door; work all done, care laid by, goin' to fear no more.\n` +
+      `w: Go-in' home, go-in' home, I'm a go-in' home; qui-et\\--like, some still day, I'm just go-in' home. It's not far, just close by, through an o-pen door; work all done, care laid by, goin' to fear no more.\n` +
       `V:2 clef=bass\n!p!C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | C,4 | F,,4 | E,,2 F,,2 | F,,2 E,,2 | F,,4 | C,4 | C,4 | G,,4 | C,4 |]\n`,
   },
   {
@@ -324,6 +337,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'pombinhas',
     title: 'As pombinhas da Catrina',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'Pairs of quick notes over a slow left hand.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('As pombinhas da Catrina', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=84\nK:C\n') +
@@ -335,17 +349,19 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'atireiOPau',
     title: 'Atirei o pau ao gato',
     composer: 'Traditional',
+    lang: 'pt-PT',
     blurb: 'Mostly steps, with a big leap up for the last miaow.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Atirei o pau ao gato', 'C:Traditional\nM:2/4\nL:1/8\nQ:1/4=96\nK:C\n') +
       `V:1 clef=treble\nG3 F | E D E F | G2 G2 | G2 A G | F2 F2 | F2 G F | E2 E2 | E2 C C | A2 A2 | A2 B A | G2 G2 | G2 E F | G2 E F | G F E D | C2 B2 | c4 |]\n` +
-      `w: A-ti-rei o pau ao ga-to-to, mas o ga-to-to não mor-reu-reu-reu. Do-na Chi-ca-ca ad-mi-rou-se-se do ber-ro, do ber-ro que~o ga-to deu: mi-au!\n` +
+      `w: A-ti-rei o pau ao ga-to-to, mas o ga-to-to não mor-reu-reu-reu. Do-na Chi-ca-ca ad-mi-rou\\--se\\--se do ber-ro, do ber-ro que~o ga-to deu: mi-au!\n` +
       `V:2 clef=bass\nC,4 | C,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | F,,4 | F,,4 | C,4 | C,4 | C,4 | G,,4 | C,2 G,,2 | C,4 |]\n`,
   },
   {
     id: 'caminhoDeViseu',
     title: 'Indo eu a caminho de Viseu',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'A round dance: verse and chorus, each line twice.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Indo eu a caminho de Viseu', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=92\nK:C\n') +
@@ -357,6 +373,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'machadinha',
     title: 'Machadinha',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'A minor-key singing game with every line repeated.',
     tags: ['beginner', 'A minor'],
     easy: H('Machadinha', 'C:Traditional (Portuguese)\nM:4/4\nL:1/8\nQ:1/4=120\nK:Am\n') +
@@ -368,28 +385,31 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'malhao',
     title: 'Malhão',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'The dance from the north: the left hand keeps the beat while the tune rests.',
     tags: ['beginner', 'C major'],
     easy: H('Malhão', 'C:Traditional (Portuguese)\nM:4/4\nL:1/8\nQ:1/4=88\nK:C\n') +
       `V:1 clef=treble\nz c/c/ c B | G2 z2 z B/B/ B G | c2 z2 z c/c/ c B | G2 z2 z B/B/ B G | c2 z2 z E/F/ G A | G B/B/ B A G G/F/ E D | C4 z E/F/ G A | G B/B/ B A G G/F/ E D | C4 |]\n` +
-      `w: Ó Ma-lhão, Ma-lhão, que vi-da~é~a tu-a? Ó Ma-lhão, Ma-lhão, que vi-da~é~a tu-a? Co-mer e be-ber, ó ter-rim-tim-tim, pas-sear na ru-a. Co-mer e be-ber, ó ter-rim-tim-tim, pas-sear na ru-a.\n` +
+      `w: Ó Ma-lhão, Ma-lhão, que vi-da~é~a tu-a? Ó Ma-lhão, Ma-lhão, que vi-da~é~a tu-a? Co-mer e be-ber, ó ter-rim\\--tim\\--tim, pas-sear na ru-a. Co-mer e be-ber, ó ter-rim\\--tim\\--tim, pas-sear na ru-a.\n` +
       `V:2 clef=bass\nz4 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,2 G,,2 C,2 G,,2 | G,,2 D,2 G,,2 D,2 | C,4 |]\n`,
   },
   {
     id: 'oliveiraDaSerra',
     title: 'Oliveira da serra',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'From Beira Alta: the tune starts high and dips under middle C.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Oliveira da serra', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=92\nK:C\n') +
       `V:1 clef=treble\nG2 E G | F2 E E | D2 A,2 | F2 D F | E2 D2 | C2 G,2 | G2 E G | F2 E E | D2 A,2 | F2 D F | E2 D2 | C2 G,2 | z G, C E | D2 D3/2B,/ | G, F F F | E2 C2 | z G, C E | D2 F D | B, G, A, B, | C4 | z G, C E | D2 D3/2B,/ | G, F F F | E2 C2 | z G, C E | D2 F D | B, G, A, B, | C4 |]\n` +
-      `w: Ó o-li-vei-ra da ser-ra, o ven-to le-va a flor, ó o-li-vei-ra da ser-ra, o ven-to le-va a flor, ó-i-ó-ai, só a mim nin-guém me le-va, ó-i-ó-ai, p'ra o pé do meu a-mor, ó-i-ó-ai, só a mim nin-guém me le-va, ó-i-ó-ai, p'ra o pé do meu a-mor.\n` +
+      `w: Ó o-li-vei-ra da ser-ra, o ven-to le-va a flor, ó o-li-vei-ra da ser-ra, o ven-to le-va a flor, ó\\--i\\--ó\\--ai, só a mim nin-guém me le-va, ó\\--i\\--ó\\--ai, p'ra o pé do meu a-mor, ó\\--i\\--ó\\--ai, só a mim nin-guém me le-va, ó\\--i\\--ó\\--ai, p'ra o pé do meu a-mor.\n` +
       `V:2 clef=bass\nC,4 | C,4 | D,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | C,4 | D,4 | G,,4 | C,2 G,,2 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 |]\n`,
   },
   {
     id: 'alecrim',
     title: 'Alecrim',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'Mostly steps, with short repeated notes.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Alecrim', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=116\nK:C\n') +
@@ -401,6 +421,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'josezito',
     title: 'Josezito, já te tenho dito',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'A scolding song in A minor, with one black key: G sharp.',
     tags: ['beginner', 'A minor', '3/4'],
     easy: H('Josezito, já te tenho dito', 'C:Traditional (Portuguese)\nM:3/4\nL:1/8\nQ:1/4=112\nK:Am\n') +
@@ -412,28 +433,31 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'marEnrola',
     title: 'O mar enrola na areia',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'A swaying tune that rolls like the sea.',
     tags: ['beginner', 'C major', '6/8'],
     easy: H('O mar enrola na areia', 'C:Traditional (Portuguese)\nM:6/8\nL:1/8\nQ:3/8=60\nK:C\n') +
       `V:1 clef=treble\nG | E2 G E G G | F B2 z2 G | F2 G F G G | E c2 z2 G | E2 G E G G | F B2 z3 | G A B c d e | d c2 z2 G | E2 G E G G | F B2 z2 G | F2 G F G G | E c2 z2 G | E2 G E G G | F B2 z3 | G A B c d e | d c2 z3 | c c c d d d | d2 B c2 c | c2 A B B B | G F2 z3 | B B B c c c | c2 A B2 B | B2 G A A A | F E2 z3 | c c c d d d | d2 B c2 c | c2 A B B B | G F2 z3 | B B B c c c | c2 A B2 B | B2 G A A A | F E2 z2 G | E2 G E G G | F B2 z2 G | F2 G F G G | E c2 z2 G | E2 G E G G | F B2 z3 | G A B c d e | d c4 |]\n` +
-      `w: O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._ O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._ O mar tam-bém é ca-sa-do, ai, a-té o mar tem mu-lher,_ é ca-sa-do com a~a-rei-a, ai, po-de vê-la quan-do quer._ O mar tam-bém é ca-sa-do, ai, a-té o mar tem mu-lher,_ é ca-sa-do com a~a-rei-a, ai, po-de vê-la quan-do quer._ O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._\n` +
+      `w: O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._ O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._ O mar tam-bém é ca-sa-do, ai, a-té o mar tem mu-lher,_ é ca-sa-do com a~a-rei-a, ai, po-de vê\\--la quan-do quer._ O mar tam-bém é ca-sa-do, ai, a-té o mar tem mu-lher,_ é ca-sa-do com a~a-rei-a, ai, po-de vê\\--la quan-do quer._ O mar en-ro-la na~a-rei-a, nin-guém sa-be~o que~e-le diz,_ ba-te na~a-rei-a~e des-mai-a por-que se sen-te fe-liz._\n` +
       `V:2 clef=bass\nz | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | F,,3 G,,3 | G,,6 | G,,6 | F,,3 G,,3 | G,,6 | C,6 | C,6 | G,,6 | F,,3 G,,3 | G,,6 | G,,6 | F,,3 G,,3 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,6 | C,6 | G,,6 | G,,6 | C,5 |]\n`,
   },
   {
     id: 'papagaioLoiro',
     title: 'Papagaio loiro',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'Three short verses on five notes and one stretch to A.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Papagaio loiro', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=94\nK:C\n') +
       `V:1 clef=treble\nG G E F | G2 G2 | G A G F | E2 C2 | E G F E | G2 D2 | D F E D | C2 C2 | G G E F | G2 G2 | G A G F | E2 C2 | E G F E | G2 D2 | D F E D | C2 C2 | G G E F | G2 G2 | G A G F | E2 C2 | E G F E | G2 D2 | D F E D | C2 C2 |]\n` +
-      `w: Pa-pa-gai-o loi-ro, de bi-co doi-ra-do, le-va-me~es-ta car-ta, pa-ra~o ou-tro la-do! Pa-ra~o ou-tro la-do, pa-ra~a ou-tra mar-gem, pa-pa-gai-o loi-ro, de lin-da plu-ma-gem! De lin-da plu-ma-gem, lin-da co-mo oi-ro, le-va-me~es-ta car-ta, pa-pa-gai-o loi-ro!\n` +
+      `w: Pa-pa-gai-o loi-ro, de bi-co doi-ra-do, le-va\\--me~es-ta car-ta, pa-ra~o ou-tro la-do! Pa-ra~o ou-tro la-do, pa-ra~a ou-tra mar-gem, pa-pa-gai-o loi-ro, de lin-da plu-ma-gem! De lin-da plu-ma-gem, lin-da co-mo oi-ro, le-va\\--me~es-ta car-ta, pa-pa-gai-o loi-ro!\n` +
       `V:2 clef=bass\nC,4 | C,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | C,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 | C,4 | C,4 | G,,4 | C,4 | C,4 | G,,4 | G,,4 | C,4 |]\n`,
   },
   {
     id: 'marianita',
     title: 'Os olhos da Marianita',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'Quick pairs of notes; it starts in C major and ends in A minor.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Os olhos da Marianita', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=90\nK:C\n') +
@@ -445,6 +469,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'donaAnica',
     title: 'Senhora Dona Anica',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'Repeated notes in two short phrases, each sung twice.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Senhora Dona Anica', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=110\nK:C\n') +
@@ -456,6 +481,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'eraUmaVezUmCavalo',
     title: 'Era uma vez um cavalo',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'A merry-go-round song with rests to count.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('Era uma vez um cavalo', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=120\nK:C\n') +
@@ -467,6 +493,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'chapeuTresBicos',
     title: 'O meu chapéu tem três bicos',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'A waltz tune known all over Europe, with long held notes.',
     tags: ['beginner', 'C major', '3/8'],
     easy: H('O meu chapéu tem três bicos', 'C:Traditional (Portuguese)\nM:3/8\nL:1/8\nQ:3/8=68\nK:C\n') +
@@ -478,6 +505,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'regadinho',
     title: 'Regadinho',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'Runs of repeated notes in a skipping dance.',
     tags: ['beginner', 'C major', '6/8'],
     easy: H('Regadinho', 'C:Traditional (Portuguese)\nM:6/8\nL:1/8\nQ:3/8=66\nK:C\n') +
@@ -489,6 +517,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'viraDoMinho',
     title: 'Vira do Minho',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'The dance from Minho: three short tunes, each played twice.',
     tags: ['beginner', 'A minor', '6/8'],
     easy: H('Vira do Minho', 'C:Traditional (Portuguese)\nM:6/8\nL:1/8\nQ:3/8=60\nK:Am\n') +
@@ -500,6 +529,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'oRama',
     title: 'Ó rama, ó que linda rama',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'A round dance from Alentejo, three beats to the bar.',
     tags: ['beginner', 'C major', '9/8'],
     easy: H('Ó rama, ó que linda rama', 'C:Traditional (Portuguese)\nM:9/8\nL:1/8\nQ:3/8=120\nK:C\n') +
@@ -511,6 +541,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'barata',
     title: 'A barata diz que tem',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'Three phrases of repeated notes, with leaps on the last one.',
     tags: ['beginner', 'C major', '2/4'],
     easy: H('A barata diz que tem', 'C:Traditional (Portuguese)\nM:2/4\nL:1/8\nQ:1/4=104\nK:C\n') +
@@ -522,6 +553,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     id: 'meninoDormindo',
     title: 'O Menino está dormindo',
     composer: 'Traditional (Portuguese)',
+    lang: 'pt-PT',
     blurb: 'A Christmas lullaby from Évora, with an off-beat in each bar.',
     tags: ['beginner', 'C major'],
     easy: H('O Menino está dormindo', 'C:Traditional (Portuguese)\nM:4/4\nL:1/8\nQ:1/4=120\nK:C\n') +
