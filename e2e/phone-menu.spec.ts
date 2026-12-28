@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Locator, type Page } from '@playwright/test';
-import { goTo, nav, openApp, openMore, openSong, toasts, toolbarButton, type OK } from './helpers';
+import { goTo, nav, openApp, openLevels, openMore, openSong, toasts, toolbarButton, type OK } from './helpers';
 import { LANDSCAPE, PORTRAIT, phoneLandscape, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -159,6 +159,7 @@ test.describe('phone portrait bottom bar', () => {
       await openApp(page);
       await goTo(page, screen);
       await expect(heading(page, title)).toBeVisible();
+      if (screen === 'library') await openLevels(page);
       const last = page.getByRole('main').locator('.card').last();
       await expect(last).toBeVisible();
       expect(await page.getByRole('main').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeGreaterThan(0);

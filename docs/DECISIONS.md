@@ -133,7 +133,9 @@ frustrating feedback**. This file records those choices and why.
 32. **Adaptive sight-reading**: the level goes up after ≥ 90 % notes and ≥ 60 % timing, down below 60 %.
 33. **Difficulty (1–10)** is a weighted sum of notes per second, range (of one hand; the distance between the
     hands is not a difficulty), largest leap, chord density, accidentals,
-    rhythmic variety, two-handedness and hand independence; weights are tuned on the bundled songs.
+    rhythmic variety, two-handedness and hand independence; weights are tuned on the bundled songs. The sum is then
+    stretched so the easiest built-in song is 1 and the hardest is 10. That keeps the real gaps between songs, so
+    a level can be empty.
 34. **Accuracy is reported, not promised.** `docs/ACCURACY.md` is generated from real Salamander recordings and a
     simulated laptop-mic chain; real CT-S1 numbers will be added from labelled takes.
 35. **The OpenKeys Design System is the visual source of truth** (`docs/design-system/`, rules summarised in
@@ -170,7 +172,8 @@ frustrating feedback**. This file records those choices and why.
     practice view shows whole octaves around the piece (or the practised hand if the piece is too wide).
 42. **The library shows one version of each song**, with one difficulty: the full two-hand one, or the easy two-hand
     one when a song has no full version. It's one choice less before playing. Course lessons keep their simpler
-    versions, and progress on those stays saved.
+    versions, and progress on those stays saved. Built-in songs sit under their level, closed until you open it,
+    and imports have their own list above.
 43. **Versus is turns over Wait and Play along, not another mode.** Players share one piano and play the whole
     piece in order with the settings chosen beforehand, which stay locked until the ranking is closed. A turn
     saves no progress and the game lives only on the practice screen.
@@ -209,8 +212,8 @@ frustrating feedback**. This file records those choices and why.
 50. **Hard built-in pieces come from public-domain Mutopia Project editions.** Written from memory, long pieces risk wrong
     notes that no test catches. The notes, staves and spelling were read from the LilyPond source and written as compact
     MusicXML outside the repo, then compared note by note with Mutopia's own MIDI. A MIDI import alone would lose the
-    spelling and the voices. Counting every version, each difficulty from 2 to 9 has at least 2 of the pieces added then; when
-    one falls short, the arrangement changes, not the rating formula. Easy versions are written by the project.
+    spelling and the voices. The rating formula isn't bent to move one piece to another level. Easy versions are written by the
+    project.
 51. **Back closes what's open, then goes to the screen before**, and leaves the app only from Today. The installed
     app has no other way back on Android. `ui/backNavigation.ts` is the only code that touches `history`: one entry
     per screen, and going to Today unwinds them. Open panels are the Escape layers; dialogs that only their own

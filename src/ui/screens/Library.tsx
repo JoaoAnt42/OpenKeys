@@ -6,9 +6,12 @@ import { useApp } from '../store';
 import { pickFiles, downloadText } from '../importer';
 import { heatColor } from '../practice/ResultsPanel';
 import { openById } from '../learn/open';
+import { Icon } from '../components/Icon';
 
 type Filter = 'all' | 'built-in' | 'imported';
 type Sort = 'difficulty' | 'title' | 'recent';
+
+const LEVELS = Array.from({ length: 10 }, (_, i) => i + 1);
 
 const LinkImport = import.meta.env.DEV ? lazy(() => import('../linkImport/LinkImport')) : null;
 
@@ -16,13 +19,13 @@ export function Library() {
   const go = useApp((s) => s.go);
   const set = useApp((s) => s.set);
   const pendingImport = useApp((s) => s.pendingImport);
+  const openLevels = useApp((s) => s.openLevels);
   const [imported, setImported] = useState<LibraryEntry[]>([]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [sort, setSort] = useState<Sort>('difficulty');
-  const [maxDiff, setMaxDiff] = useState(10);
   const [mastery, setMastery] = useState<Map<string, Map<number, number>>>(new Map());
-  const [best, setBest] = useState<Map<string, number>>(new Map());
+  const [best, setBest] = useState<Map<string, number> | null>(null);
   const builtIns = useMemo(() => builtInEntries(), []);
 
   const refresh = () => void importedEntries().then(setImported).catch(() => setImported([]));
@@ -42,9 +45,72 @@ export function Library() {
 
   const list = all
     .filter((e) => filter === 'all' || (filter === 'built-in') === e.builtIn)
-    .filter((e) => e.difficulty <= maxDiff)
     .filter((e) => matchesQuery(e, query))
-    .sort((a, b) => (sort === 'difficulty' ? a.difficulty - b.difficulty : sort === 'title' ? a.title.localeCompare(b.title) : (b.lastPlayedAt ?? b.addedAt ?? 0) - (a.lastPlayedAt ?? a.addedAt ?? 0)));
+    .sort((a, b) => (sort === 'difficulty' ? a.rating - b.rating : sort === 'title' ? a.title.localeCompare(b.title) : (b.lastPlayedAt ?? b.addedAt ?? 0) - (a.lastPlayedAt ?? a.addedAt ?? 0)));
+
+  const mine = list.filter((e) => !e.builtIn);
+  const searching = query !== '';
+  const levels = (filter === 'imported' ? [] : LEVELS)
+    .map((level) => ({ level, songs: list.filter((e) => e.builtIn && e.difficulty === level) }))
+    .filter(({ songs }) => !searching || songs.length > 0);
+  const toggle = (level: number) => set({ openLevels: openLevels.includes(level) ? openLevels.filter((l) => l !== level) : [...openLevels, level] });
+
+  const card = (e: LibraryEntry) => (
+    <div className="card" key={e.id}>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap' }}>
+        <div>
+          <h3 style={{ marginBottom: 2 }}>{e.title}</h3>
+          <div className="muted small">{e.composer}</div>
+        </div>
+        {!e.builtIn && (
+          <span className="small" style={{ whiteSpace: 'nowrap' }} title="Difficulty (1–10)">
+            {e.difficulty}/10
+          </span>
+        )}
+      </div>
+      {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}
+      {e.fullLicense && <p className="small muted" style={{ margin: '8px 0' }}>{e.fullLicense}</p>}
+      <MasteryStrip measures={e.measures} mastery={mastery.get(e.id)} />
+      {best && <div className="small" style={{ marginTop: 8 }}>{best.has(e.id) ? `Best: ${best.get(e.id)}` : 'No best score yet'}</div>}
+      <div className="row" style={{ marginTop: 10 }}>
+        <button className="btn small" onClick={() => void openById(e.id)}>
+          Practise
+        </button>
+        {!e.builtIn && (
+          <>
+            <button
+              className="btn small"
+              onClick={async () => {
+                const s = await loadScore(e.id);
+                if (s) set({ pendingImport: s });
+              }}
+            >
+              Edit
+            </button>
+            <button
+              className="btn small"
+              onClick={async () => {
+                const s = await loadScore(e.id);
+                if (s) downloadText(`${s.title.replace(/[^\w\- ]+/g, '')}.openkeys.json`, serializeScore(s));
+              }}
+            >
+              Export
+            </button>
+            <button
+              className="btn small ghost"
+              onClick={async () => {
+                if (!confirm(`Remove “${e.title}” and its progress from your library?`)) return;
+                await deleteImportedScore(e.id);
+                refresh();
+              }}
+            >
+              Delete
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="page">
@@ -84,67 +150,32 @@ export function Library() {
             <option value="recent">Recently played</option>
           </select>
         </label>
-        <label className="row small">
-          Max difficulty {maxDiff}
-          <input type="range" min={1} max={10} value={maxDiff} onChange={(e) => setMaxDiff(Number(e.target.value))} />
-        </label>
       </div>
-      <div className="grid">
-        {list.map((e) => (
-          <div className="card" key={e.id}>
-            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap' }}>
-              <div>
-                <h3 style={{ marginBottom: 2 }}>{e.title}</h3>
-                <div className="muted small">{e.composer}</div>
-              </div>
-              <span className="small" style={{ whiteSpace: 'nowrap' }} title="Difficulty (1–10)">
-                {e.difficulty}/10
-              </span>
-            </div>
-            {e.blurb && <p className="small muted" style={{ margin: '8px 0' }}>{e.blurb}</p>}
-            {e.fullLicense && <p className="small muted" style={{ margin: '8px 0' }}>{e.fullLicense}</p>}
-            <MasteryStrip measures={e.measures} mastery={mastery.get(e.id)} />
-            {best.has(e.id) && <div className="small" style={{ marginTop: 8 }}>Best: {best.get(e.id)}</div>}
-            <div className="row" style={{ marginTop: 10 }}>
-              <button className="btn small" onClick={() => void openById(e.id)}>
-                Practise
+      {mine.length > 0 && (
+        <section style={{ marginBottom: 'var(--space-xxl)' }}>
+          <h2>My imports</h2>
+          <div className="grid">{mine.map(card)}</div>
+        </section>
+      )}
+      {levels.map(({ level, songs }) => {
+        const open = songs.length > 0 && (searching || openLevels.includes(level));
+        return (
+          <div className="level" key={level}>
+            <h2>
+              <button aria-expanded={open} disabled={searching || songs.length === 0} onClick={() => toggle(level)}>
+                <span>Level {level}</span>
+                <span className="muted grow">{songs.length === 0 ? 'No songs yet' : songs.length === 1 ? '1 song' : `${songs.length} songs`}</span>
+                {!searching && songs.length > 0 && <Icon name="chevron-down" size={24} />}
               </button>
-              {!e.builtIn && (
-                <>
-                  <button
-                    className="btn small"
-                    onClick={async () => {
-                      const s = await loadScore(e.id);
-                      if (s) set({ pendingImport: s });
-                    }}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="btn small"
-                    onClick={async () => {
-                      const s = await loadScore(e.id);
-                      if (s) downloadText(`${s.title.replace(/[^\w\- ]+/g, '')}.openkeys.json`, serializeScore(s));
-                    }}
-                  >
-                    Export
-                  </button>
-                  <button
-                    className="btn small ghost"
-                    onClick={async () => {
-                      if (!confirm(`Remove “${e.title}” and its progress from your library?`)) return;
-                      await deleteImportedScore(e.id);
-                      refresh();
-                    }}
-                  >
-                    Delete
-                  </button>
-                </>
-              )}
-            </div>
+            </h2>
+            {open && (
+              <div className="grid" role="group" aria-label={`Level ${level}`}>
+                {songs.map(card)}
+              </div>
+            )}
           </div>
-        ))}
-      </div>
+        );
+      })}
       {list.length === 0 && <p className="muted">Nothing matches. Try clearing the search.</p>}
     </div>
   );

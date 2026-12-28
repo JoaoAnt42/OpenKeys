@@ -43,6 +43,7 @@ export interface LibraryEntry {
   builtIn: boolean;
   /** 1-10. */
   difficulty: number;
+  rating: number;
   blurb?: string;
   fullLicense?: string;
   addedAt?: number;
@@ -51,12 +52,15 @@ export interface LibraryEntry {
   durationSec?: number;
 }
 
-const diffCache = new Map<string, number>();
+type Difficulty = Pick<LibraryEntry, 'difficulty' | 'rating'>;
 
-function difficultyOf(score: Score): number {
+const diffCache = new Map<string, Difficulty>();
+
+function difficultyOf(score: Score): Difficulty {
   const d = diffCache.get(score.id);
-  if (d !== undefined) return d;
-  const v = estimateDifficulty(score).level;
+  if (d) return d;
+  const { level, rating } = estimateDifficulty(score);
+  const v = { difficulty: level, rating };
   diffCache.set(score.id, v);
   return v;
 }
@@ -69,12 +73,22 @@ export function builtInEntries(): LibraryEntry[] {
       title: song.title,
       composer: song.composer,
       builtIn: true,
-      difficulty: difficultyOf(score),
+      ...difficultyOf(score),
       blurb: song.blurb,
       fullLicense: song.fullLicense,
       measures: score.measures.length,
     };
   });
+}
+
+function importDifficulty(row: StoredScore): Difficulty {
+  try {
+    const { level, rating } = estimateDifficulty(row.score);
+    if (row.score.measures && Number.isFinite(rating)) return { difficulty: level, rating };
+  } catch (e) {
+    console.warn(`Could not rate the saved piece ${row.id}`, e);
+  }
+  return { difficulty: row.difficulty, rating: row.difficulty };
 }
 
 export async function importedEntries(): Promise<LibraryEntry[]> {
@@ -84,7 +98,7 @@ export async function importedEntries(): Promise<LibraryEntry[]> {
     title: r.title,
     composer: r.composer,
     builtIn: false,
-    difficulty: r.difficulty,
+    ...importDifficulty(r),
     addedAt: r.addedAt,
     lastPlayedAt: r.lastPlayedAt,
     measures: r.score?.measures?.length ?? 0,

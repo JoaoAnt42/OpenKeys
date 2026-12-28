@@ -171,6 +171,38 @@ export async function openMore(page: Page) {
   await expect(more).toHaveAttribute('aria-expanded', 'true');
 }
 
+export const levelRows = (page: Page) => page.getByRole('main').getByRole('button', { name: /^Level \d+\b/ });
+
+export async function openLevels(page: Page) {
+  const levels = levelRows(page);
+  await expect(levels.first()).toBeVisible();
+  for (const level of await levels.all()) {
+    if (!(await level.isEnabled())) continue;
+    if ((await level.getAttribute('aria-expanded')) !== 'true') await level.click();
+    await expect(level).toHaveAttribute('aria-expanded', 'true');
+  }
+}
+
+export const levelSongs = (page: Page, level: number) => page.getByRole('main').getByRole('group', { name: `Level ${level}`, exact: true });
+
+export const card = (page: Page, title: string) => page.getByRole('main').locator('.card', { has: page.getByRole('heading', { name: title, exact: true }) });
+
+export const session = (patch: object) => ({
+  scoreId: 'builtin-ode-R',
+  scoreTitle: 'Ode to Joy',
+  startedAt: Date.now(),
+  durationSec: 30,
+  mode: 'playalong',
+  hands: 'R',
+  tempoFactor: 1,
+  source: 'virtual',
+  accuracy: 0.9,
+  timing: 0.8,
+  dynamics: null,
+  notesPlayed: 30,
+  ...patch,
+});
+
 export const MODEL = '**/models/**';
 export const SLOW = 40_000;
 export const BUILT_IN_COUNT = 43;

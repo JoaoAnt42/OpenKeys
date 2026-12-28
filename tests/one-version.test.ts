@@ -55,7 +55,7 @@ describe('one version of each song', () => {
         return [opening.id, estimateDifficulty(opening).level, opening.measures.length];
       }),
     );
-    expect(listed).toEqual(expect.arrayContaining([['builtin-ode-full', 5, 16], ['builtin-mary-easy', 3, 8], ['builtin-musetteD-full', 7, 40]]));
+    expect(listed).toEqual(expect.arrayContaining([['builtin-ode-full', 4, 16], ['builtin-mary-easy', 1, 8], ['builtin-musetteD-full', 7, 40]]));
     for (const entry of entries) {
       for (const gone of ['variants', 'maxDifficulty', 'pieceId']) expect(entry, entry.id).not.toHaveProperty(gone);
     }
@@ -83,10 +83,23 @@ describe('one version of each song', () => {
     }
   });
 
-  it('AC1 AC7 lists an imported piece once, under its own id and with the difficulty saved on its row', async () => {
+  it('AC2 lists an imported piece once, under its own id, with the level of its notes and not the one saved on its row', async () => {
     await getDb().scores.put({ ...olderRow(song()), difficulty: 10 });
 
-    expect(await importedEntries()).toEqual([{ id: 'midi-song', title: 'Song', builtIn: false, difficulty: 10, addedAt: 1000, lastPlayedAt: 1000, measures: 2 }]);
+    const { level, rating } = estimateDifficulty(song());
+    expect(await importedEntries()).toEqual([{ id: 'midi-song', title: 'Song', builtIn: false, difficulty: level, rating, addedAt: 1000, lastPlayedAt: 1000, measures: 2 }]);
+  });
+
+  it('AC2 lists an edited import with the level of its new notes', async () => {
+    const levels = [];
+    const harder = song({ melody: Array.from({ length: 64 }, (_, i): Written => [i / 8, 1 / 8, 60 + ((i * 7) % 24)]) });
+    for (const score of [song(), harder]) {
+      await saveImportedScore(score);
+      levels.push((await importedEntries())[0].difficulty);
+    }
+
+    expect(levels).toEqual([estimateDifficulty(song()).level, estimateDifficulty(harder).level]);
+    expect(levels[1]).toBeGreaterThan(levels[0]);
   });
 
   it('AC9 opens the id of an old level as the whole piece', async () => {
@@ -133,7 +146,7 @@ describe('one version of each song', () => {
     expect(await loadScore('song~L2')).toEqual(lookalike);
   });
 
-  it('lists the other pieces when a restored row has no measures or no score', async () => {
+  it('AC2 lists the other pieces when a restored row is incomplete', async () => {
     const { measures: _measures, ...unmeasured } = song({ id: 'no-measures' });
     const sound = song({ id: 'sound' });
     await saveImportedScore(sound);
@@ -141,14 +154,20 @@ describe('one version of each song', () => {
       backupOf(
         { ...olderRow(song({ id: 'no-measures' })), score: unmeasured as Score },
         { ...olderRow(song({ id: 'no-score' })), score: undefined as unknown as Score },
+        { ...olderRow(song({ id: 'no-tempo' })), score: { ...song({ id: 'no-tempo' }), tempoMap: undefined } as unknown as Score },
+        { ...olderRow(song({ id: 'no-key' })), score: { ...song({ id: 'no-key' }), keySignatures: undefined } as unknown as Score },
+        { ...olderRow(song({ id: 'no-lengths' })), score: { ...song({ id: 'no-lengths' }), notes: song().notes.map((n) => ({ ...n, durationBeats: undefined })) } as unknown as Score },
       ),
     );
 
     const listed = importedEntries().then((entries) => entries.sort((a, b) => a.id.localeCompare(b.id)).map((e) => [e.id, e.difficulty, e.measures]));
 
     await expect(listed).resolves.toEqual([
+      ['no-key', 3, 2],
+      ['no-lengths', 3, 2],
       ['no-measures', 3, 0],
       ['no-score', 3, 0],
+      ['no-tempo', 3, 2],
       ['sound', estimateDifficulty(sound).level, 2],
     ]);
     expect(await loadScore('no-measures')).toEqual(unmeasured);

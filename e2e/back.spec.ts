@@ -1,5 +1,5 @@
 import { test, expect as baseExpect, type Page } from '@playwright/test';
-import { goTo, momentsOf, nav, openApp, openMore, openSong, playing, playMoments, setSettings, stubSilentMic, takeResults, toolbarButton, toolbarSelect, type OK } from './helpers';
+import { goTo, momentsOf, nav, openApp, openLevels, openMore, openSong, playing, playMoments, setSettings, stubSilentMic, takeResults, toolbarButton, toolbarSelect, type OK } from './helpers';
 import { LANDSCAPE, PORTRAIT, phonePortrait } from './phone';
 
 const expect = baseExpect.configure({ timeout: 3_000 });
@@ -22,6 +22,7 @@ async function launch(page: Page) {
 }
 
 async function practiseOde(page: Page) {
+  await openLevels(page);
   await page.locator('.card', { hasText: 'Ode to Joy' }).getByRole('button', { name: 'Practise' }).click();
   await expect(toolbarButton(page, 'Start')).toBeVisible();
 }
