@@ -1575,7 +1575,8 @@ input[type='range'],
   border: 1px solid var(--border-hairline);
 }
 
-.listen-menu-title {
+.listen-menu-title,
+.listen-menu-note {
   padding: var(--space-xs) var(--space-md) var(--space-sm);
   font-size: var(--type-caption-sm-size);
   line-height: var(--type-caption-sm-lh);
@@ -2063,6 +2064,9 @@ kbd {
     min-width: 0;
     height: var(--hit);
   }
+  .options:has(.listen-menu) {
+    overflow: visible;
+  }
   .options .listen-options {
     margin-left: auto;
   }
@@ -2077,6 +2081,16 @@ kbd {
 }
 
 @media (max-height: 540px) and (orientation: landscape) and (pointer: coarse) {
+  .options:has(.listen-menu) {
+    overflow: auto;
+  }
+  .options .listen-menu {
+    position: fixed;
+    right: calc(max(var(--space-lg), 50vw - 360px) + var(--space-xl) + var(--hit) + var(--space-sm));
+    bottom: var(--space-sm);
+    max-height: calc(100vh - 2 * var(--space-sm));
+    overflow-y: auto;
+  }
   .practice {
     grid-template-columns: auto minmax(200px, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;

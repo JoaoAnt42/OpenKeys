@@ -46,6 +46,8 @@ export interface Settings {
   listenKeyAnimation: boolean;
   /** Listen mode: animated keys take their hand's colour (blue right, purple left). */
   listenHandColours: boolean;
+  /** Listen mode: the device's voice speaks the words, phrase by phrase. */
+  speakWords: boolean;
   splitPoint: number;
   detector: DetectorParams;
   debug: boolean;
@@ -86,6 +88,7 @@ export const DEFAULT_SETTINGS: Settings = {
   errorSound: false,
   listenKeyAnimation: true,
   listenHandColours: true,
+  speakWords: false,
   splitPoint: 60,
   detector: DEFAULT_DETECTOR_PARAMS,
   debug: false,

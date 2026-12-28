@@ -34,6 +34,16 @@ export const stubSilentMic = (page: Page) =>
     navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
   });
 
+/** Mocked Web MIDI: one keyboard with an input and an output that records what it is sent. */
+export const mockMidiKeyboard = () => {
+  const input = { id: 'in1', name: 'CASIO USB-MIDI', manufacturer: 'Casio', state: 'connected', type: 'input', onmidimessage: null };
+  const sent: number[][] = [];
+  const output = { id: 'out1', name: 'CASIO USB-MIDI', manufacturer: 'Casio', state: 'connected', type: 'output', send: (b: number[]) => sent.push([...b]) };
+  const access = { inputs: new Map([[input.id, input]]), outputs: new Map([[output.id, output]]), onstatechange: null, sysexEnabled: false };
+  (navigator as unknown as { requestMIDIAccess: () => Promise<unknown> }).requestMIDIAccess = async () => access;
+  (window as unknown as { __midiSent: number[][] }).__midiSent = sent;
+};
+
 export function collectErrors(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

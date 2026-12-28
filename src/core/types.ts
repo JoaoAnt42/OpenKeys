@@ -126,6 +126,7 @@ export interface Score {
   tags?: string[];
   /** Graded version label, e.g. "Right hand", "Easy", "Original". */
   variant?: string;
+  lang?: string;
 }
 
 /** Notes sharing a startBeat and hand: a single note or a chord. */

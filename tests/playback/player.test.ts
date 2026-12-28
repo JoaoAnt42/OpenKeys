@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { Player, type TickSource } from '../../src/core/playback/player';
+import { Player } from '../../src/core/playback/player';
 import { RecordingSink, ScheduledAudioLog } from '../../src/core/playback/sink';
 import { soundingEndBeat } from '../../src/core/playback/pedal';
 import type { Score } from '../../src/core/types';
+import { Ticks } from '../follow/harness';
 
 function makeScore(): Score {
   return {
@@ -25,20 +26,9 @@ function makeScore(): Score {
   };
 }
 
-class FakeTicks implements TickSource {
-  cbs = new Set<() => void>();
-  onTick(cb: () => void) {
-    this.cbs.add(cb);
-    return () => this.cbs.delete(cb);
-  }
-  run() {
-    for (const cb of [...this.cbs]) cb();
-  }
-}
-
 function setup() {
   let t = 10;
-  const ticks = new FakeTicks();
+  const ticks = new Ticks();
   const sink = new RecordingSink();
   const log = new ScheduledAudioLog();
   const p = new Player(() => t, ticks, sink, sink, log);

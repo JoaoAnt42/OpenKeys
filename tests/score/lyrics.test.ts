@@ -10,38 +10,38 @@ import { exportMusicXml } from '../../src/core/score/export-musicxml';
 type Syllabic = NonNullable<ScoreNote['lyric']>['syllabic'];
 
 const SONGS_WITH_WORDS = [
-  { id: 'twinkle', bare: [], opening: 'Twinkle, twinkle, little star,', closing: 'How I wonder what you are!' },
-  { id: 'mary', bare: [], opening: 'Mary had a little lamb,', closing: 'its fleece was white as snow.' },
-  { id: 'ode', bare: [36, 41], opening: 'Freude, schöner Götterfunken,', closing: 'wo dein sanfter Flügel weilt.' },
-  { id: 'aucLair', bare: [], opening: 'Au clair de la lune,', closing: "pour l'amour de Dieu." },
-  { id: 'frere', bare: [], opening: 'Frère Jacques, frère Jacques,', closing: 'Ding, dang, dong.' },
-  { id: 'rowboat', bare: [], opening: 'Row, row, row your boat', closing: 'life is but a dream.' },
-  { id: 'jingle', bare: [], opening: 'Jingle bells, jingle bells,', closing: 'open sleigh!' },
-  { id: 'saints', bare: [], opening: 'Oh, when the saints go marching in,', closing: 'when the saints go marching in.' },
-  { id: 'amazing', bare: [3, 12, 15, 20, 29], opening: 'Amazing grace, how sweet the sound', closing: 'but now I see.' },
-  { id: 'greensleeves', bare: [4, 9, 14, 23, 28], opening: 'Alas, my love, you do me wrong,', closing: 'delighting in your company.' },
-  { id: 'oldMacDonald', bare: [], opening: 'Old MacDonald had a farm,', closing: 'Old MacDonald had a farm, EIEIO!' },
-  { id: 'silentNight', bare: [1, 5, 17, 38, 40], opening: 'Silent night, holy night,', closing: 'sleep in heavenly peace.' },
-  { id: 'largo', bare: [], opening: "Goin' home, goin' home, I'm a goin' home;", closing: "goin' to fear no more." },
-  { id: 'pombinhas', bare: [], opening: 'As pombinhas da Catrina', closing: 'ao pombal de São João.' },
-  { id: 'atireiOPau', bare: [], opening: 'Atirei o pau ao gatoto,', closing: 'que o gato deu: miau!' },
-  { id: 'caminhoDeViseu', bare: [], opening: 'Indo eu, indo eu, a caminho de Viseu,', closing: "ora arreda lá p'ra trás!" },
-  { id: 'machadinha', bare: [], opening: 'Ah, ah, ah, minha machadinha,', closing: "p'ró meio da rua." },
-  { id: 'malhao', bare: [], opening: 'Ó Malhão, Malhão, que vida é a tua?', closing: 'passear na rua.' },
-  { id: 'oliveiraDaSerra', bare: [], opening: 'Ó oliveira da serra, o vento leva a flor,', closing: "p'ra o pé do meu amor." },
-  { id: 'alecrim', bare: [], opening: 'Alecrim, alecrim doirado', closing: 'a flor do monte era o alecrim?' },
-  { id: 'josezito', bare: [], opening: 'Josezito, já te tenho dito', closing: 'pra não mais voltar!' },
-  { id: 'marEnrola', bare: [15, 31, 47, 63, 80, 97, 114, 131, 147, 163], opening: 'O mar enrola na areia, ninguém sabe o que ele diz,', closing: 'porque se sente feliz.' },
-  { id: 'papagaioLoiro', bare: [], opening: 'Papagaio loiro, de bico doirado,', closing: 'papagaio loiro!' },
-  { id: 'marianita', bare: [15, 38, 53], opening: 'Os olhos da Marianita são verdes cor do limão.', closing: 'ai não, Marianita ai não.' },
-  { id: 'donaAnica', bare: [], opening: 'Senhora Dona Anica, venha abaixo ao seu jardim.', closing: 'a fazer assim, assim.' },
-  { id: 'eraUmaVezUmCavalo', bare: [], opening: 'Era uma vez um cavalo que vivia num lindo carrocel.', closing: 'não saía do lugar (chá lá lá).' },
-  { id: 'chapeuTresBicos', bare: [], opening: 'O meu chapéu tem três bicos,', closing: 'o chapéu não era meu.' },
-  { id: 'regadinho', bare: [], opening: 'Água leva o regadinho, água leva e vai regar.', closing: 'vou pensando cá pra mim!' },
-  { id: 'viraDoMinho', bare: [], opening: 'Meninas, vamos ao vira,', closing: 'são boas de dar.' },
-  { id: 'oRama', bare: [8, 25, 42, 51, 60], opening: 'Ó rama, ó que linda rama, ó rama da oliveira!', closing: 'ó rama do olival!' },
-  { id: 'barata', bare: [], opening: 'A barata diz que tem sapatinhos de veludo.', closing: 'ela tem é o pé peludo!' },
-  { id: 'meninoDormindo', bare: [], opening: 'O Menino está dormindo nas palhinhas despidinho.', closing: 'tão pobrezinho.' },
+  { id: 'twinkle', lang: 'en-US', bare: [], opening: 'Twinkle, twinkle, little star,', closing: 'How I wonder what you are!' },
+  { id: 'mary', lang: 'en-US', bare: [], opening: 'Mary had a little lamb,', closing: 'its fleece was white as snow.' },
+  { id: 'ode', lang: 'de-DE', bare: [36, 41], opening: 'Freude, schöner Götterfunken,', closing: 'wo dein sanfter Flügel weilt.' },
+  { id: 'aucLair', lang: 'fr-FR', bare: [], opening: 'Au clair de la lune,', closing: "pour l'amour de Dieu." },
+  { id: 'frere', lang: 'fr-FR', bare: [], opening: 'Frère Jacques, frère Jacques,', closing: 'Ding, dang, dong.' },
+  { id: 'rowboat', lang: 'en-US', bare: [], opening: 'Row, row, row your boat', closing: 'life is but a dream.' },
+  { id: 'jingle', lang: 'en-US', bare: [], opening: 'Jingle bells, jingle bells,', closing: 'open sleigh!' },
+  { id: 'saints', lang: 'en-US', bare: [], opening: 'Oh, when the saints go marching in,', closing: 'when the saints go marching in.' },
+  { id: 'amazing', lang: 'en-US', bare: [3, 12, 15, 20, 29], opening: 'Amazing grace, how sweet the sound', closing: 'but now I see.' },
+  { id: 'greensleeves', lang: 'en-US', bare: [4, 9, 14, 23, 28], opening: 'Alas, my love, you do me wrong,', closing: 'delighting in your company.' },
+  { id: 'oldMacDonald', lang: 'en-US', bare: [], opening: 'Old MacDonald had a farm,', closing: 'Old MacDonald had a farm, E-I-E-I-O!' },
+  { id: 'silentNight', lang: 'en-US', bare: [1, 5, 17, 38, 40], opening: 'Silent night, holy night,', closing: 'sleep in heavenly peace.' },
+  { id: 'largo', lang: 'en-US', bare: [], opening: "Goin' home, goin' home, I'm a goin' home;", closing: "goin' to fear no more." },
+  { id: 'pombinhas', lang: 'pt-PT', bare: [], opening: 'As pombinhas da Catrina', closing: 'ao pombal de São João.' },
+  { id: 'atireiOPau', lang: 'pt-PT', bare: [], opening: 'Atirei o pau ao gato-to,', closing: 'que o gato deu: miau!' },
+  { id: 'caminhoDeViseu', lang: 'pt-PT', bare: [], opening: 'Indo eu, indo eu, a caminho de Viseu,', closing: "ora arreda lá p'ra trás!" },
+  { id: 'machadinha', lang: 'pt-PT', bare: [], opening: 'Ah, ah, ah, minha machadinha,', closing: "p'ró meio da rua." },
+  { id: 'malhao', lang: 'pt-PT', bare: [], opening: 'Ó Malhão, Malhão, que vida é a tua?', closing: 'passear na rua.' },
+  { id: 'oliveiraDaSerra', lang: 'pt-PT', bare: [], opening: 'Ó oliveira da serra, o vento leva a flor,', closing: "p'ra o pé do meu amor." },
+  { id: 'alecrim', lang: 'pt-PT', bare: [], opening: 'Alecrim, alecrim doirado', closing: 'a flor do monte era o alecrim?' },
+  { id: 'josezito', lang: 'pt-PT', bare: [], opening: 'Josezito, já te tenho dito', closing: 'pra não mais voltar!' },
+  { id: 'marEnrola', lang: 'pt-PT', bare: [15, 31, 47, 63, 80, 97, 114, 131, 147, 163], opening: 'O mar enrola na areia, ninguém sabe o que ele diz,', closing: 'porque se sente feliz.' },
+  { id: 'papagaioLoiro', lang: 'pt-PT', bare: [], opening: 'Papagaio loiro, de bico doirado,', closing: 'papagaio loiro!' },
+  { id: 'marianita', lang: 'pt-PT', bare: [15, 38, 53], opening: 'Os olhos da Marianita são verdes cor do limão.', closing: 'ai não, Marianita ai não.' },
+  { id: 'donaAnica', lang: 'pt-PT', bare: [], opening: 'Senhora Dona Anica, venha abaixo ao seu jardim.', closing: 'a fazer assim, assim.' },
+  { id: 'eraUmaVezUmCavalo', lang: 'pt-PT', bare: [], opening: 'Era uma vez um cavalo que vivia num lindo carrocel.', closing: 'não saía do lugar (chá lá lá).' },
+  { id: 'chapeuTresBicos', lang: 'pt-PT', bare: [], opening: 'O meu chapéu tem três bicos,', closing: 'o chapéu não era meu.' },
+  { id: 'regadinho', lang: 'pt-PT', bare: [], opening: 'Água leva o regadinho, água leva e vai regar.', closing: 'vou pensando cá pra mim!' },
+  { id: 'viraDoMinho', lang: 'pt-PT', bare: [], opening: 'Meninas, vamos ao vira,', closing: 'são boas de dar.' },
+  { id: 'oRama', lang: 'pt-PT', bare: [8, 25, 42, 51, 60], opening: 'Ó rama, ó que linda rama, ó rama da oliveira!', closing: 'ó rama do olival!' },
+  { id: 'barata', lang: 'pt-PT', bare: [], opening: 'A barata diz que tem sapatinhos de veludo.', closing: 'ela tem é o pé peludo!' },
+  { id: 'meninoDormindo', lang: 'pt-PT', bare: [], opening: 'O Menino está dormindo nas palhinhas despidinho.', closing: 'tão pobrezinho.' },
 ];
 
 const INSTRUMENTAL = ['minuetG', 'furElise', 'preludeC', 'gymnopedie', 'canon', 'musetteD', 'clementiSonatina', 'arabesque', 'minuteWaltz', 'turkishMarch', 'entertainer'];
@@ -97,6 +97,22 @@ describe('words of the built-in songs', () => {
   }
 });
 
+describe('the words of When the Saints', () => {
+  it('spell "number" as one word', () => {
+    expect(words(builtInScore(songById('saints')!, 'easy'))).toContain('in that number,');
+  });
+});
+
+describe('the language of the built-in songs', () => {
+  it('is the one their words are written in, in every version', () => {
+    const spoken = SONGS_WITH_WORDS.map(({ id }) => {
+      const song = songById(id)!;
+      return [id, [...new Set(builtInVariants(song).map((variant) => builtInScore(song, variant).lang))]];
+    });
+    expect(Object.fromEntries(spoken)).toEqual(Object.fromEntries(SONGS_WITH_WORDS.map(({ id, lang }) => [id, [lang]])));
+  });
+});
+
 describe('a built-in song', () => {
   it('comes with words, unless it is listed as instrumental', () => {
     const silent = BUILT_IN_SONGS.filter((song) => builtInVariants(song).some((variant) => !words(builtInScore(song, variant))));
@@ -149,6 +165,11 @@ describe('words written in ABC', () => {
 
   it('writes a syllable once on a note drawn as two tied ones', () => {
     expect(writtenLyrics(exportMusicXml(parseAbc('X:1\nM:4/4\nL:1/8\nK:C\nC5 D3 |]\nw: long end\n')))).toEqual([[['long', 'single']], [], [['end', 'single']]]);
+  });
+
+  it('leaves the real hyphen out of a syllable the sheet hyphenates itself', () => {
+    const [first] = writtenLyrics(exportMusicXml(builtInScore(songById('oldMacDonald')!, 'easy'))).flat().filter(([text]) => text.startsWith('E'));
+    expect(first).toEqual(['E', 'begin']);
   });
 
   it('keeps the word of a note another voice plays at the same time', () => {

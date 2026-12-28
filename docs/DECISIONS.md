@@ -234,3 +234,8 @@ frustrating feedback**. This file records those choices and why.
     with every card, then the exercises and the piece, so nothing is hidden behind Previous and Next.
 56. **Spaced review is gone.** Trouble spots are only offered in the results of the take. Reviews saved before stay in
     the database, unused: dropping their table would delete them for good. Backups leave them out.
+57. **Listen can speak a song's words**, with the browser's own voice, off by default. It speaks and doesn't sing, so
+    it goes phrase by phrase, at a rate set from the room each phrase has. It's Listen only, because the microphone
+    can't tell speech from the piano in a judged take. With no voice for the song's language the switch is disabled and
+    says so: Portuguese words in an English voice would be worse than silence. A synthetic singer and recorded singing
+    were rejected for the browser's voice.

@@ -4,6 +4,8 @@ import { runtime } from '../runtime';
 import { liveKeys } from '../live';
 import { useDismiss } from '../hooks';
 import { Icon } from '../components/Icon';
+import { languageOf } from '../../core/language';
+import { hasWords, speaker, speechLang, useHasVoice } from './speaker';
 
 /** Names of the connected MIDI outputs (empty until MIDI is in use). */
 function useMidiOutputs(): string[] {
@@ -39,6 +41,8 @@ function Switch({ on, label, title, disabled, onChange }: { on: boolean; label: 
   );
 }
 
+const languageName = (lang?: string) => new Intl.DisplayNames(['en'], { type: 'language' }).of(languageOf(speechLang(lang)));
+
 /**
  * Listen-mode options behind a small settings button; the menu opens upwards over the keyboard.
  * Each option is a row with a switch, so more can be added as rows.
@@ -48,6 +52,9 @@ export function ListenOptions() {
   const update = useApp((s) => s.updateSettings);
   const outputs = useMidiOutputs();
   const speakers = outputs.length > 0;
+  const score = useApp((s) => s.score);
+  const sung = !!score && hasWords(score);
+  const hasVoice = useHasVoice(score?.lang);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -99,6 +106,22 @@ export function ListenOptions() {
             disabled={!settings.listenKeyAnimation}
             onChange={(on) => update({ listenHandColours: on })}
           />
+          {sung && (
+            <>
+              <Switch
+                on={settings.speakWords}
+                label="Speak the words"
+                title="Hear each phrase in this device's voice"
+                disabled={hasVoice === false}
+                onChange={(on) => {
+                  update({ speakWords: on });
+                  if (on) speaker.prime(score.lang);
+                  else speaker.hush();
+                }}
+              />
+              {hasVoice === false && <div className="listen-menu-note">This device has no voice for {languageName(score.lang)}</div>}
+            </>
+          )}
         </div>
       )}
     </div>

@@ -7,6 +7,7 @@ import { recordTake } from '../../core/progress/progress';
 import { runtime } from '../runtime';
 import { liveKeys } from '../live';
 import { practiceLive } from './live';
+import { hasWords, speaker } from './speaker';
 import { getSettings, useApp } from '../store';
 import { Emitter } from '../../core/emitter';
 import { midiToName } from '../../core/music';
@@ -36,8 +37,8 @@ class PracticeController {
   readonly pulse = new Emitter<{ time: number; accent: boolean }>();
   private unsubs: (() => void)[] = [];
   private raf = 0;
-  /** Listen-mode key animation timers. */
-  private keyTimers = new Set<number>();
+  /** Listen mode: key presses and phrases waiting for their audio time. */
+  private timers = new Set<number>();
   private keyToken = 0;
   private score: Score | null = null;
   private idleBeat = 0;
@@ -80,6 +81,7 @@ class PracticeController {
     const score = this.score;
     if (!score) return;
     this.stop(false);
+    if (opts.mode === 'listen' && getSettings().speakWords && hasWords(score)) speaker.prime(score.lang);
     const engine = await runtime.ensureAudio();
     if (this.score !== score) return;
     const s = getSettings();
@@ -167,7 +169,12 @@ class PracticeController {
         practiceLive.changed();
       }),
     );
-    if (opts.mode === 'listen') this.unsubs.push(engine.player.scheduled.on((n) => this.animateKey(n.midi, n.hand, n.time, n.upTime)));
+    if (opts.mode === 'listen') {
+      this.unsubs.push(
+        engine.player.scheduled.on((n) => this.animateKey(n.midi, n.hand, n.time, n.upTime)),
+        engine.player.phrase.on((p) => this.speakPhrase(p.text, p.time, p.seconds, score.lang)),
+      );
+    }
     session.start();
     practiceLive.running = true;
     const startBeat = session.rangeStartBeat;
@@ -194,18 +201,27 @@ class PracticeController {
     // Lift a little early so a repeated note visibly strikes again.
     const len = (upTime - time) * 1000;
     const up = down + Math.max(40, len - Math.min(60, len * 0.25));
-    const at = (ms: number, fn: () => void) => {
-      const id = window.setTimeout(() => {
-        this.keyTimers.delete(id);
-        fn();
-      }, ms);
-      this.keyTimers.add(id);
-    };
-    at(down, () => {
+    this.after(down, () => {
       const s = getSettings();
       if (s.listenKeyAnimation) liveKeys.playOn(midi, token, s.listenHandColours ? hand : null);
     });
-    at(up, () => liveKeys.playOff(midi, token));
+    this.after(up, () => liveKeys.playOff(midi, token));
+  }
+
+  private speakPhrase(text: string, time: number, seconds: number, lang?: string) {
+    const engine = runtime.engine;
+    if (!engine) return;
+    this.after(Math.max(0, engine.audioToPerf(time) - performance.now()), () => {
+      if (getSettings().speakWords) speaker.say(text, seconds, lang);
+    });
+  }
+
+  private after(ms: number, fn: () => void) {
+    const id = window.setTimeout(() => {
+      this.timers.delete(id);
+      fn();
+    }, ms);
+    this.timers.add(id);
   }
 
   private onFeedback(fb: FollowerFeedback & { pass: number }, score: Score) {
@@ -288,8 +304,9 @@ class PracticeController {
   private cleanup() {
     runtime.setMicExpected(null);
     cancelAnimationFrame(this.raf);
-    for (const id of this.keyTimers) window.clearTimeout(id);
-    this.keyTimers.clear();
+    for (const id of this.timers) window.clearTimeout(id);
+    this.timers.clear();
+    speaker.hush();
     liveKeys.clearPlaying();
     for (const u of this.unsubs) u();
     this.unsubs = [];

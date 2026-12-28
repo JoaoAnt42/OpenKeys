@@ -5,6 +5,7 @@ import { Timeline } from './timeline';
 import type { ClickSink, NoteSink, ScheduledAudioLog } from './sink';
 import { soundingEndBeat } from './pedal';
 import { tiedLengthBeats } from '../score/events';
+import { phrasesOf, type Phrase } from './words';
 
 export interface PlayerConfig {
   /** 0.25 - 1.5 */
@@ -55,6 +56,7 @@ export class Player {
    * (the written length including ties, not the pedalled sound). Drives the listen-mode keys.
    */
   readonly scheduled = new Emitter<{ midi: number; hand: Hand; time: number; upTime: number }>();
+  readonly phrase = new Emitter<{ text: string; time: number; seconds: number }>();
 
   state: PlayerState = 'stopped';
   config: PlayerConfig = { ...DEFAULT_PLAYER_CONFIG };
@@ -68,6 +70,9 @@ export class Player {
   private noteIdx = 0;
   private clicks: { beat: number; accent: boolean; sub: boolean }[] = [];
   private clickIdx = 0;
+  private phrases: Phrase[] = [];
+  private segPhrases: { text: string; startBeat: number; roomEndBeat: number }[] = [];
+  private phraseIdx = 0;
   private segStart = 0;
   private segBeat = 0;
   private segEnd = 0;
@@ -88,6 +93,7 @@ export class Player {
   setScore(score: Score | null): void {
     this.stop();
     this.score = score;
+    this.phrases = score ? phrasesOf(score) : [];
   }
 
   configure(patch: Partial<PlayerConfig>): void {
@@ -194,6 +200,10 @@ export class Player {
     this.noteIdx = 0;
     this.clicks = this.config.metronome ? metronomeBeats(score, fromBeat, endBeat, this.config.subdivision) : [];
     this.clickIdx = 0;
+    this.segPhrases = this.phrases
+      .map((p, i) => ({ text: p.text, startBeat: p.startBeat, roomEndBeat: Math.min(endBeat, this.phrases[i + 1]?.startBeat ?? p.endBeat) }))
+      .filter((p) => p.startBeat >= fromBeat - 1e-6 && p.startBeat < endBeat - 1e-6);
+    this.phraseIdx = 0;
   }
 
   private tick() {
@@ -227,6 +237,12 @@ export class Player {
         this.clickSink.click(t, c.accent, c.sub);
         this.log?.addClick(t);
         this.pulse.emit({ time: t, accent: c.accent, sub: c.sub, countIn: false });
+      }
+      while (this.phraseIdx < this.segPhrases.length && this.segPhrases[this.phraseIdx].startBeat < horizonBeat) {
+        const p = this.segPhrases[this.phraseIdx++];
+        const t = this.segTime(p.startBeat);
+        if (t < now - 0.05) continue;
+        this.phrase.emit({ text: p.text, time: t, seconds: this.segTime(p.roomEndBeat) - t });
       }
       if (horizonBeat < this.segEnd - 1e-9) break;
       // Reached the segment end within the horizon.

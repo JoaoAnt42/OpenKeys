@@ -20,6 +20,7 @@ Simply Piano and flowkey for piano ([how it compares](https://duetkeys.pages.dev
 - **Practice modes**: *Listen*, *Wait* (the music waits for the right notes: the best way to learn), *Play along*
   at 25–150 % tempo, *Follow me* (no fixed tempo: Duetkeys follows you, rubato and restarts included) and
   *Loop drill* (tempo rises 5 % after each clean pass). Hands separately or together; the app can play the other hand.
+- **Words out loud**: in *Listen*, your device's own voice can speak a song's words, phrase by phrase, in the song's language.
 - **Versus**: people take turns on the same piece in *Wait* or *Play along*, then the app ranks them by their notes
   score. Nothing is saved.
 - **One version of each song**: the library groups built-in songs into levels 1 to 10, shows your best score on each

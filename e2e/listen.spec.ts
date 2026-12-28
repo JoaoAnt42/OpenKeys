@@ -1,17 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openVersion } from './helpers';
+import { mockMidiKeyboard, openVersion } from './helpers';
 
 type OK = { useApp: { getState: () => { settingsLoaded: boolean; updateSettings: (p: object) => void } } };
-
-/** Mocked Web MIDI: one keyboard with an input and an output that records what it is sent. */
-const MOCK = () => {
-  const input = { id: 'in1', name: 'CASIO USB-MIDI', manufacturer: 'Casio', state: 'connected', type: 'input', onmidimessage: null };
-  const sent: number[][] = [];
-  const output = { id: 'out1', name: 'CASIO USB-MIDI', manufacturer: 'Casio', state: 'connected', type: 'output', send: (b: number[]) => sent.push([...b]) };
-  const access = { inputs: new Map([[input.id, input]]), outputs: new Map([[output.id, output]]), onstatechange: null, sysexEnabled: false };
-  (navigator as unknown as { requestMIDIAccess: () => Promise<unknown> }).requestMIDIAccess = async () => access;
-  (window as unknown as { __midiSent: number[][] }).__midiSent = sent;
-};
 
 async function openOde(page: Page, settings: object) {
   await page.goto('/');
@@ -75,7 +65,7 @@ test('listen: options appear only in listen mode and the keys play along', async
 });
 
 test('listen: plays through the MIDI keyboard speakers when one is connected', async ({ page }) => {
-  await page.addInitScript(MOCK);
+  await page.addInitScript(mockMidiKeyboard);
   await openOde(page, { inputSource: 'midi' });
   await page.getByRole('button', { name: 'Connect MIDI keyboard' }).click();
   await expect(page.locator('.meter')).toContainText('CASIO USB-MIDI');
