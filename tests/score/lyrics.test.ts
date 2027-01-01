@@ -47,7 +47,7 @@ const SONGS_WITH_WORDS = [
   { id: 'leaveHerJohnny', lang: 'en-US', bare: [5, 8, 21, 24], opening: 'Oh times is hard and wages low.', closing: "'Tis time for us to leave her." },
 ];
 
-const INSTRUMENTAL = ['minuetG', 'furElise', 'preludeC', 'gymnopedie', 'canon', 'musetteD', 'clementiSonatina', 'arabesque', 'minuteWaltz', 'turkishMarch', 'entertainer', 'waltzFlowers', 'valkyries', 'toccataD'];
+const INSTRUMENTAL = ['minuetG', 'furElise', 'preludeC', 'gymnopedie', 'canon', 'musetteD', 'clementiSonatina', 'arabesque', 'minuteWaltz', 'turkishMarch', 'entertainer', 'waltzFlowers', 'valkyries', 'toccataD', 'moonlight', 'clairDeLune', 'mountainKing'];
 
 const onsets = (score: Score, hand?: 'R') => {
   const notes = score.notes.filter((n) => !hand || n.hand === hand).sort((a, b) => a.startBeat - b.startBeat);

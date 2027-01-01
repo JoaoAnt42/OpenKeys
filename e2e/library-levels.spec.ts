@@ -2,8 +2,6 @@ import { test, expect, type Page } from '@playwright/test';
 import type { Score } from '../src/core/types';
 import { BUILT_IN_COUNT, card, goTo, levelRows, levelSongs, nav, openApp, openLevels, openLibrary, put, session, toolbar } from './helpers';
 
-const SONGS_PER_LEVEL = [6, 6, 12, 10, 0, 2, 2, 1, 2, 2];
-
 const main = (page: Page) => page.getByRole('main');
 const level = (page: Page, n: number) => main(page).getByRole('button', { name: new RegExp(`^Level ${n}\\b`) });
 const cards = (page: Page) => main(page).locator('.card');
@@ -29,18 +27,25 @@ test('AC3 levels 1 to 10 show closed with their song counts, and one opens and c
   await openLibrary(page);
   const rows = main(page).getByRole('heading', { level: 2 }).getByRole('button');
   await expect(rows).toHaveCount(10);
-  for (const [i, count] of SONGS_PER_LEVEL.entries()) {
-    const held = count === 0 ? 'No songs yet' : count === 1 ? '1 song' : `${count} songs`;
-    await expect(rows.nth(i)).toHaveAccessibleName(new RegExp(`^Level ${i + 1}\\b.*\\b${held}\\b`));
-    if (count) await expect(rows.nth(i)).toHaveAttribute('aria-expanded', 'false');
+  const counts: number[] = [];
+  for (let i = 0; i < 10; i++) {
+    const row = rows.nth(i);
+    const held = row.locator('.muted');
+    await expect(row).toHaveAccessibleName(new RegExp(`^Level ${i + 1}\\b`));
+    await expect(held).toHaveText(/^(No songs yet|1 song|([2-9]|[1-9]\d+) songs)$/);
+    const count = parseInt(await held.innerText()) || 0;
+    counts.push(count);
+    if (count) await expect(row).toHaveAttribute('aria-expanded', 'false');
+    await expect(row).toBeEnabled({ enabled: count > 0 });
   }
+  expect(counts.reduce((sum, count) => sum + count)).toBe(BUILT_IN_COUNT);
   await expect(cards(page)).toHaveCount(0);
   await expect(page.getByRole('slider', { name: /^Max difficulty/ })).toHaveCount(0);
 
   await level(page, 1).click();
   await expect(level(page, 1)).toHaveAttribute('aria-expanded', 'true');
-  await expect(levelSongs(page, 1).locator('.card')).toHaveCount(6);
-  await expect(cards(page)).toHaveCount(6);
+  await expect(levelSongs(page, 1).locator('.card')).toHaveCount(counts[0]);
+  await expect(cards(page)).toHaveCount(counts[0]);
   await level(page, 1).click();
   await expect(level(page, 1)).toHaveAttribute('aria-expanded', 'false');
   await expect(cards(page)).toHaveCount(0);
@@ -48,17 +53,26 @@ test('AC3 levels 1 to 10 show closed with their song counts, and one opens and c
   await level(page, 2).focus();
   await page.keyboard.press('Enter');
   await expect(level(page, 2)).toHaveAttribute('aria-expanded', 'true');
-  await expect(levelSongs(page, 2).locator('.card')).toHaveCount(6);
+  await expect(levelSongs(page, 2).locator('.card')).toHaveCount(counts[1]);
   await page.keyboard.press('Enter');
   await expect(level(page, 2)).toHaveAttribute('aria-expanded', 'false');
   await expect(cards(page)).toHaveCount(0);
 });
 
-test('AC4 a level with no songs says so and cannot be opened', async ({ page }) => {
-  await openLibrary(page);
+test.describe('with one built-in song', () => {
+  test.use({ baseURL: 'http://localhost:5174' });
 
-  await expect(level(page, 5)).toContainText('No songs yet');
-  await expect(level(page, 5)).toBeDisabled();
+  test('AC4 a level with no songs says so and cannot be opened', async ({ page }) => {
+    await page.route('**/src/core/content/songs.ts*', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: `${await response.text()}\nBUILT_IN_SONGS.splice(1);\n` });
+    });
+    await openLibrary(page);
+
+    const empty = levelRows(page).filter({ hasText: 'No songs yet' });
+    await expect(empty).toHaveCount(9);
+    for (const row of await empty.all()) await expect(row).toBeDisabled();
+  });
 });
 
 test('AC5 each built-in song and import shows its best score, or that it has none', async ({ page }) => {
@@ -90,24 +104,20 @@ test('AC6 a search opens only the levels with matches and then restores them, an
   await level(page, 2).click();
 
   await search.fill('Beethoven');
-  await expect(levelRows(page)).toHaveText([/^Level 4/, /^Level 10/]);
-  for (const [n, title] of [
-    [4, 'Ode to Joy'],
-    [10, 'Für Elise'],
-  ] as const) {
-    await expect(level(page, n)).toHaveAttribute('aria-expanded', 'true');
-    await expect(level(page, n)).toBeDisabled();
-    await expect(levelSongs(page, n).getByRole('heading', { level: 3 })).toHaveText([title]);
+  await expect(cards(page)).toHaveCount(3);
+  for (const title of ['Ode to Joy', 'Für Elise', 'Moonlight Sonata (1st movement)']) await expect(card(page, title)).toBeVisible();
+  await expect(levelSongs(page, 4).getByRole('heading', { name: 'Ode to Joy' })).toBeVisible();
+  await expect(levelSongs(page, 10).getByRole('heading', { name: 'Für Elise' })).toBeVisible();
+  for (const row of await levelRows(page).all()) {
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(row).toBeDisabled();
   }
-  await expect(cards(page)).toHaveCount(2);
 
   await search.fill('');
   await expect(levelRows(page)).toHaveCount(10);
   await expect(level(page, 2)).toHaveAttribute('aria-expanded', 'true');
-  for (const n of [4, 10]) {
-    await expect(level(page, n)).toHaveAttribute('aria-expanded', 'false');
-    await expect(level(page, n)).toBeEnabled();
-  }
+  await expect(main(page).getByRole('button', { name: /^Level \d+\b/, expanded: true })).toHaveCount(1);
+  for (const n of [4, 10]) await expect(level(page, n)).toBeEnabled();
 
   await search.fill('zzzz');
   await expect(main(page).getByText('Nothing matches. Try clearing the search.')).toBeVisible();

@@ -11,7 +11,7 @@ describe('bundled MusicXML full versions', () => {
   for (const song of BUILT_IN_SONGS.filter((s) => s.fullMusicXml)) {
     it(`${song.id} (full) imports cleanly into two hands on an 88-key piano`, () => {
       expect(song.fullLicense).toBeTruthy();
-      expect(builtInVariants(song)).toEqual(['R', 'easy', 'full']);
+      expect(builtInVariants(song)).toEqual(song.easy ? ['R', 'easy', 'full'] : ['full']);
       const s = builtInScore(song, 'full');
       expect(s.id).toBe(`builtin-${song.id}-full`);
       expect(s.title).toBe(song.title);

@@ -16,6 +16,7 @@ const MUTOPIA_EDITIONS = {
 };
 const MUTOPIA_SONGS = Object.keys(MUTOPIA_EDITIONS);
 const NEW_SONGS = [...ABC_SONGS, ...MUTOPIA_SONGS];
+const creditEntries = credits.split(/\n(?=\n|- |\||## )/).map((entry) => entry.replace(/\s+/g, ' '));
 
 it('AC1 the easiest built-in song is level 1 and the hardest is level 10', () => {
   const levels = builtInEntries().map((entry) => entry.difficulty);
@@ -30,7 +31,12 @@ describe('the added songs', () => {
     expect(builtInVariants(song!)).toEqual(MUTOPIA_SONGS.includes(id) ? ['R', 'easy', 'full'] : ['R', 'easy']);
   });
 
-  it.each(Object.entries({ ...MUTOPIA_EDITIONS, furElise: { page: 931, file: 'fur-elise-full.musicxml' } }))('%s (full) is licensed and credited to its Mutopia edition', (id, { page, file }) => {
+  it.each(Object.entries({
+    ...MUTOPIA_EDITIONS,
+    furElise: { page: 931, file: 'fur-elise-full.musicxml' },
+    clairDeLune: { page: 1778, file: 'clair-de-lune-full.musicxml' },
+    mountainKing: { page: 1888, file: 'mountain-king-full.musicxml' },
+  }))('%s (full) is licensed and credited to its Mutopia edition', (id, { page, file }) => {
     const song = songById(id);
     expect(song).toBeDefined();
     expect(song!.fullLicense).toMatch(/mutopia/i);
@@ -38,6 +44,27 @@ describe('the added songs', () => {
     expect(builtInScore(song!, 'full').license).toBe(song!.fullLicense);
     const row = credits.split('\n').find((line) => line.includes(file));
     expect(row).toMatch(new RegExp(`piece-info\\.cgi\\?id=${page}(?!\\d)`));
+  });
+
+  it('moonlight (full) is licensed as our own CC0 score and credited to the Peters print', () => {
+    const song = songById('moonlight');
+    expect(song).toBeDefined();
+    expect(song!.fullLicense).toMatch(/duetkeys|our own/i);
+    expect(song!.fullLicense).toMatch(/CC0/);
+    expect(song!.fullLicense).not.toMatch(/mutopia/i);
+    expect(builtInScore(song!, 'full').license).toBe(song!.fullLicense);
+    expect(creditEntries.find((entry) => entry.includes('moonlight-1-full.musicxml'))).toMatch(/Peters/);
+  });
+
+  it.each([
+    ['circleUnbroken', /Alexander's Gospel Songs/],
+    ['drunkenSailor', /The Shanty Book/],
+    ['leaveHerJohnny', /The Shanty Book/],
+    ['waltzFlowers', /Langer/],
+    ['valkyries', /Die Walküre/],
+    ['toccataD', /piece-info\.cgi\?id=1780(?!\d)/],
+  ])('%s is credited to its source', (_id, source) => {
+    expect(creditEntries.join(' ')).toMatch(source);
   });
 
   it('Minute Waltz (full) keeps the accompaniment chords under the melody in the left hand', () => {
