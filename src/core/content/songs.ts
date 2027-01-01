@@ -1,16 +1,19 @@
 import arabesqueFullXml from './scores/burgmuller-arabesque-full.musicxml?raw';
 import minuteWaltzFullXml from './scores/chopin-minute-waltz-full.musicxml?raw';
+import clairDeLuneFullXml from './scores/clair-de-lune-full.musicxml?raw';
 import clementiFullXml from './scores/clementi-sonatina-op36-1-full.musicxml?raw';
 import furEliseFullXml from './scores/fur-elise-full.musicxml?raw';
 import gymnopedieFullXml from './scores/gymnopedie-1-full.musicxml?raw';
 import entertainerFullXml from './scores/joplin-entertainer-full.musicxml?raw';
+import moonlightFullXml from './scores/moonlight-1-full.musicxml?raw';
+import mountainKingFullXml from './scores/mountain-king-full.musicxml?raw';
 import turkishMarchFullXml from './scores/mozart-turkish-march-full.musicxml?raw';
 import musetteFullXml from './scores/musette-in-d-full.musicxml?raw';
 
 /**
  * Built-in songs: compositions in the public domain, arranged by the OpenKeys and Duetkeys projects
- * (arrangements released under CC0 / MIT with the code). Written in ABC; graded versions:
- * "Right hand" (derived), "Easy" (two hands, simple left hand) and sometimes "Full".
+ * (arrangements released under CC0 / MIT with the code). Most are written in ABC, with graded versions:
+ * "Right hand" (derived), "Easy" (two hands, simple left hand) and sometimes "Full". Some have only a full score.
  * A full version can instead be a bundled MusicXML score (`fullMusicXml`), but only one the
  * maintainers have confirmed is free to use; credit it in `fullLicense` and CREDITS.md.
  */
@@ -20,7 +23,7 @@ export interface BuiltInSong {
   composer: string;
   /** Short note shown in the library. */
   blurb: string;
-  easy: string;
+  easy?: string;
   full?: string;
   /** Full version as MusicXML, used instead of `full` (keeps the score's own layout and fingering). */
   fullMusicXml?: string;
@@ -574,6 +577,18 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
       `V:2 clef=bass\n!mf![A,,E,]3 [A,,E,] | [A,,A,]4 [A,,A,]8 [A,,A,]3 [A,,A,] | A,4 A,8 A,3 [C,A,] | [D,D]6 [D,D]2 [D,D]4 [D,A,]4 | [A,,A,]12 [A,,E,]3 [A,,E,] | [A,,A,]4 [A,,A,]8 [C,A,]3 [E,G,] | A,4 A,8 [C,A,]3 [C,A,] | [E,G,]6 [E,G,]2 [B,,A,]4 [B,,A,]4 | [E,G,]12 !f!A,3 A, | A,4 [A,C]8 [A,,A,]3 [A,,A,] | [A,,A,]4 [A,,A,]8 [C,A,]3 [C,A,] | [D,A,]8 [D,D]4 [D,A,]4 | [A,,A,]12 !mf![A,,A,]3 [A,,A,] | [D,A,]4 [D,D]8 [C,A,]3 [E,G,] | A,4 A,8 [E,A,]3 [E,B,] | [E,C]12 [E,A,]3 E, | [A,,E,]12 |]\n`,
   },
   {
+    id: 'korobeiniki',
+    title: 'Korobeiniki',
+    composer: 'Traditional (Russian)',
+    lang: 'ru-RU',
+    blurb: 'Heard in Tetris. A Russian song over a steady left hand, a low note and then a chord.',
+    tags: ['intermediate', 'A minor', '2/4'],
+    easy: H('Korobeiniki', 'C:Traditional (Russian)\nM:2/4\nL:1/8\nQ:1/4=112\nK:Am\n') +
+      `V:1 clef=treble\n!p!!3!E3 ^G | !5!B3 ^G | !4!A3 B | c2 BA | B3 c | [Bd]2 [^Ge]2 | [Ac]2 A2 | [EA]4 | !mf![Ad]3 [df] | [da]2 [eg][df] | ec Ac | e2 dc | [^GB]3 c | [Bd]2 [Ac][^GB] | [Ac]2 A2 | [CEA]4 |]\n` +
+      `w: Ой, пол-на, пол-на ко-ро-буш-ка, Есть и сит-цы и пар-ча. По-жа-лей,_ _ мо-я за-зно-буш-_ка, Мо-ло-дец-_ко-го пле-ча!\n` +
+      `V:2 clef=bass\n!p!^G,,2 [E,B,D]2 | ^G,,2 [E,DE]2 | A,,2 [E,A,C]2 | A,,2 [E,A,C]2 | B,,2 [E,^G,B,]2 | ^G,,2 [E,B,D]2 | A,,2 [E,A,C]2 | A,,2 [E,A,C]2 | !mf!D,,2 [F,A,D]2 | D,,2 [A,DF]2 | A,,2 [E,A,C]2 | A,,2 [E,A,C]2 | E,,2 [^F,,^F,]2 | ^G,,2 [E,,E,]2 | [A,,A,]E, C,B,, | A,,2 [E,A,]2 |]\n`,
+  },
+  {
     id: 'drunkenSailor',
     title: 'Drunken Sailor',
     composer: 'Traditional (sea shanty)',
@@ -626,6 +641,33 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     easy: H('Toccata and Fugue in D minor (opening)', 'C:Johann Sebastian Bach, BWV 565\nM:4/4\nL:1/16\nQ:1/4=80\nK:Dm\n') +
       `V:1 clef=treble\n!f!!4!a/!3!g/!4!a3 z gfed ^c2 d3 z2 | !4!A/G/A3 z EF ^C2 D3 z4 | A,/G,/A,3 z G,F,E,D, ^C,2 D,3 z2 | z4 !ff![_B,^CE]12 | [A,D]8 z4 z3 !f!^C | (3DE^C (3DE^C (3DE^C DE (3FGE (3FGE (3FGE FG | (3ABG (3ABG (3ABG A z8 ^c | (3de^c (3de^c (3de^c de (3fge (3fge (3fge fg | (3abg (3abg (3abg a z8 a | (3gbe (3gbe (3fad (3fad (3egc (3egc (3dfB (3dfB | (3ceA (3ceA (3BdG (3BdG (3AcF (3AcF (3GBE (3GBE | (3FAD (3FAD (3EG^C (3EG^C z4 !ff![^CEG_B]4- | [^CEG_B]4 z/A/G/F/E/D/^C/=B,/ ^CA, ^CE/G/ F3 E | [DF]16 |]\n` +
       `V:2 clef=bass\n!f!A/G/A3 z GFED ^C2 D3 z2 | A,/G,/A,3 z E,F, ^C,2 D,3 z4 | A,,/G,,/A,,3 z G,,F,,E,,D,, ^C,,2 D,,3 z2 | D,,4 !ff![^C,E,G,]12 | D,E,^F,6 z4 z3 !f!^C, | (3D,E,^C, (3D,E,^C, (3D,E,^C, D,E, (3F,G,E, (3F,G,E, (3F,G,E, F,G, | (3A,B,G, (3A,B,G, (3A,B,G, A, z8 ^C | (3DE^C (3DE^C (3DE^C DE (3FGE (3FGE (3FGE FG | (3ABG (3ABG (3ABG A z8 A | (3GBE (3GBE (3FAD (3FAD (3EGC (3EGC (3DFB, (3DFB, | (3CEA, (3CEA, (3B,DG, (3B,DG, (3A,CF, (3A,CF, (3G,B,E, (3G,B,E, | (3F,A,D, (3F,A,D, (3E,G,^C, (3E,G,^C, !ff!D,,4 [^C,E,G,_B,]4- | [^C,E,G,_B,]4 z12 | [D,,D,]16 |]\n`,
+  },
+  {
+    id: 'moonlight',
+    title: 'Moonlight Sonata (1st movement)',
+    composer: 'Ludwig van Beethoven',
+    blurb: 'Heard in Resident Evil. A slow melody over rolling triplets.',
+    tags: ['advanced', 'C sharp minor'],
+    fullMusicXml: moonlightFullXml,
+    fullLicense: 'Public-domain composition; score © Duetkeys contributors, CC0, made from an old Peters edition',
+  },
+  {
+    id: 'clairDeLune',
+    title: 'Clair de Lune',
+    composer: 'Claude Debussy',
+    blurb: 'Heard in The Evil Within. Soft, wide chords and flowing arpeggios.',
+    tags: ['advanced', 'D flat major', '9/8'],
+    fullMusicXml: clairDeLuneFullXml,
+    fullLicense: `${MUTOPIA_LICENSE}; tempo numbers and pedalling © Duetkeys contributors, CC0`,
+  },
+  {
+    id: 'mountainKing',
+    title: 'In the Hall of the Mountain King',
+    composer: 'Edvard Grieg',
+    blurb: "Heard in Fritz Lang's M. One theme that gets faster and louder to the end.",
+    tags: ['advanced', 'B minor'],
+    fullMusicXml: mountainKingFullXml,
+    fullLicense: `${MUTOPIA_LICENSE}; tempo steps and corrections from an old Schirmer print © Duetkeys contributors, CC0`,
   },
 ];
 

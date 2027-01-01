@@ -21,7 +21,7 @@ export function builtInScore(song: BuiltInSong, variant: Variant): Score {
   if (hit) return hit;
   const xml = variant === 'full' ? song.fullMusicXml : undefined;
   const abc = variant === 'full' && song.full ? song.full : song.easy;
-  const base = xml ? parseMusicXml(xml) : parseAbc(abc, { id });
+  const base = xml ? parseMusicXml(xml) : parseAbc(abc!, { id });
   const license = xml ? song.fullLicense ?? SONG_LICENSE : SONG_LICENSE;
   let score: Score = { ...base, id, title: song.title, composer: song.composer, lang: song.lang, license, tags: ['built-in', ...song.tags], variant: variant === builtInVariants(song).at(-1) ? undefined : VARIANT_LABEL[variant] };
   if (variant === 'R') {
@@ -33,6 +33,7 @@ export function builtInScore(song: BuiltInSong, variant: Variant): Score {
 }
 
 export function builtInVariants(song: BuiltInSong): Variant[] {
+  if (!song.easy) return ['full'];
   return song.full || song.fullMusicXml ? ['R', 'easy', 'full'] : ['R', 'easy'];
 }
 
