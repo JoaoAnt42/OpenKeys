@@ -84,7 +84,7 @@ traditional melodies) **arranged by the OpenKeys and Duetkeys projects** and rel
   - Leave Her, Johnny: R. R. Terry, *The Shanty Book*, Part II (1926).
   - Waltz of the Flowers: E. Langer's arrangement for piano four hands (Schirmer, 1918).
   - Ride of the Valkyries: the Peters vocal score of *Die Walküre* (1904).
-  - Toccata and Fugue in D minor: [Mutopia 1780](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1780).
+  - Toccata and Fugue in D minor (`toccata-opening-full.musicxml`): [Mutopia 1780](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1780).
 
 The words under the notes are traditional or in the public domain. Largo's are from *Goin' Home* (1922), by
 William Arms Fisher.

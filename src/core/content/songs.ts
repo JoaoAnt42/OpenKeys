@@ -9,6 +9,7 @@ import moonlightFullXml from './scores/moonlight-1-full.musicxml?raw';
 import mountainKingFullXml from './scores/mountain-king-full.musicxml?raw';
 import turkishMarchFullXml from './scores/mozart-turkish-march-full.musicxml?raw';
 import musetteFullXml from './scores/musette-in-d-full.musicxml?raw';
+import toccataFullXml from './scores/toccata-opening-full.musicxml?raw';
 
 /**
  * Built-in songs: compositions in the public domain, arranged by the OpenKeys and Duetkeys projects
@@ -638,9 +639,8 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     composer: 'Johann Sebastian Bach, BWV 565',
     blurb: 'Heard in Fantasia. Fast runs in both hands, often an octave apart.',
     tags: ['advanced', 'D minor'],
-    easy: H('Toccata and Fugue in D minor (opening)', 'C:Johann Sebastian Bach, BWV 565\nM:4/4\nL:1/16\nQ:1/4=80\nK:Dm\n') +
-      `V:1 clef=treble\n!f!!4!a/!3!g/!4!a3 z gfed ^c2 d3 z2 | !4!A/G/A3 z EF ^C2 D3 z4 | A,/G,/A,3 z G,F,E,D, ^C,2 D,3 z2 | z4 !ff![_B,^CE]12 | [A,D]8 z4 z3 !f!^C | (3DE^C (3DE^C (3DE^C DE (3FGE (3FGE (3FGE FG | (3ABG (3ABG (3ABG A z8 ^c | (3de^c (3de^c (3de^c de (3fge (3fge (3fge fg | (3abg (3abg (3abg a z8 a | (3gbe (3gbe (3fad (3fad (3egc (3egc (3dfB (3dfB | (3ceA (3ceA (3BdG (3BdG (3AcF (3AcF (3GBE (3GBE | (3FAD (3FAD (3EG^C (3EG^C z4 !ff![^CEG_B]4- | [^CEG_B]4 z/A/G/F/E/D/^C/=B,/ ^CA, ^CE/G/ F3 E | [DF]16 |]\n` +
-      `V:2 clef=bass\n!f!A/G/A3 z GFED ^C2 D3 z2 | A,/G,/A,3 z E,F, ^C,2 D,3 z4 | A,,/G,,/A,,3 z G,,F,,E,,D,, ^C,,2 D,,3 z2 | D,,4 !ff![^C,E,G,]12 | D,E,^F,6 z4 z3 !f!^C, | (3D,E,^C, (3D,E,^C, (3D,E,^C, D,E, (3F,G,E, (3F,G,E, (3F,G,E, F,G, | (3A,B,G, (3A,B,G, (3A,B,G, A, z8 ^C | (3DE^C (3DE^C (3DE^C DE (3FGE (3FGE (3FGE FG | (3ABG (3ABG (3ABG A z8 A | (3GBE (3GBE (3FAD (3FAD (3EGC (3EGC (3DFB, (3DFB, | (3CEA, (3CEA, (3B,DG, (3B,DG, (3A,CF, (3A,CF, (3G,B,E, (3G,B,E, | (3F,A,D, (3F,A,D, (3E,G,^C, (3E,G,^C, !ff!D,,4 [^C,E,G,_B,]4- | [^C,E,G,_B,]4 z12 | [D,,D,]16 |]\n`,
+    fullMusicXml: toccataFullXml,
+    fullLicense: `${MUTOPIA_LICENSE}; piano arrangement © Duetkeys contributors, CC0`,
   },
   {
     id: 'moonlight',
