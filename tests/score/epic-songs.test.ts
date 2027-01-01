@@ -6,7 +6,7 @@ import { BUILT_IN_SONGS } from '../../src/core/content/songs';
 
 const SONGS: Record<string, { title: string; description: string; opening?: string }> = {
   circleUnbroken: { title: 'Will the Circle Be Unbroken', description: '1907 hymn behind the song in BioShock Infinite', opening: 'C4 C♯4 D♯4 D♯4 G♯4 A♯4 C5 C5 C5 A♯4' },
-  korobeiniki: { title: 'Korobeiniki', description: 'Heard in Tetris', opening: 'A4 E4 F4 G4 F4 E4 D4 D4 F4 A4' },
+  korobeiniki: { title: 'Korobeiniki', description: 'Heard in Tetris', opening: 'E4 G♯4 B4 G♯4 A4 B4 C5 B4 A4 B4' },
   drunkenSailor: { title: 'Drunken Sailor', description: "Heard in Assassin's Creed IV: Black Flag", opening: 'A4 A4 A4 A4 A4 A4 A4 D4 F4 A4' },
   leaveHerJohnny: { title: 'Leave Her, Johnny', description: "Heard in Assassin's Creed IV: Black Flag", opening: 'A♯3 G4 G4 G4 D♯4 F4 G4 G4 F4 D♯4' },
   waltzFlowers: { title: 'Waltz of the Flowers', description: 'Heard in BioShock', opening: 'A4 D5 F♯5 G5 F♯5 F♯5 A4 D5 F♯5 G5' },

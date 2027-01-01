@@ -43,6 +43,7 @@ const SONGS_WITH_WORDS = [
   { id: 'barata', lang: 'pt-PT', bare: [], opening: 'A barata diz que tem sapatinhos de veludo.', closing: 'ela tem é o pé peludo!' },
   { id: 'meninoDormindo', lang: 'pt-PT', bare: [], opening: 'O Menino está dormindo nas palhinhas despidinho.', closing: 'tão pobrezinho.' },
   { id: 'circleUnbroken', lang: 'en-US', bare: [41], opening: 'There are loved ones in the glory', closing: 'in the sky?' },
+  { id: 'korobeiniki', lang: 'ru-RU', bare: [19, 20, 26, 31], opening: 'Ой, полна, полна коробушка,', closing: 'Молодецкого плеча!' },
   { id: 'drunkenSailor', lang: 'en-US', bare: [], opening: 'What shall we do with the drunken sailor,', closing: 'Early in the morning.' },
   { id: 'leaveHerJohnny', lang: 'en-US', bare: [5, 8, 21, 24], opening: 'Oh times is hard and wages low.', closing: "'Tis time for us to leave her." },
 ];
@@ -103,18 +104,6 @@ describe('words of the built-in songs', () => {
 describe('the words of When the Saints', () => {
   it('spell "number" as one word', () => {
     expect(words(builtInScore(songById('saints')!, 'easy'))).toContain('in that number,');
-  });
-});
-
-describe('the words of Korobeiniki', () => {
-  it('are its first verse, in Russian', () => {
-    const song = songById('korobeiniki');
-    expect(song).toBeDefined();
-    const score = builtInScore(song!, builtInVariants(song!).at(-1)!);
-    const sung = words(score);
-    expect(score.lang).toBe('ru-RU');
-    expect(sung).toContain('Ой, полна, полна коробушка,');
-    expect(sung).toMatch(/Молодецкого плеча!$/);
   });
 });
 

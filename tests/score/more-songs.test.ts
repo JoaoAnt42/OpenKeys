@@ -60,6 +60,7 @@ describe('the added songs', () => {
     ['circleUnbroken', /Alexander's Gospel Songs/],
     ['drunkenSailor', /The Shanty Book/],
     ['leaveHerJohnny', /The Shanty Book/],
+    ['korobeiniki', /Nikolaevsky/],
     ['waltzFlowers', /Langer/],
     ['valkyries', /Die Walküre/],
     ['toccataD', /piece-info\.cgi\?id=1780(?!\d)/],
