@@ -56,6 +56,11 @@ describe('the added songs', () => {
     expect(creditEntries.find((entry) => entry.includes('moonlight-1-full.musicxml'))).toMatch(/Peters/);
   });
 
+  it('toccataD shows its Mutopia source and our CC0 arrangement in the library', () => {
+    const entry = builtInEntries().find((e) => e.id.startsWith('builtin-toccataD'));
+    expect(entry?.fullLicense).toMatch(/mutopia.*public domain.*arrangement.*CC0/i);
+  });
+
   it.each([
     ['Will the Circle Be Unbroken', /Alexander's Gospel Songs/],
     ['Drunken Sailor', /The Shanty Book, Part I /],
