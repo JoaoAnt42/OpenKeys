@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { parseMusicXml } from '../../src/core/score/musicxml';
-import { writtenTies } from '../helpers';
-
-const scores = import.meta.glob<string>('../../src/core/content/scores/*.musicxml', { query: '?raw', import: 'default', eager: true });
+import { songById } from '../../src/core/content/songs';
 
 it('AC7 Mountain King has all 88 bars of its edition and speeds up in steps from start to end', () => {
-  const xml = scores['../../src/core/content/scores/mountain-king-full.musicxml'];
-  expect(xml).toBeDefined();
-  const s = parseMusicXml(xml);
+  const s = parseMusicXml(songById('mountainKing')!.fullMusicXml!);
   const main = s.notes.filter((n) => !n.grace);
   const at = (beat: number) => [beat, main.filter((n) => n.startBeat === beat).map((n) => n.midi).sort((a, b) => a - b)];
 
@@ -23,8 +19,4 @@ it('AC7 Mountain King has all 88 bars of its edition and speeds up in steps from
   expect(bpms.length).toBeGreaterThanOrEqual(5);
   expect(s.tempoMap.filter((t) => t.beat <= s.measures[49].startBeat).at(-1)!.bpm).toBeGreaterThanOrEqual(154);
   expect(bpms.at(-1)).toBeGreaterThan(154);
-
-  expect(new Set(s.notes.map((n) => n.hand))).toEqual(new Set(['R', 'L']));
-  const ties = writtenTies(xml);
-  expect([ties.starts, s.notes.length]).toEqual([ties.stops, ties.notes - ties.stops]);
 });

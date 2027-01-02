@@ -16,7 +16,7 @@ const MUTOPIA_EDITIONS = {
 };
 const MUTOPIA_SONGS = Object.keys(MUTOPIA_EDITIONS);
 const NEW_SONGS = [...ABC_SONGS, ...MUTOPIA_SONGS];
-const creditEntries = credits.split(/\n(?=\n|- |\||## )/).map((entry) => entry.replace(/\s+/g, ' '));
+const creditEntries = credits.split(/\n(?=\n| *- |\||## )/).map((entry) => entry.replace(/\s+/g, ' '));
 
 it('AC1 the easiest built-in song is level 1 and the hardest is level 10', () => {
   const levels = builtInEntries().map((entry) => entry.difficulty);
@@ -57,15 +57,15 @@ describe('the added songs', () => {
   });
 
   it.each([
-    ['circleUnbroken', /Alexander's Gospel Songs/],
-    ['drunkenSailor', /The Shanty Book/],
-    ['leaveHerJohnny', /The Shanty Book/],
-    ['korobeiniki', /Nikolaevsky/],
-    ['waltzFlowers', /Langer/],
-    ['valkyries', /Die Walküre/],
-    ['toccataD', /piece-info\.cgi\?id=1780(?!\d)/],
-  ])('%s is credited to its source', (_id, source) => {
-    expect(creditEntries.join(' ')).toMatch(source);
+    ['Will the Circle Be Unbroken', /Alexander's Gospel Songs/],
+    ['Drunken Sailor', /The Shanty Book, Part I /],
+    ['Leave Her, Johnny', /The Shanty Book, Part II /],
+    ['Korobeiniki', /Nikolaevsky/],
+    ['Waltz of the Flowers', /Langer/],
+    ['Ride of the Valkyries', /Die Walküre/],
+    ['Toccata and Fugue in D minor', /piece-info\.cgi\?id=1780(?!\d)/],
+  ])('%s is credited to its source', (title, source) => {
+    expect(creditEntries.find((entry) => entry.trim().startsWith(`- ${title}`))?.replaceAll('*', '')).toMatch(source);
   });
 
   it('Minute Waltz (full) keeps the accompaniment chords under the melody in the left hand', () => {

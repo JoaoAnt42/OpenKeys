@@ -110,7 +110,8 @@ export function assembleScore(
     for (const h of w.hairpins ?? [])
       if (h.startBeat >= wm.startBeat - EPS && h.startBeat < wEnd - EPS)
         hairpins.push({ ...h, startBeat: h.startBeat + offset, endBeat: h.endBeat + offset });
-    for (const pd of w.pedal ?? []) if (pd.beat >= wm.startBeat - EPS && pd.beat < wEnd - EPS) pedal.push({ ...pd, beat: pd.beat + offset });
+    const pedalEnd = p === order.length - 1 ? wEnd + EPS : wEnd - EPS;
+    for (const pd of w.pedal ?? []) if (pd.beat >= wm.startBeat - EPS && pd.beat < pedalEnd) pedal.push({ ...pd, beat: pd.beat + offset });
     for (const s of w.sections ?? []) if (s.measure === wi && !sectionStarts.some((x) => x.name === s.name)) sectionStarts.push({ name: s.name, measure: p });
 
     for (const n of notesByMeasure.get(wi) ?? []) {

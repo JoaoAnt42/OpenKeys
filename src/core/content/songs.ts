@@ -631,7 +631,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     tags: ['advanced', 'B minor', '9/8'],
     easy: H('Ride of the Valkyries (theme)', 'C:Richard Wagner\nM:9/8\nL:1/8\nQ:3/8=80\nK:Bm\n') +
       `V:1 clef=treble\n!f!!1!F | !2!B>!1!F !2!B d3 B3 | d>B d f3 d3 | f>d f a3 A3 | d>A d f3 d3 | d6 z2 A | d>A d f3 d3 | f>d f a3 f3 | a>f a c'3 c3 | f>c f ^a6 | [^Acf]6 z2 F | G>E G B3 z2 f | g>e g b3 z2 [Ff] | !ff![Gg]>e [Gg] =c'3 f3 | [DFBd]>[Bf] [db] [fbd']3 z2 F | G>E G B3 z2 f | g>e g b3 z2 [Ff] | [Gg]>e [Gg] c'3 f3 | [B^df]>b [f^d'] [b^d'f']6 |]\n` +
-      `V:2 clef=bass\nz | !mf!B,,>B, F, B,,>B, F, B,,>B, F, | B,,>B, F, B,,>B, F, B,,>B, F, | D,>D A, D,>D A, A,,>E, A,, | D,>D A, D,>D A, D,>D A, | D,>D A, A,>A D D,>D A, | D,>D A, D,>D A, D,>D A, | D,>D A, D,>D A, D,>D A, | F,>C A,, F,>C A,, C,>^G, C, | F,,>C F, F,>F C F,,>C F, | F,,>C F, F,>F C F,,>C F, | E,>B, G, z3/2 F,/ B,, F, z2 | E,>B, G, z3/2 F/ B, F z2 | !ff!G,>E, G, =C>G =C F,>C F | [D,F,B,]3 B,,>B, F, B,,>B, F, | E,>B, G, z3/2 F,/ B,, F, z2 | E,>B, G, z3/2 F/ B, F z2 | G,>E, G, E,,>G, E, F,,>C F, | [B,,B,]3 B,,>B, F, [B,,F,B,]3 |]\n`,
+      `V:2 clef=bass\nz | !mf!B,,>B, F, B,,>B, F, B,,>B, F, | B,,>B, F, B,,>B, F, B,,>B, F, | D,>D A, D,>D A, A,,>E, A,, | D,>D A, D,>D A, D,>D A, | D,>D A, A,>A D D,>D A, | D,>D A, D,>D A, D,>D A, | D,>D A, D,>D A, D,>D A, | F,>C A,, F,>C A,, C,>^G, C, | F,,>C F, F,>F C F,,>C F, | F,,>C F, F,>F C F,,>C F, | E,>B, G, z3/2 F,/ B,, F, z2 | E,>B, G, z3/2 F/ B, F z2 | !ff!G,>E, G, =C>G =C F,>^C F | [D,F,B,]3 B,,>B, F, B,,>B, F, | E,>B, G, z3/2 F,/ B,, F, z2 | E,>B, G, z3/2 F/ B, F z2 | G,>E, G, E,,>G, E, F,,>C F, | [B,,B,]3 B,,>B, F, [B,,F,B,]3 |]\n`,
   },
   {
     id: 'toccataD',
@@ -667,7 +667,7 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
     blurb: "Heard in Fritz Lang's M. One theme that gets faster and louder to the end.",
     tags: ['advanced', 'B minor'],
     fullMusicXml: mountainKingFullXml,
-    fullLicense: `${MUTOPIA_LICENSE}; tempo steps and corrections from an old Schirmer print © Duetkeys contributors, CC0`,
+    fullLicense: `${MUTOPIA_LICENSE}; corrections from an old Schirmer print, and tempo steps, © Duetkeys contributors, CC0`,
   },
 ];
 

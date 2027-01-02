@@ -58,7 +58,8 @@ traditional melodies) **arranged by the OpenKeys and Duetkeys projects** and rel
   converted the notes, dynamics, articulation, pedalling and fingering to MusicXML, left out slurs, and set the tempo.
   The first seven also leave out text markings. Changes to the notes: a B flat in bar 85 of the waltz, as in bar 12,
   where the edition has B natural, the left-hand fingering of bar 7 of the Arabesque, which was upside down, and 15
-  places in Mountain King, Grieg's own piano version, corrected from an old Schirmer print.
+  places in Mountain King, Grieg's own piano version. Those 15, and that piece's articulation, dynamics and text, were
+  corrected from an old Schirmer print.
   The Für Elise edition only marks *pp*, so Duetkeys added the other dynamics. Duetkeys also added tempo numbers and
   pedalling to Clair de Lune, and tempo steps to Mountain King. Those additions and corrections are CC0:
 
@@ -76,15 +77,17 @@ traditional melodies) **arranged by the OpenKeys and Duetkeys projects** and rel
 
 - **Moonlight Sonata, first movement** (`src/core/content/scores/moonlight-1-full.musicxml`): our own score, made
   from Edition Peters 6253 (Leipzig, Peters, about 1880) and released under CC0.
-- **Sources of some arrangements**:
-  - Will the Circle Be Unbroken: *Alexander's Gospel Songs No. 2* (1910), words by Ada R. Habershon (1907).
-  - Korobeiniki: the tune from M. Nikolaevsky's fantasy on the song (Moscow, A. Seywang), words by Nikolai
-    Nekrasov (1861).
-  - Drunken Sailor: R. R. Terry, *The Shanty Book*, Part I (1921).
-  - Leave Her, Johnny: R. R. Terry, *The Shanty Book*, Part II (1926).
-  - Waltz of the Flowers: E. Langer's arrangement for piano four hands (Schirmer, 1918).
-  - Ride of the Valkyries: the Peters vocal score of *Die Walküre* (1904).
-  - Toccata and Fugue in D minor (`toccata-opening-full.musicxml`): [Mutopia 1780](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1780).
+
+Sources of some of the CC0 arrangements:
+
+- Will the Circle Be Unbroken: *Alexander's Gospel Songs No. 2* (1910), words by Ada R. Habershon (1907).
+- Korobeiniki: the tune from M. Nikolaevsky's fantasy on the song (Moscow, A. Seywang), words by Nikolai
+  Nekrasov (1861).
+- Drunken Sailor: R. R. Terry, *The Shanty Book*, Part I (1921).
+- Leave Her, Johnny: R. R. Terry, *The Shanty Book*, Part II (1926).
+- Waltz of the Flowers: E. Langer's arrangement for piano four hands (Schirmer, 1918).
+- Ride of the Valkyries: the Peters vocal score of *Die Walküre* (1904).
+- Toccata and Fugue in D minor (`toccata-opening-full.musicxml`): [Mutopia 1780](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1780).
 
 The words under the notes are traditional or in the public domain. Largo's are from *Goin' Home* (1922), by
 William Arms Fisher.

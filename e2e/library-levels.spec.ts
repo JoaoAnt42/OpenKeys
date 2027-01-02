@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import type { Score } from '../src/core/types';
 import { BUILT_IN_COUNT, card, goTo, levelRows, levelSongs, nav, openApp, openLevels, openLibrary, put, session, toolbar } from './helpers';
 
+const SONGS_PER_LEVEL = [6, 6, 12, 10, 1, 2, 4, 5, 5, 2];
+
 const main = (page: Page) => page.getByRole('main');
 const level = (page: Page, n: number) => main(page).getByRole('button', { name: new RegExp(`^Level ${n}\\b`) });
 const cards = (page: Page) => main(page).locator('.card');
@@ -38,7 +40,7 @@ test('AC3 levels 1 to 10 show closed with their song counts, and one opens and c
     if (count) await expect(row).toHaveAttribute('aria-expanded', 'false');
     await expect(row).toBeEnabled({ enabled: count > 0 });
   }
-  expect(counts.reduce((sum, count) => sum + count)).toBe(BUILT_IN_COUNT);
+  expect(counts).toEqual(SONGS_PER_LEVEL);
   await expect(cards(page)).toHaveCount(0);
   await expect(page.getByRole('slider', { name: /^Max difficulty/ })).toHaveCount(0);
 
@@ -104,6 +106,7 @@ test('AC6 a search opens only the levels with matches and then restores them, an
   await level(page, 2).click();
 
   await search.fill('Beethoven');
+  await expect(levelRows(page)).toHaveText([/^Level 4/, /^Level 8/, /^Level 10/]);
   await expect(cards(page)).toHaveCount(3);
   for (const title of ['Ode to Joy', 'Für Elise', 'Moonlight Sonata (1st movement)']) await expect(card(page, title)).toBeVisible();
   await expect(levelSongs(page, 4).getByRole('heading', { name: 'Ode to Joy' })).toBeVisible();

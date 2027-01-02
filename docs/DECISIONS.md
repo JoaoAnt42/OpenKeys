@@ -239,6 +239,7 @@ frustrating feedback**. This file records those choices and why.
     can't tell speech from the piano in a judged take. With no voice for the song's language the switch is disabled and
     says so: Portuguese words in an English voice would be worse than silence. A synthetic singer and recorded singing
     were rejected for the browser's voice.
-58. **A song can have only its full score.** Easy versions exist to keep old progress, and the library never lists
-    them, so a new song like Moonlight doesn't need one. Tempo numbers, pedalling or corrections we add to an edition
-    are credited as ours, under CC0.
+58. **A song can have only its full score.** The library lists one version of each song, the full one when there is one
+    (42), so a new full score needs no easy version: it has no old progress to keep and no lesson uses it. Moonlight is
+    an exception to 50: its Mutopia edition is CC BY-SA, so we wrote our own score from an old Peters print. Tempo
+    numbers, pedalling or corrections we add to an edition are credited as ours, under CC0.
