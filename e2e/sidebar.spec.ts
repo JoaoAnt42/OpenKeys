@@ -181,9 +181,10 @@ test('AC3 search leaves the pieces whose title or composer matches, says when no
   await expect(piece(page, 'Recent', 'Mary Had a Little Lamb')).toBeVisible();
 
   await search(page).fill('beethoven');
-  await expect(pieces(page).getByRole('button')).toHaveCount(2);
+  await expect(pieces(page).getByRole('button')).toHaveCount(3);
   await expect(piece(page, 'Built-in', 'Ode to Joy')).toBeVisible();
   await expect(piece(page, 'Built-in', 'Für Elise')).toBeVisible();
+  await expect(piece(page, 'Built-in', 'Moonlight Sonata')).toBeVisible();
   await expect(group(page, 'Recent')).toBeHidden();
   await expect(group(page, 'My music')).toBeHidden();
 

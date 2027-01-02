@@ -215,7 +215,7 @@ export const session = (patch: object) => ({
 
 export const MODEL = '**/models/**';
 export const SLOW = 40_000;
-export const BUILT_IN_COUNT = 43;
+export const BUILT_IN_COUNT = 53;
 export const ABC = 'X:1\nT:Little tune\nM:4/4\nL:1/4\nK:C\nC D E F | G A B c |\n';
 
 export function wavFile(name: string, samples: Float32Array, sampleRate = SR): string {

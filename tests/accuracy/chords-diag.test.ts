@@ -23,9 +23,9 @@ it.runIf(!!process.env.DIAG)('chords diagnostic', () => {
   if (!ffmpegAvailable()) return;
   const pieces = [
     ['chord-drill', parseAbc(CHORDS)],
-    ['ode-easy', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'ode')!.easy)],
+    ['ode-easy', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'ode')!.easy!)],
     ['twinkle-full', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'twinkle')!.full!)],
-    ['minuet-easy', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'minuetG')!.easy)],
+    ['minuet-easy', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'minuetG')!.easy!)],
   ] as const;
   for (const [name, score] of pieces.filter(([n]) => !process.env.PIECE || n === process.env.PIECE)) {
     for (const cond of ['line', 'laptop'].filter((c) => !process.env.COND || c === process.env.COND)) {

@@ -46,7 +46,7 @@ describe.runIf(FULL)('accuracy report', () => {
     const mono: Record<string, ReturnType<typeof monoSuite>> = {};
     for (const c of ['synth', 'line', 'laptop'] as const) mono[c] = monoSuite(c);
     // MIDI: exact by construction; verified through the same judge with exact events.
-    const ode = parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'ode')!.easy);
+    const ode = parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'ode')!.easy!);
     const tm = new TempoMap(ode.tempoMap);
     const f = new PlayAlongFollower(ode.notes, {
       preset: 'standard', tempoFactor: 1, source: 'midi', timeAt: (b) => 1 + tm.beatToSec(b), beatAt: (t) => tm.secToBeat(t - 1),

@@ -45,9 +45,9 @@ Simply Piano and flowkey for piano ([how it compares](https://duetkeys.pages.dev
   With `npm run dev` on your own computer you can also paste a YouTube link in the library. It needs
   [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) installed. It isn't in the public build, because downloading is
   against YouTube's terms. Songs stay on your device.
-- **43 built-in pieces** (public-domain compositions, mostly arranged by the project): Ode to Joy, Für Elise
-  and Gymnopédie No. 1 (both complete, Gymnopédie with fingering), Bach's Prelude in C, Minuet in G, Canon in D, Greensleeves
-  and more.
+- **53 built-in pieces** (public-domain compositions, mostly arranged by the project): Ode to Joy, Für Elise
+  and Gymnopédie No. 1 (both complete, Gymnopédie with fingering), Bach's Prelude in C, Minuet in G, Canon in D, Greensleeves,
+  Moonlight Sonata, Clair de Lune and more.
 - **Free play** with a live piano roll; record a take and transcribe it, chords included, with Spotify's
   **Basic Pitch** running locally; save it as a score or download MIDI.
 

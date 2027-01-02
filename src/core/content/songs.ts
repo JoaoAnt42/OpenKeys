@@ -1,16 +1,20 @@
 import arabesqueFullXml from './scores/burgmuller-arabesque-full.musicxml?raw';
 import minuteWaltzFullXml from './scores/chopin-minute-waltz-full.musicxml?raw';
+import clairDeLuneFullXml from './scores/clair-de-lune-full.musicxml?raw';
 import clementiFullXml from './scores/clementi-sonatina-op36-1-full.musicxml?raw';
 import furEliseFullXml from './scores/fur-elise-full.musicxml?raw';
 import gymnopedieFullXml from './scores/gymnopedie-1-full.musicxml?raw';
 import entertainerFullXml from './scores/joplin-entertainer-full.musicxml?raw';
+import moonlightFullXml from './scores/moonlight-1-full.musicxml?raw';
+import mountainKingFullXml from './scores/mountain-king-full.musicxml?raw';
 import turkishMarchFullXml from './scores/mozart-turkish-march-full.musicxml?raw';
 import musetteFullXml from './scores/musette-in-d-full.musicxml?raw';
+import toccataFullXml from './scores/toccata-opening-full.musicxml?raw';
 
 /**
  * Built-in songs: compositions in the public domain, arranged by the OpenKeys and Duetkeys projects
- * (arrangements released under CC0 / MIT with the code). Written in ABC; graded versions:
- * "Right hand" (derived), "Easy" (two hands, simple left hand) and sometimes "Full".
+ * (arrangements released under CC0 / MIT with the code). Most are written in ABC, with graded versions:
+ * "Right hand" (derived), "Easy" (two hands, simple left hand) and sometimes "Full". Some have only a full score.
  * A full version can instead be a bundled MusicXML score (`fullMusicXml`), but only one the
  * maintainers have confirmed is free to use; credit it in `fullLicense` and CREDITS.md.
  */
@@ -20,7 +24,7 @@ export interface BuiltInSong {
   composer: string;
   /** Short note shown in the library. */
   blurb: string;
-  easy: string;
+  easy?: string;
   full?: string;
   /** Full version as MusicXML, used instead of `full` (keeps the score's own layout and fingering). */
   fullMusicXml?: string;
@@ -560,6 +564,110 @@ export const BUILT_IN_SONGS: BuiltInSong[] = [
       `V:1 clef=treble\nG G | G E2 F G2 A2 | B2 B4 A2 | F F2 A G2 F2 | E2 E4 G G | G E2 F G2 A2 | B2 B4 A2 | F F2 A G2 F2 | E2 E4 G2 | c G2 A B2 c2 | d2 A4 A2 | G G2 A G2 F2 | E2 E4 G2 | c G2 A B2 c2 | d2 A4 A2 | G G2 A G2 F2 | E2 E4 |]\n` +
       `w: O Me-ni-no es-tá dor-min-do nas pa-lhi-nhas des-pi-di-nho. O Me-ni-no es-tá dor-min-do nas pa-lhi-nhas des-pi-di-nho. Os an-jos Lhe~es-tão can-tan-do, por a-mor, tão po-bre-zi-nho. Os an-jos Lhe~es-tão can-tan-do, por a-mor, tão po-bre-zi-nho.\n` +
       `V:2 clef=bass\nz2 | C,8 | G,,8 | G,,8 | C,8 | C,8 | G,,8 | G,,8 | C,8 | C,8 | D,8 | G,,8 | C,8 | C,8 | D,8 | G,,8 | C,6 |]\n`,
+  },
+  {
+    id: 'circleUnbroken',
+    title: 'Will the Circle Be Unbroken',
+    composer: 'Charles H. Gabriel',
+    lang: 'en-US',
+    blurb: 'The 1907 hymn behind the song in BioShock Infinite. Four-part harmony, two voices in each hand.',
+    tags: ['intermediate', 'A flat major'],
+    easy: H('Will the Circle Be Unbroken', 'C:Charles H. Gabriel\nM:4/4\nL:1/16\nQ:1/4=84\nK:Ab\n') +
+      `V:1 clef=treble\n!mf![A,C]3 [B,D] | [CE]4 [CE]8 [CA]3 [DB] | [Ec]4 [Ec]8 [Ec]3 [EB] | [FA]6 [GB]2 [FA]4 [DF]4 | [CE]12 [A,C]3 [B,D] | [CE]4 [CE]8 [EA]3 [EB] | [Ec]4 [Ec]8 [EA]3 [EA] | [EB]6 [EB]2 [=DB]4 [=Dc]4 | [EB]12 !f![CA]3 [DB] | [Ec]4 [Ee]8 [Ec]3 [DB] | [CA]4 [Ec]8 [EA]3 [EG] | [DF]6 [GB]2 [FA]4 [DF]4 | [CE]12 !mf![CE]3 [CE] | [DF]4 [FA]8 [EA]3 [EB] | [Ec]4 [Ec]8 [Ec]3 [Ed] | [Ee]12 [Ec]3 [DB] | [CA]12 |]\n` +
+      `w: There are loved ones in the glo-ry Whose dear forms you oft-en miss, When you close your earth-ly sto-ry Will you join them in their bliss? Will the cir-cle be un-brok-en By and by,_ by and by? Is a bet-ter home a-wait-ing In the sky, in the sky?\n` +
+      `V:2 clef=bass\n!mf![A,,E,]3 [A,,E,] | [A,,A,]4 [A,,A,]8 [A,,A,]3 [A,,A,] | A,4 A,8 A,3 [C,A,] | [D,D]6 [D,D]2 [D,D]4 [D,A,]4 | [A,,A,]12 [A,,E,]3 [A,,E,] | [A,,A,]4 [A,,A,]8 [C,A,]3 [E,G,] | A,4 A,8 [C,A,]3 [C,A,] | [E,G,]6 [E,G,]2 [B,,A,]4 [B,,A,]4 | [E,G,]12 !f!A,3 A, | A,4 [A,C]8 [A,,A,]3 [A,,A,] | [A,,A,]4 [A,,A,]8 [C,A,]3 [C,A,] | [D,A,]8 [D,D]4 [D,A,]4 | [A,,A,]12 !mf![A,,A,]3 [A,,A,] | [D,A,]4 [D,D]8 [C,A,]3 [E,G,] | A,4 A,8 [E,A,]3 [E,B,] | [E,C]12 [E,A,]3 E, | [A,,E,]12 |]\n`,
+  },
+  {
+    id: 'korobeiniki',
+    title: 'Korobeiniki',
+    composer: 'Traditional (Russian)',
+    lang: 'ru-RU',
+    blurb: 'Heard in Tetris. A Russian song over a steady left hand, a low note and then a chord.',
+    tags: ['intermediate', 'A minor', '2/4'],
+    easy: H('Korobeiniki', 'C:Traditional (Russian)\nM:2/4\nL:1/8\nQ:1/4=112\nK:Am\n') +
+      `V:1 clef=treble\n!p!!3!E3 ^G | !5!B3 ^G | !4!A3 B | c2 BA | B3 c | [Bd]2 [^Ge]2 | [Ac]2 A2 | [EA]4 | !mf![Ad]3 [df] | [da]2 [eg][df] | ec Ac | e2 dc | [^GB]3 c | [Bd]2 [Ac][^GB] | [Ac]2 A2 | [CEA]4 |]\n` +
+      `w: Ой, пол-на, пол-на ко-ро-буш-ка, Есть и сит-цы и пар-ча. По-жа-лей,_ _ мо-я за-зно-буш-_ка, Мо-ло-дец-_ко-го пле-ча!\n` +
+      `V:2 clef=bass\n!p!^G,,2 [E,B,D]2 | ^G,,2 [E,DE]2 | A,,2 [E,A,C]2 | A,,2 [E,A,C]2 | B,,2 [E,^G,B,]2 | ^G,,2 [E,B,D]2 | A,,2 [E,A,C]2 | A,,2 [E,A,C]2 | !mf!D,,2 [F,A,D]2 | D,,2 [A,DF]2 | A,,2 [E,A,C]2 | A,,2 [E,A,C]2 | E,,2 [^F,,^F,]2 | ^G,,2 [E,,E,]2 | [A,,A,]E, C,B,, | A,,2 [E,A,]2 |]\n`,
+  },
+  {
+    id: 'drunkenSailor',
+    title: 'Drunken Sailor',
+    composer: 'Traditional (sea shanty)',
+    lang: 'en-US',
+    blurb: "Heard in Assassin's Creed IV: Black Flag. Quick repeated notes over a stamping left hand.",
+    tags: ['beginner', 'D minor', '2/4'],
+    easy: H('Drunken Sailor', 'C:Traditional (sea shanty)\nM:2/4\nL:1/8\nQ:1/4=100\nK:Ddor\n') +
+      `V:1 clef=treble\n!mf!!4!AA/A/ AA/A/ | A!1!D FA | GG/G/ GG/G/ | G!1!C EG | !4!AA/A/ AA/A/ | A!2!B cd | cA GE | D2 D2 | !f!A2 A>A | AD FA | G2 G>G | GC EG | A2 A>A | !1!AB cd | cA GE | D2 D2 |]\n` +
+      `w: What shall we do with the drun-ken sai-lor, What shall we do with the drun-ken sai-lor, What shall we do with the drun-ken sai-lor Ear-ly in the morn-ing? Hoo-ray and up she ris-es, Hoo-ray and up she ris-es, Hoo-ray and up she ris-es Ear-ly in the morn-ing.\n` +
+      `V:2 clef=bass\n!mf![D,,D,]2 [D,A,]2 | [D,,D,]2 [D,A,]2 | [C,,C,]2 [C,G,]2 | [C,,C,]2 [C,G,]2 | [D,,D,]2 [D,A,]2 | [D,,D,]2 [D,A,]2 | [C,,C,]2 [C,G,]2 | [D,A,]2 [D,,D,]2 | !f![D,,D,]2 [D,A,]>[D,A,] | [D,,D,][D,A,] [D,,D,][D,A,] | [C,,C,]2 [C,G,]>[C,G,] | [C,,C,][C,G,] [C,,C,][C,G,] | [D,,D,]2 [D,A,]>[D,A,] | [D,,D,][D,A,] [D,,D,][D,A,] | [C,,C,]2 [C,G,]>[C,G,] | [D,A,]2 [D,,D,]2 |]\n`,
+  },
+  {
+    id: 'leaveHerJohnny',
+    title: 'Leave Her, Johnny',
+    composer: 'Traditional (sea shanty)',
+    lang: 'en-US',
+    blurb: "Heard in Assassin's Creed IV: Black Flag. A hauling song with long held notes and a few chords.",
+    tags: ['intermediate', 'E flat major'],
+    easy: H('Leave Her, Johnny', 'C:Traditional (sea shanty)\nM:4/4\nL:1/8\nQ:1/4=108\nK:Eb\n') +
+      `V:1 clef=treble\n!mf!!1!B,2 | G2 [B,EG]2 [CG]2 EF | G2 [DG]F E4 | !f!F2 [DF]2 [DF]3 E | G B5 B2 | !mf!!4!c2 c2 B2 BA | G2 [DG]F E2 [EB]2 | !f![CEG]3 E [DG]3 F | F E5 z2 |]\n` +
+      `w: Oh times is hard and_ wa-ges_ low. Leave her, John-ny, leave her. Oh times is hard and_ wa-ges_ low. 'Tis time for us to leave her.\n` +
+      `V:2 clef=bass\n!mf![B,,F,A,]2 | [E,,E,]4 [A,,E,]4 | B,,4 [E,G,]4 | !f!B,,4 B,4 | [E,B,]4 [E,A,]2 [E,G,]2 | !mf!A,4 G,2 D,2 | E,2 B,,2 C,2 G,,2 | !f!A,,4 B,,4 | [E,,B,,]6 z2 |]\n`,
+  },
+  {
+    id: 'waltzFlowers',
+    title: 'Waltz of the Flowers',
+    composer: 'Pyotr Ilyich Tchaikovsky',
+    blurb: 'Heard in BioShock. The horn theme in chords, then running eighth notes.',
+    tags: ['advanced', 'D major', '3/4'],
+    easy: H('Waltz of the Flowers (theme)', 'C:Pyotr Ilyich Tchaikovsky\nM:3/4\nL:1/8\nQ:1/4=168\nK:D\n') +
+      `V:1 clef=treble\nz6 | z6 | z6 | z6 | !p!!1!A2 !2!d2 [df]2 | [ceg]4- [ceg]>[df] | [df]6- | [df]6 | A2 d2 [df]2 | [ceg]2 [cf]2>>[ce]2 | [da]4 d2 | z2 !1!A B c d | ^d f ^d f e z | z2 =c =d ^d e | f a f a g z | z2 e f g a | !mf!^a c' b ^a b c' | e' d' c' d' b g | f2 ^g2 [e-^g]2 | [ea] _e d c B _B | !p!!1!A2 !2!d2 [df]2 | [ceg]4- [ceg]>[df] | [df]6- | [df]6 | A2 d2 [df]2 | [ceg]2 [cf]2>>[ce]2 | [da]4 d2 | !f![dgb]2 [dfa]2 [ceg]2 | [dfd']6 |]\n` +
+      `V:2 clef=bass\n!pp!D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | !p!D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,E,G,_B,]2 [D,E,G,_B,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,G,_B,]2 [D,G,_B,]2 | D,,2 [D,F,]2 [D,F,A,]2 | D,2 F,2 [F,A,]2 | C,2 [E,A,]2 [E,A,]2 | =C,2 [E,G,^A,]2 [E,G,^A,]2 | B,,2 [E,G,B,]2 [E,G,B,]2 | G,,2 [E,G,B,]2 [E,G,B,]2 | !mf!E,,2 [G,B,E]2 [G,B,E]2 | B,,2 E,4 | _B,,2 [E,^G,D]2 [E,^G,D]2 | [A,,G,C]2 z4 | !p!D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,E,G,_B,]2 [D,E,G,_B,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,F,A,]2 [D,F,A,]2 | D,,2 [D,G,_B,]2 [D,G,_B,]2 | D,,2 [D,F,]2 [D,F,A,]2 | !f!G,,2 [A,,A,]2 [A,,G,]2 | [D,,D,]6 |]\n`,
+  },
+  {
+    id: 'valkyries',
+    title: 'Ride of the Valkyries',
+    composer: 'Richard Wagner',
+    blurb: 'Heard in Apocalypse Now. A galloping rhythm in both hands, with octaves at the top.',
+    tags: ['advanced', 'B minor', '9/8'],
+    easy: H('Ride of the Valkyries (theme)', 'C:Richard Wagner\nM:9/8\nL:1/8\nQ:3/8=80\nK:Bm\n') +
+      `V:1 clef=treble\n!f!!1!F | !2!B>!1!F !2!B d3 B3 | d>B d f3 d3 | f>d f a3 A3 | d>A d f3 d3 | d6 z2 A | d>A d f3 d3 | f>d f a3 f3 | a>f a c'3 c3 | f>c f ^a6 | [^Acf]6 z2 F | G>E G B3 z2 f | g>e g b3 z2 [Ff] | !ff![Gg]>e [Gg] =c'3 f3 | [DFBd]>[Bf] [db] [fbd']3 z2 F | G>E G B3 z2 f | g>e g b3 z2 [Ff] | [Gg]>e [Gg] c'3 f3 | [B^df]>b [f^d'] [b^d'f']6 |]\n` +
+      `V:2 clef=bass\nz | !mf!B,,>B, F, B,,>B, F, B,,>B, F, | B,,>B, F, B,,>B, F, B,,>B, F, | D,>D A, D,>D A, A,,>E, A,, | D,>D A, D,>D A, D,>D A, | D,>D A, A,>A D D,>D A, | D,>D A, D,>D A, D,>D A, | D,>D A, D,>D A, D,>D A, | F,>C A,, F,>C A,, C,>^G, C, | F,,>C F, F,>F C F,,>C F, | F,,>C F, F,>F C F,,>C F, | E,>B, G, z3/2 F,/ B,, F, z2 | E,>B, G, z3/2 F/ B, F z2 | !ff!G,>E, G, =C>G =C F,>^C F | [D,F,B,]3 B,,>B, F, B,,>B, F, | E,>B, G, z3/2 F,/ B,, F, z2 | E,>B, G, z3/2 F/ B, F z2 | G,>E, G, E,,>G, E, F,,>C F, | [B,,B,]3 B,,>B, F, [B,,F,B,]3 |]\n`,
+  },
+  {
+    id: 'toccataD',
+    title: 'Toccata and Fugue in D minor (opening)',
+    composer: 'Johann Sebastian Bach, BWV 565',
+    blurb: 'Heard in Fantasia. Fast runs in both hands, often an octave apart.',
+    tags: ['advanced', 'D minor'],
+    fullMusicXml: toccataFullXml,
+    fullLicense: `${MUTOPIA_LICENSE}; piano arrangement © Duetkeys contributors, CC0`,
+  },
+  {
+    id: 'moonlight',
+    title: 'Moonlight Sonata (1st movement)',
+    composer: 'Ludwig van Beethoven',
+    blurb: 'Heard in Resident Evil. A slow melody over rolling triplets.',
+    tags: ['advanced', 'C sharp minor'],
+    fullMusicXml: moonlightFullXml,
+    fullLicense: 'Public-domain composition; score © Duetkeys contributors, CC0, made from an old Peters edition',
+  },
+  {
+    id: 'clairDeLune',
+    title: 'Clair de Lune',
+    composer: 'Claude Debussy',
+    blurb: 'Heard in The Evil Within. Soft, wide chords and flowing arpeggios.',
+    tags: ['advanced', 'D flat major', '9/8'],
+    fullMusicXml: clairDeLuneFullXml,
+    fullLicense: `${MUTOPIA_LICENSE}; tempo numbers and pedalling © Duetkeys contributors, CC0`,
+  },
+  {
+    id: 'mountainKing',
+    title: 'In the Hall of the Mountain King',
+    composer: 'Edvard Grieg',
+    blurb: "Heard in Fritz Lang's M. One theme that gets faster and louder to the end.",
+    tags: ['advanced', 'B minor'],
+    fullMusicXml: mountainKingFullXml,
+    fullLicense: `${MUTOPIA_LICENSE}; corrections from an old Schirmer print, and tempo steps, © Duetkeys contributors, CC0`,
   },
 ];
 

@@ -67,9 +67,9 @@ C, F, | G,, C, | C, F, | G,, C, | C, F, | G,, C, |]
 export function chordPieces() {
   return [
     ['Chord drill (3-4 notes + bass)', parseAbc(CHORD_DRILL)],
-    ['Ode to Joy, easy two hands', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'ode')!.easy)],
+    ['Ode to Joy, easy two hands', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'ode')!.easy!)],
     ['Twinkle, full (LH triads)', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'twinkle')!.full!)],
-    ['Minuet in G, easy two hands', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'minuetG')!.easy)],
+    ['Minuet in G, easy two hands', parseAbc(BUILT_IN_SONGS.find((s) => s.id === 'minuetG')!.easy!)],
   ] as const;
 }
 

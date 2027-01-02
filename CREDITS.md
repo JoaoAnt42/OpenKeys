@@ -46,18 +46,22 @@
 ## Music
 
 The built-in songs are public-domain compositions (Beethoven, Bach, Mozart, Chopin, Clementi, Burgmüller,
-Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional melodies) **arranged by the OpenKeys and Duetkeys projects** and released under CC0, with these exceptions:
+Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont, Gabriel, Tchaikovsky, Wagner, Debussy, Grieg and
+traditional melodies) **arranged by the OpenKeys and Duetkeys projects** and released under CC0, with these exceptions:
 
 - **Gymnopédie No. 1, full version** (`src/core/content/scores/gymnopedie-1-full.musicxml`): notes, dynamics,
   hairpins and slurs from the [Mutopia Project](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37) edition
   typeset by Evin Robertson from the original (Mutopia-2014/12/14-37), placed in the public domain. OpenKeys wrote
   it out in full as in Satie's original, moved the left-hand chords to the bass staff, and added fingering,
   pedalling and a starting dynamic for the left hand; those additions are CC0.
-- **Seven more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. Duetkeys
-  converted the notes, dynamics, articulation, pedalling and fingering to MusicXML, left out slurs and text markings,
-  and set the tempo. Two changes from the editions: a B flat in bar 85 of the waltz, as in bar 12, where the edition has
-  B natural, and the left-hand fingering of bar 7 of the Arabesque, which was upside down.
-  The Für Elise edition only marks *pp*, so Duetkeys added the other dynamics, which are CC0:
+- **Nine more full versions** from Mutopia Project editions, each placed in the public domain by its typesetter. Duetkeys
+  converted the notes, dynamics, articulation, pedalling and fingering to MusicXML, left out slurs, and set the tempo.
+  The first seven also leave out text markings. Changes to the notes: a B flat in bar 85 of the waltz, as in bar 12,
+  where the edition has B natural, the left-hand fingering of bar 7 of the Arabesque, which was upside down, and 15
+  places in Mountain King, Grieg's own piano version. Those 15, and that piece's articulation, dynamics and text, were
+  corrected from an old Schirmer print.
+  The Für Elise edition only marks *pp*, so Duetkeys added the other dynamics. Duetkeys also added tempo numbers and
+  pedalling to Clair de Lune, and tempo steps to Mountain King. Those additions and corrections are CC0:
 
   | Piece | File in `src/core/content/scores` | Edition | Typeset by |
   | --- | --- | --- | --- |
@@ -68,6 +72,22 @@ Dvořák, Joplin, Gruber, Petzold, Satie, Pachelbel, Pierpont and traditional me
   | Chopin, Waltz Op. 64 No. 1 | `chopin-minute-waltz-full.musicxml` | [483](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=483) | Magnus Lewis-Smith |
   | Mozart, Rondo alla Turca, K. 331 | `mozart-turkish-march-full.musicxml` | [108](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108) | Rune Zedeler and Chris Sawer |
   | Joplin, The Entertainer | `joplin-entertainer-full.musicxml` | [263](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263) | Chris Sawer |
+  | Debussy, Clair de Lune | `clair-de-lune-full.musicxml` | [1778](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1778) | Keith OHara |
+  | Grieg, In the Hall of the Mountain King | `mountain-king-full.musicxml` | [1888](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888) | Coyau |
+
+- **Moonlight Sonata, first movement** (`src/core/content/scores/moonlight-1-full.musicxml`): our own score, made
+  from Edition Peters 6253 (Leipzig, Peters, about 1880) and released under CC0.
+
+Sources of some of the CC0 arrangements:
+
+- Will the Circle Be Unbroken: *Alexander's Gospel Songs No. 2* (1910), words by Ada R. Habershon (1907).
+- Korobeiniki: the tune from M. Nikolaevsky's fantasy on the song (Moscow, A. Seywang), words by Nikolai
+  Nekrasov (1861).
+- Drunken Sailor: R. R. Terry, *The Shanty Book*, Part I (1921).
+- Leave Her, Johnny: R. R. Terry, *The Shanty Book*, Part II (1926).
+- Waltz of the Flowers: E. Langer's arrangement for piano four hands (Schirmer, 1918).
+- Ride of the Valkyries: the Peters vocal score of *Die Walküre* (1904).
+- Toccata and Fugue in D minor (`toccata-opening-full.musicxml`): [Mutopia 1780](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1780).
 
 The words under the notes are traditional or in the public domain. Largo's are from *Goin' Home* (1922), by
 William Arms Fisher.

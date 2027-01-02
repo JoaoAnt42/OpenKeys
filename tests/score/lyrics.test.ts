@@ -42,9 +42,13 @@ const SONGS_WITH_WORDS = [
   { id: 'oRama', lang: 'pt-PT', bare: [8, 25, 42, 51, 60], opening: 'Ó rama, ó que linda rama, ó rama da oliveira!', closing: 'ó rama do olival!' },
   { id: 'barata', lang: 'pt-PT', bare: [], opening: 'A barata diz que tem sapatinhos de veludo.', closing: 'ela tem é o pé peludo!' },
   { id: 'meninoDormindo', lang: 'pt-PT', bare: [], opening: 'O Menino está dormindo nas palhinhas despidinho.', closing: 'tão pobrezinho.' },
+  { id: 'circleUnbroken', lang: 'en-US', bare: [41], opening: 'There are loved ones in the glory', closing: 'in the sky?' },
+  { id: 'korobeiniki', lang: 'ru-RU', bare: [19, 20, 26, 31], opening: 'Ой, полна, полна коробушка,', closing: 'Молодецкого плеча!' },
+  { id: 'drunkenSailor', lang: 'en-US', bare: [], opening: 'What shall we do with the drunken sailor,', closing: 'Early in the morning.' },
+  { id: 'leaveHerJohnny', lang: 'en-US', bare: [5, 8, 21, 24], opening: 'Oh times is hard and wages low.', closing: "'Tis time for us to leave her." },
 ];
 
-const INSTRUMENTAL = ['minuetG', 'furElise', 'preludeC', 'gymnopedie', 'canon', 'musetteD', 'clementiSonatina', 'arabesque', 'minuteWaltz', 'turkishMarch', 'entertainer'];
+const INSTRUMENTAL = ['minuetG', 'furElise', 'preludeC', 'gymnopedie', 'canon', 'musetteD', 'clementiSonatina', 'arabesque', 'minuteWaltz', 'turkishMarch', 'entertainer', 'waltzFlowers', 'valkyries', 'toccataD', 'moonlight', 'clairDeLune', 'mountainKing'];
 
 const onsets = (score: Score, hand?: 'R') => {
   const notes = score.notes.filter((n) => !hand || n.hand === hand).sort((a, b) => a.startBeat - b.startBeat);
